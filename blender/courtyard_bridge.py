@@ -8,7 +8,7 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
-from config import NAT_LAKE_Z, ART_LAKE_Z, PAVILION_POS
+from config import NAT_LAKE_Z, ART_LAKE_Z, PAVILION_POS, link_obj
 from mesh_utils import create_mesh_obj, add_box, add_box_bounds, add_cylinder
 
 
@@ -302,7 +302,7 @@ def build_courtyard_and_bridge(mats: dict):
             if py in (-15.3, -23.3):
                 add_box(f"Bridge_PostGlow_{sx:.1f}_{py:.1f}", (sx, py, bridge_z + 1.04), (0.17, 0.17, 0.20), mat=lantern, collection=col)
 
-    # Pier Platform + Subtle Corner Bollard Lanterns + Teak Lounge Chairs + Tea Table
+    # Pier Platform + Stepped East Boat Mooring Dock + Handcrafted Wooden Skiff (`Lake_Boat_Root`)
     add_box_bounds("Pier_Deck", -2.6, 2.6, -27.0, -23.4, bridge_z - 0.04, bridge_z + 0.04, mat=teak, collection=col)
     for px_c in (-2.48, 2.48):
         add_box(f"Pier_CornerPost_{px_c:.1f}", (px_c, -26.88, bridge_z + 0.28), (0.12, 0.12, 0.48), mat=walnut, collection=col, bevel=0.01)
@@ -310,6 +310,50 @@ def build_courtyard_and_bridge(mats: dict):
     add_box("Pier_Chair_L", (-1.25, -25.2, bridge_z + 0.28), (0.76, 1.55, 0.36), mat=mats["fabric_linen"], collection=col, rot_z_deg=12.0, bevel=0.04)
     add_box("Pier_Chair_R", (1.25, -25.2, bridge_z + 0.28), (0.76, 1.55, 0.36), mat=mats["fabric_linen"], collection=col, rot_z_deg=-12.0, bevel=0.04)
     add_cylinder("Pier_SideTable", (0.0, -25.2, bridge_z + 0.28), 0.30, 0.44, mat=cedar, collection=col, segments=16)
+
+    # Low stepped boat mooring dock on East edge of Pier_Deck + angled support stringers + Handcrafted Concave Wooden Skiff (`Lake_Boat_Root`)
+    add_box_bounds("Pier_BoatStep0", 2.55, 2.95, -25.85, -24.55, -0.22, -0.14, mat=teak, collection=col)
+    add_box_bounds("Pier_BoatStep1", 2.85, 3.25, -25.85, -24.55, -0.52, -0.44, mat=teak, collection=col)
+    add_box_bounds("Pier_BoatDock", 3.15, 4.05, -25.95, -24.45, -0.84, -0.74, mat=teak, collection=col)
+    for py_bd in (-25.82, -24.58):
+        add_cylinder(f"Pier_BoatDockPile_{py_bd:.1f}", (3.92, py_bd, -1.50), 0.08, 1.52, mat=walnut, collection=col, segments=10)
+        sb = add_box(f"Pier_BoatStringer_{py_bd:.1f}", (2.92, py_bd, -0.36), (1.15, 0.08, 0.14), mat=walnut, collection=col)
+        sb.rotation_euler = (0.0, math.radians(40.0), 0.0)
+    add_cylinder("Pier_MooringBollard", (3.85, -25.75, -0.54), 0.065, 0.40, mat=walnut, collection=col, segments=10)
+
+    boat_root = bpy.data.objects.new("Lake_Boat_Root", None)
+    link_obj(boat_root, col)
+    boat_root.location = Vector((5.15, -25.20, NAT_LAKE_Z + 0.04))
+    boat_root.rotation_euler = (0.0, 0.0, math.radians(-8.0))
+
+    # Sculpted curved wooden boat hull w/ true hollowed concave cockpit!
+    bm_bh = bmesh.new()
+    bmesh.ops.create_cube(bm_bh, size=1.0)
+    bmesh.ops.subdivide_edges(bm_bh, edges=bm_bh.edges[:], cuts=5, use_grid_fill=True)
+    for v in bm_bh.verts:
+        nx, ny, nz = v.co.x * 2.0, v.co.y * 2.0, v.co.z * 2.0  # in [-1, 1]
+        taper = max(0.06, 1.0 - (abs(ny) ** 1.75) * 0.94)
+        sheer = 0.24 * (abs(ny) ** 2.0)
+        v.co.x = nx * 0.72 * taper * (1.0 + 0.14 * nz)
+        v.co.y = ny * 2.15
+        if nz > 0.6 and abs(nx) < 0.72 and abs(ny) < 0.76:
+            v.co.z = 0.02  # Depress cockpit basin cleanly below gunwales!
+        else:
+            v.co.z = nz * 0.22 + (0.14 * (abs(nx) ** 1.6) if nz < 0 else sheer)
+    hull_obj = create_mesh_obj("Lake_Boat_Hull", bm_bh, mat=walnut, collection=col, smooth=True)
+    hull_obj.parent = boat_root
+    boat_parts = [hull_obj]
+    b_floor = add_box("Lake_Boat_Floor", (0.0, 0.0, 0.06), (0.82, 2.75, 0.04), mat=teak, collection=col, bevel=0.01)
+    b_seat1 = add_box("Lake_Boat_SeatF", (0.0, 0.65, 0.19), (0.98, 0.34, 0.05), mat=teak, collection=col, bevel=0.01)
+    b_seat2 = add_box("Lake_Boat_SeatA", (0.0, -0.65, 0.19), (0.98, 0.34, 0.05), mat=teak, collection=col, bevel=0.01)
+    b_pad = add_box("Lake_Boat_Cushion", (0.0, -0.65, 0.24), (0.76, 0.30, 0.045), mat=mats["fabric_linen"], collection=col, bevel=0.02)
+    b_oar1 = add_cylinder("Lake_Boat_OarL", (-0.54, 0.10, 0.25), 0.024, 2.15, mat=cedar, collection=col, segments=8, rot_euler=(math.radians(86.0), 0.0, math.radians(6.0)))
+    b_oar2 = add_cylinder("Lake_Boat_OarR", (0.54, -0.10, 0.25), 0.024, 2.15, mat=cedar, collection=col, segments=8, rot_euler=(math.radians(94.0), 0.0, math.radians(-6.0)))
+    b_pole = add_cylinder("Lake_Boat_LanternPole", (0.0, -1.88, 0.56), 0.016, 0.58, mat=mats["bronze_frame"], collection=col, segments=8)
+    b_glow = add_cylinder("Lake_Boat_LanternGlow", (0.0, -1.88, 0.88), 0.075, 0.14, mat=lantern, collection=col, segments=12)
+    boat_parts.extend([b_floor, b_seat1, b_seat2, b_pad, b_oar1, b_oar2, b_pole, b_glow])
+    for bp in boat_parts[1:]:
+        bp.parent = boat_root
 
     # =========================================================================
     # 4. ARTIFICIAL LAKE OCTAGONAL RED PAVILION & WATERFALL LOOP BRIDGES
@@ -348,22 +392,28 @@ def build_courtyard_and_bridge(mats: dict):
     add_box("Swing_TopBeam", (sw_x, sw_y, 2.54), (2.72, 0.14, 0.15), mat=walnut, collection=col, rot_z_deg=sw_rot, bevel=0.012)
     for ts_o in (-0.34, 0.0, 0.34):
         add_box(f"Swing_Trellis_{ts_o:.2f}", (sw_x - ts_o * sa_s, sw_y + ts_o * ca_s, 2.66), (2.90, 0.06, 0.08), mat=cedar, collection=col, rot_z_deg=sw_rot)
-    # 4 Suspension Ropes & Hanging Contoured Teak Swing Seat (hovering naturally at Z=0.46m!)
+    # 4 Suspension Ropes & Hanging Contoured Teak Swing Seat parented to `Swing_Pivot` for live Three.js swinging!
+    swing_pivot = bpy.data.objects.new("Swing_Pivot", None)
+    link_obj(swing_pivot, col)
+    swing_pivot.location = Vector((sw_x, sw_y, 2.54))
+    swing_pivot.rotation_euler = (0.0, 0.0, ang_sw)
     for rx_o in (-0.72, 0.72):
         for ry_o in (-0.22, 0.22):
-            rx_w = sw_x + rx_o * ca_s - ry_o * sa_s
-            ry_w = sw_y + rx_o * sa_s + ry_o * ca_s
-            add_cylinder(f"Swing_Rope_{rx_o:.1f}_{ry_o:.1f}", (rx_w, ry_w, 1.50), 0.013, 2.02, mat=mats["brass_handle"], collection=col, segments=8)
-    add_box("Swing_SeatFrame", (sw_x, sw_y, 0.46), (1.54, 0.62, 0.07), mat=teak, collection=col, rot_z_deg=sw_rot, bevel=0.015)
-    add_box("Swing_SeatPad", (sw_x, sw_y, 0.525), (1.44, 0.54, 0.07), mat=mats["fabric_linen"], collection=col, rot_z_deg=sw_rot, bevel=0.025)
-    add_box("Swing_SeatBack", (sw_x - 0.27 * sa_s, sw_y + 0.27 * ca_s, 0.78), (1.50, 0.07, 0.46), mat=teak, collection=col, rot_z_deg=sw_rot, bevel=0.015)
+            r_obj = add_cylinder(f"Swing_Rope_{rx_o:.1f}_{ry_o:.1f}", (rx_o, ry_o, -1.04), 0.013, 2.08, mat=mats["brass_handle"], collection=col, segments=8)
+            r_obj.parent = swing_pivot
+    sf_obj = add_box("Swing_SeatFrame", (0.0, 0.0, -2.08), (1.54, 0.62, 0.07), mat=teak, collection=col, bevel=0.015)
+    sp_obj = add_box("Swing_SeatPad", (0.0, 0.0, -2.015), (1.44, 0.54, 0.07), mat=mats["fabric_linen"], collection=col, bevel=0.025)
+    sb_obj = add_box("Swing_SeatBack", (0.0, 0.27, -1.76), (1.50, 0.07, 0.46), mat=teak, collection=col, bevel=0.015)
+    for obj_s in (sf_obj, sp_obj, sb_obj):
+        obj_s.parent = swing_pivot
     for px_o in (-0.42, 0.42):
-        add_box(
+        pil = add_box(
             f"Swing_Pillow_{px_o:.2f}",
-            (sw_x + px_o * ca_s - 0.14 * sa_s, sw_y + px_o * sa_s + 0.14 * ca_s, 0.68),
+            (px_o, 0.14, -1.86),
             (0.38, 0.14, 0.30),
-            mat=mats["fabric_terracotta"], collection=col, rot_z_deg=sw_rot + (8.0 if px_o < 0 else -8.0), bevel=0.03,
+            mat=mats["fabric_terracotta"], collection=col, rot_z_deg=(8.0 if px_o < 0 else -8.0), bevel=0.03,
         )
+        pil.parent = swing_pivot
 
     # 5b. Courtyard West Floating Outdoor Dining Deck & Shallow Mirror Pool (X in [-6.5, -2.5], Y in [-1.25, 3.8])
     add_box_bounds("Courtyard_DiningDeck", -6.50, -2.50, 0.55, 3.80, 0.02, 0.11, mat=teak, collection=col)
@@ -449,7 +499,7 @@ def build_courtyard_and_bridge(mats: dict):
     add_cylinder("Study_BambooFountain_Stream", (fx_b - 0.10, fy_b, 0.48), 0.016, 0.18, mat=mats["water_foam"], collection="Water", segments=8)
 
     # =========================================================================
-    # 8. CHEF'S KITCHEN RAISED CEDAR HERB & VEGETABLE GARDEN (X in [-25.5, -20.5], Y in [3.8, 7.2])
+    # 8. CHEF'S KITCHEN HERB GARDEN + WASH SINK + DRIVEWAY SIGNATURE STONE MONOLITH + SE STARLIGHT FIRE PIT
     # =========================================================================
     add_box_bounds("Kitchen_HerbGarden_Pad", -25.6, -20.4, 3.6, 7.4, 0.005, 0.035, mat=stone, collection=col)
     for hs_x in (-20.0, -19.4):
@@ -467,12 +517,43 @@ def build_courtyard_and_bridge(mats: dict):
             hb_obj = create_mesh_obj(f"HerbTuft_{bi}_{hi}", bm_hb, mat=hmat, collection=col, smooth=False)
             hb_obj.location = Vector((hx, by_h + (0.06 if hi % 2 == 0 else -0.06), 0.56))
 
+    # Herb Garden Granite Outdoor Wash Sink + Brass Faucet + Cedar Garden Tool Chest
+    add_box_bounds("Herb_WashSink_Ped", -20.85, -20.42, 4.15, 4.75, 0.035, 0.72, mat=mats["plinth_granite"], collection=col)
+    add_box_bounds("Herb_WashSink_Basin", -20.90, -20.38, 4.10, 4.80, 0.72, 0.86, mat=mats["travertine"], collection=col)
+    add_cylinder("Herb_WashSink_Faucet", (-20.48, 4.45, 0.98), 0.018, 0.28, mat=mats["brass_handle"], collection=col, segments=10)
+    add_box_bounds("Herb_ToolChest", -20.95, -20.45, 6.45, 7.15, 0.035, 0.46, mat=cedar, collection=col)
+
+    # Signature Granite Monolith at Driveway Entry Corner (`X=-20.1, Y=2.1`)
+    add_box("Entry_StoneBase", (-20.10, 2.10, 0.14), (0.95, 1.85, 0.28), mat=rock, collection=col, bevel=0.05)
+    add_box("Entry_StoneStele", (-20.10, 2.10, 1.05), (0.34, 1.25, 1.62), mat=mats["plinth_granite"], collection=col, bevel=0.03)
+    add_box("Entry_StoneInlay", (-19.91, 2.10, 1.15), (0.02, 0.24, 1.10), mat=mats["brass_handle"], collection=col)
+    add_box("Entry_StoneLight", (-19.72, 2.10, 0.06), (0.14, 0.42, 0.06), mat=lantern, collection=col)
+
+    # SE Lakeside Peninsula Sunken Starlight Fire Pit (`X=10.5, Y=-12.6`)
+    fpx, fpy = 10.5, -12.6
+    add_cylinder("SE_FirePit_Pad", (fpx, fpy, 0.03), 2.45, 0.05, mat=stone, collection=col, segments=28)
+    for sy_fp in (-10.65, -9.95):
+        add_box(f"SteppingStone_FirePit_{sy_fp:.2f}", (fpx, sy_fp, 0.045), (1.05, 0.46, 0.028), mat=mats["travertine"], collection=col, bevel=0.008)
+    add_cylinder("SE_FirePit_Ring", (fpx, fpy, 0.22), 0.72, 0.34, mat=mats["plinth_granite"], collection=col, segments=24)
+    add_cylinder("SE_FirePit_Bed", (fpx, fpy, 0.26), 0.56, 0.10, mat=mats["black_matte"], collection=col, segments=20)
+    add_cylinder("SE_FirePit_Ember", (fpx, fpy, 0.33), 0.44, 0.06, mat=mats["fireplace_ember"], collection=col, segments=16)
+    for fi, (fx_o, fy_o, fh_f, tilt_f) in enumerate(((0, 0, 0.38, 4), (-0.12, 0.08, 0.28, -10), (0.14, -0.06, 0.30, 8), (0.04, 0.14, 0.26, -6))):
+        bm_fp = bmesh.new()
+        bmesh.ops.create_cone(bm_fp, cap_ends=True, cap_tris=False, segments=8, radius1=0.09, radius2=0.008, depth=fh_f)
+        fp_f = create_mesh_obj(f"FirePit_Flame_{fi}", bm_fp, mat=mats["fireplace_flame"], collection=col, smooth=True)
+        fp_f.location = Vector((fpx + fx_o, fpy + fy_o, 0.42 + fh_f * 0.4))
+        fp_f.rotation_euler = (math.radians(tilt_f), 0.0, 0.0)
+    for b_idx, ang_fp in enumerate((38.0, 142.0, 218.0, 322.0)):
+        rad_b = math.radians(ang_fp)
+        bx_b, by_b = fpx + 1.72 * math.cos(rad_b), fpy + 1.72 * math.sin(rad_b)
+        add_box(f"SE_FirePit_Bench_{b_idx}", (bx_b, by_b, 0.24), (0.48, 1.18, 0.38), mat=teak, collection=col, rot_z_deg=ang_fp, bevel=0.02)
+
     # =========================================================================
-    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG CREEK TRAIL & HERB GARDEN
+    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG CREEK TRAIL, HERB GARDEN & FIRE PIT
     # =========================================================================
     for bi, (bx_l, by_l) in enumerate((
         (16.95, 0.45), (17.95, 4.10), (17.05, 8.70), (15.85, 13.40),
         (15.75, -4.10), (22.65, 3.60), (23.45, -0.55), (-20.85, 3.85),
-        (-20.85, 7.15), (2.75, -0.15), (-2.30, -0.45),
+        (-20.85, 7.15), (2.75, -0.15), (-2.30, -0.45), (8.35, -12.6), (12.65, -12.6),
     )):
         _add_aman_bollard(f"GardenBollard_{bi}", bx_l, by_l, 0.02, mats["bronze_frame"], lantern, col)

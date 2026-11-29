@@ -251,39 +251,63 @@ def build_interiors(mats: dict):
     add_box("Bath1_ShowerGlass", (-6.08, 10.35, z1 + 1.10), (0.03, 1.05, 2.15), mat=glass, collection=col)
 
     # =========================================================================
-    # 3. GRAND 50m² LIVING ROOM W/ ARCHITECTURAL FIREPLACE (X in [-5.4, 3.2], Y in [7.0, 12.9])
-    # Fireplace centered on solid West Wall at Y=10.15 (safely north of Y=7.2..8.8 Kitchen-Living Alcove Portal!)
-    # Wide 1.6m runway along X=0.25..1.85 straight to Zero-Lip 2F Oak Staircase (X=1.85..3.15)!
+    # 3. GRAND 50m² LIVING ROOM W/ ARCHITECTURAL FIREPLACE & SUNKEN CONVERSATION PIT (z_pit = 0.12m)
+    # Fireplace centered on solid West Wall at Y=10.15; Conversation Pit X in [-3.65, 0.25], Y in [8.55, 12.10]!
     # =========================================================================
     _add_living_fireplace(-5.33, 10.15, z1, SLAB2_Z, mats, col=col)
 
-    add_box("Living_Rug", (-1.80, 10.10, z1 + 0.015), (4.0, 3.2, 0.025), mat=linen, collection=col)
-    # Main 3-Seat Sofa along North side (faces South toward 5x Lake & angled toward West Fireplace)
-    add_box("Living_Sofa_Base", (-1.50, 11.50, z1 + 0.20), (3.10, 0.94, 0.34), mat=walnut, collection=col, bevel=0.015)
-    for si, sx in enumerate((-2.45, -1.50, -0.55)):
-        add_box(f"Living_Sofa_Seat_{si}", (sx, 11.45, z1 + 0.44), (0.92, 0.84, 0.16), mat=linen, collection=col, bevel=0.04)
-        add_box(f"Living_Sofa_Back_{si}", (sx, 11.88, z1 + 0.72), (0.92, 0.20, 0.54), mat=linen, collection=col, bevel=0.04)
-    # East Lounge Chaise / L-Section facing directly WEST at the glowing Fireplace!
-    add_box("Living_Sofa_EastBase", (-0.42, 10.22, z1 + 0.20), (0.94, 1.80, 0.34), mat=walnut, collection=col, bevel=0.015)
-    add_box("Living_Sofa_EastSeat", (-0.46, 10.22, z1 + 0.44), (0.84, 1.72, 0.16), mat=linen, collection=col, bevel=0.04)
-    add_box("Living_Sofa_EastBack", (-0.04, 10.22, z1 + 0.72), (0.20, 1.76, 0.54), mat=linen, collection=col, bevel=0.04)
-    for cx, cmat in ((-2.45, terra), (-1.50, sage), (-0.55, terra)):
-        add_box(f"Living_Cushion_{cx:.2f}", (cx, 11.65, z1 + 0.64), (0.42, 0.16, 0.36), mat=cmat, collection=col, rot_z_deg=8.0, bevel=0.04)
-    add_box("Living_Cushion_Fire", (-0.24, 10.22, z1 + 0.64), (0.16, 0.44, 0.36), mat=sage, collection=col, rot_z_deg=-6.0, bevel=0.04)
+    zp = 0.12  # Sunken pit floor height
+    add_box("Living_Rug", (-1.75, 10.30, zp + 0.015), (3.30, 2.90, 0.025), mat=linen, collection=col)
+    # Main 3-Seat Sofa along North side of sunken pit (faces South toward 5x Lake & West Fireplace)
+    add_box("Living_Sofa_Base", (-1.65, 11.45, zp + 0.20), (2.76, 0.90, 0.34), mat=walnut, collection=col, bevel=0.015)
+    for si, sx in enumerate((-2.50, -1.65, -0.80)):
+        add_box(f"Living_Sofa_Seat_{si}", (sx, 11.40, zp + 0.44), (0.84, 0.80, 0.16), mat=linen, collection=col, bevel=0.04)
+        add_box(f"Living_Sofa_Back_{si}", (sx, 11.80, zp + 0.72), (0.84, 0.18, 0.52), mat=linen, collection=col, bevel=0.04)
+    # East Lounge Chaise facing directly WEST at the glowing Fireplace
+    add_box("Living_Sofa_EastBase", (-0.62, 10.22, zp + 0.20), (0.90, 1.66, 0.34), mat=walnut, collection=col, bevel=0.015)
+    add_box("Living_Sofa_EastSeat", (-0.66, 10.22, zp + 0.44), (0.80, 1.58, 0.16), mat=linen, collection=col, bevel=0.04)
+    add_box("Living_Sofa_EastBack", (-0.26, 10.22, zp + 0.72), (0.18, 1.62, 0.52), mat=linen, collection=col, bevel=0.04)
+    for cx, cmat in ((-2.50, terra), (-1.65, sage), (-0.80, terra)):
+        add_box(f"Living_Cushion_{cx:.2f}", (cx, 11.58, zp + 0.64), (0.40, 0.16, 0.34), mat=cmat, collection=col, rot_z_deg=8.0, bevel=0.04)
+    add_box("Living_Cushion_Fire", (-0.44, 10.22, zp + 0.64), (0.16, 0.42, 0.34), mat=sage, collection=col, rot_z_deg=-6.0, bevel=0.04)
 
     # Travertine Tea Table + Ceramic Tea Service
-    add_box("Living_CoffeeTable_Top", (-2.05, 10.05, z1 + 0.38), (1.42, 0.88, 0.07), mat=travertine, collection=col, bevel=0.018)
-    add_box("Living_CoffeeTable_Base", (-2.05, 10.05, z1 + 0.18), (0.92, 0.52, 0.34), mat=walnut, collection=col)
-    add_box("Living_TeaTray", (-2.05, 10.05, z1 + 0.43), (0.48, 0.30, 0.03), mat=walnut, collection=col)
-    add_cylinder("Living_Teapot", (-2.12, 10.05, z1 + 0.50), 0.07, 0.11, mat=ceramic, collection=col, segments=14)
-    for ty in (9.98, 10.12):
-        add_cylinder(f"Living_Cup_{ty:.2f}", (-1.92, ty, z1 + 0.47), 0.035, 0.05, mat=ceramic, collection=col, segments=12)
+    add_box("Living_CoffeeTable_Top", (-2.05, 10.12, zp + 0.38), (1.36, 0.86, 0.07), mat=travertine, collection=col, bevel=0.018)
+    add_box("Living_CoffeeTable_Base", (-2.05, 10.12, zp + 0.18), (0.88, 0.50, 0.34), mat=walnut, collection=col)
+    add_box("Living_TeaTray", (-2.05, 10.12, zp + 0.43), (0.46, 0.28, 0.03), mat=walnut, collection=col)
+    add_cylinder("Living_Teapot", (-2.12, 10.12, zp + 0.50), 0.07, 0.11, mat=ceramic, collection=col, segments=14)
+    for ty in (10.05, 10.19):
+        add_cylinder(f"Living_Cup_{ty:.2f}", (-1.92, ty, zp + 0.47), 0.035, 0.05, mat=ceramic, collection=col, segments=12)
 
-    # Fireside Reading Armchair (south-west of coffee table, angled toward Fireplace & Lake, clear of Y=7.2..8.8 portal!)
-    _add_chair("Living_FiresideChair", -3.20, 8.75, z1, 35.0, walnut, terra, collection=col)
+    # Fireside Reading Armchair + Sleeping Ginger Hearth Cat on Warm Rug + Sunbathing Veranda Shiba!
+    _add_chair("Living_FiresideChair", -2.95, 9.48, zp, 35.0, walnut, terra, collection=col)
+
+    # Sleeping Ginger Hearth Cat curled visibly on warm sunken pit rug facing the glowing fire (-3.15, 10.45)
+    cat_m = mats["pet_cat"]
+    add_cylinder("Pet_HearthCat_Body", (-3.15, 10.45, zp + 0.11), 0.20, 0.14, mat=cat_m, collection=col, segments=14)
+    add_cylinder("Pet_HearthCat_Head", (-3.00, 10.36, zp + 0.17), 0.105, 0.11, mat=cat_m, collection=col, segments=12)
+    for cex, cey in ((-2.97, 10.30), (-2.97, 10.42)):
+        bm_ce = bmesh.new()
+        bmesh.ops.create_cone(bm_ce, cap_ends=True, cap_tris=False, segments=4, radius1=0.030, radius2=0.005, depth=0.06)
+        ce = create_mesh_obj(f"Pet_HearthCat_Ear_{cey:.2f}", bm_ce, mat=cat_m, collection=col)
+        ce.location = Vector((cex, cey, zp + 0.25))
+    add_box("Pet_HearthCat_Tail", (-3.33, 10.52, zp + 0.07), (0.22, 0.05, 0.05), mat=cat_m, collection=col, rot_z_deg=-28.0, bevel=0.015)
+
+    # Sunbathing Shiba Dog on South Veranda beside West Beauty Bench (-3.45, 5.65, z1)
+    dog_m = mats["pet_shiba"]
+    add_box("Pet_GardenDog_Body", (-3.45, 5.65, z1 + 0.14), (0.56, 0.28, 0.24), mat=dog_m, collection=col, rot_z_deg=-25.0, bevel=0.06)
+    add_box("Pet_GardenDog_Head", (-3.24, 5.53, z1 + 0.30), (0.22, 0.20, 0.20), mat=dog_m, collection=col, rot_z_deg=-25.0, bevel=0.05)
+    add_box("Pet_GardenDog_Snout", (-3.12, 5.47, z1 + 0.26), (0.11, 0.11, 0.09), mat=linen, collection=col, rot_z_deg=-25.0, bevel=0.025)
+    for dex, dey in ((-3.22, 5.45), (-3.16, 5.59)):
+        bm_de = bmesh.new()
+        bmesh.ops.create_cone(bm_de, cap_ends=True, cap_tris=False, segments=4, radius1=0.04, radius2=0.006, depth=0.09)
+        de = create_mesh_obj(f"Pet_GardenDog_Ear_{dey:.2f}", bm_de, mat=dog_m, collection=col)
+        de.location = Vector((dex, dey, z1 + 0.43))
+    add_cylinder("Pet_GardenDog_Tail", (-3.72, 5.79, z1 + 0.26), 0.045, 0.18, mat=dog_m, collection=col, segments=10, rot_euler=(math.radians(35.0), 0.0, math.radians(-25.0)))
+
     # Warm Central Pendant Lamp
-    add_cylinder("Living_PendantCord", (-2.05, 10.05, z1 + 2.85), 0.012, 1.05, mat=bronze, collection=col, segments=8)
-    add_cylinder("Living_PendantShade", (-2.05, 10.05, z1 + 2.28), 0.28, 0.22, mat=lantern, collection=col, segments=20)
+    add_cylinder("Living_PendantCord", (-2.05, 10.12, z1 + 2.85), 0.012, 1.05, mat=bronze, collection=col, segments=8)
+    add_cylinder("Living_PendantShade", (-2.05, 10.12, z1 + 2.28), 0.28, 0.22, mat=lantern, collection=col, segments=20)
 
     # =========================================================================
     # 4. GROUND-FLOOR BEDROOMS (BED 1 ELDER EN-SUITE, BED 2 NE TREEHOUSE, BED 3 EAST GARDEN)
@@ -403,12 +427,12 @@ def build_interiors(mats: dict):
     add_cylinder("Tea2_Lantern", (4.35, 11.45, z2 + 2.55), 0.24, 0.34, mat=lantern, collection=col2, segments=16)
     add_cylinder("Master2F_Lantern", (-1.25, 10.2, z2 + 2.65), 0.28, 0.24, mat=lantern, collection=col2, segments=18)
 
-    # 2F 270° Sky Deck Loungers & Pergola Tea Lounge (keeping Y=5.2..7.2 promenade 100% open end-to-end!)
-    _add_lounger("Terrace2_Lounger_W1", -9.6, 10.6, z2 + 0.04, 15.0, teak, linen, collection=col2)
-    _add_lounger("Terrace2_Lounger_W2", -8.0, 10.6, z2 + 0.04, 15.0, teak, linen, collection=col2)
+    # 2F 270° Sky Deck Loungers & Pergola Tea Lounge (keeping wide 2.2m West promenade X=-11.6..-9.3 clear end-to-end!)
+    _add_lounger("Terrace2_Lounger_W1", -8.05, 8.75, z2 + 0.04, 15.0, teak, linen, collection=col2)
+    _add_lounger("Terrace2_Lounger_W2", -6.55, 8.75, z2 + 0.04, 15.0, teak, linen, collection=col2)
     _add_lounger("Terrace2_Lounger_E1", 8.0, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
     _add_lounger("Terrace2_Lounger_E2", 9.6, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
-    add_cylinder("Terrace2_Table_W", (-8.8, 9.15, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
+    add_cylinder("Terrace2_Table_W", (-7.30, 7.55, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
     add_cylinder("Terrace2_Table_E", (8.8, 9.15, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
 
     for pname, px, py in (

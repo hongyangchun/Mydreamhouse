@@ -16,7 +16,7 @@ from mathutils import Vector, Matrix
 
 from config import TREEHOUSE_POS, TREEHOUSE_DECK_Z
 from terrain_water import terrain_height_at
-from mesh_utils import create_mesh_obj, add_box, add_cylinder, instantiate_mesh
+from mesh_utils import create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
 
 
 def _append_tapered_branch(bm: bmesh.types.BMesh, p0: Vector, p1: Vector, r0: float, r1: float, segs: int = 7, mat_idx: int = 0):
@@ -362,11 +362,12 @@ def _build_treehouse(mats: dict):
     land_x0, land_x1 = tx - 0.90, tx + 0.90  # [10.30, 12.10]
     land_y0, land_y1 = ty - 4.40, ty - 2.75  # [17.40, 19.05]
     add_box("Treehouse_StairLanding", (0.5 * (land_x0 + land_x1), 0.5 * (land_y0 + land_y1), dz - 0.06), (land_x1 - land_x0, land_y1 - land_y0, 0.16), mat=teak, collection=col, bevel=0.01)
-    # Two outer corner support posts + south & east safety railings on landing (west side opens to stairs, north to deck!)
+    # Two outer corner support posts + split South railing leaving 1.30m center gateway (X=10.55..11.85) for Canopy Skybridge!
     for px_l in (land_x0 + 0.10, land_x1 - 0.10):
         add_cylinder(f"Treehouse_LandPost_{px_l:.1f}", (px_l, land_y0 + 0.10, dz * 0.5 - 0.05), 0.09, dz - 0.05, mat=walnut, collection=col, segments=10)
         add_cylinder(f"Treehouse_LandRailPost_{px_l:.1f}", (px_l, land_y0 + 0.10, dz + 0.50), 0.048, 1.00, mat=walnut, collection=col, segments=8)
-    add_box("Treehouse_LandRailS", (0.5 * (land_x0 + land_x1), land_y0 + 0.08, dz + 0.98), (land_x1 - land_x0, 0.07, 0.06), mat=walnut, collection=col)
+    add_box_bounds("Treehouse_LandRailS_W", land_x0, 10.56, land_y0 + 0.045, land_y0 + 0.115, dz + 0.95, dz + 1.01, mat=walnut, collection=col)
+    add_box_bounds("Treehouse_LandRailS_E", 11.84, land_x1, land_y0 + 0.045, land_y0 + 0.115, dz + 0.95, dz + 1.01, mat=walnut, collection=col)
     add_box("Treehouse_LandRailE", (land_x1 - 0.08, 0.5 * (land_y0 + land_y1), dz + 0.98), (0.07, land_y1 - land_y0, 0.06), mat=walnut, collection=col)
 
     st_y = 0.5 * (land_y0 + land_y1) - 0.22  # Y = 18.00

@@ -70,8 +70,9 @@ def terrain_height_at(x: float, y: float) -> float:
     # Gentle natural hills outside flat residential zone & rising wooded hillside north of distant rural road (Y > 55.5)
     compound_mask = min(1.0, _smoothstep(24.5, 34.0, abs(x)) + _smoothstep(24.0, 33.0, max(0.0, y - 6.0)))
     in_flat_feature = (
-        (-26.5 <= x <= -19.5 and 3.0 <= y <= 8.2) or   # Kitchen Herb Garden
-        (22.4 <= x <= 26.8 and -0.8 <= y <= 3.8)       # East Forest Shade Tea Deck
+        (-26.5 <= x <= -19.5 and 1.5 <= y <= 8.2) or   # Kitchen Herb Garden + Wash Sink + Signature Stone
+        (22.4 <= x <= 26.8 and -0.8 <= y <= 3.8) or    # East Forest Shade Tea Deck
+        (7.5 <= x <= 13.5 and -15.2 <= y <= -10.0)     # SE Lakeside Sunken Fire Pit
     )
     if y > -13.0 and not (-29.0 < x < -13.5 and 7.0 < y < 48.0) and not in_flat_feature and y < 46.5:
         hill = 0.55 * math.sin(x * 0.11 + 0.4) * math.cos(y * 0.13) + 0.35 * math.sin(x * 0.23 - y * 0.19)
@@ -309,6 +310,11 @@ def build_terrain_and_water(mats: dict):
         add_box_bounds(f"Carport_Slat_{si}", -27.46, -19.64, sy_s - 0.03, sy_s + 0.03, cp_z + 0.02, cp_z + 0.12, mat=mats["wood_cedar"], collection="Roads_Parking")
     for cy_c in (10.30, 12.95, 15.60):
         add_box_bounds(f"Carport_Cove_{cy_c:.1f}", -26.8, -20.4, cy_c - 0.04, cy_c + 0.04, cp_z - 0.04, cp_z + 0.01, mat=mats["warm_cove"], collection="Roads_Parking")
+
+    # Matte-Black Wallbox EV Charger mounted on Carport Middle-West Column (X=-27.45, Y=13.0)
+    add_box("Carport_EV_Body", (-27.32, 13.00, 1.32), (0.14, 0.34, 0.48), mat=mats["black_matte"], collection="Roads_Parking", bevel=0.02)
+    add_box("Carport_EV_StatusLED", (-27.24, 13.00, 1.42), (0.02, 0.22, 0.04), mat=mats["ev_glow"], collection="Roads_Parking")
+    add_cylinder("Carport_EV_CableCoil", (-27.28, 12.76, 1.18), 0.14, 0.04, mat=mats["black_matte"], collection="Roads_Parking", segments=14, rot_euler=(0.0, math.radians(90.0), 0.0))
 
     # Rain-proof Covered Entry Walkway linking Carport East edge (X=-19.55) to Entry_Canopy (X=-14.25)!
     add_box_bounds("EntryWalk_Canopy", -19.60, -14.25, 11.45, 13.95, 2.86, 3.04, mat=mats["bronze_frame"], collection="Roads_Parking")

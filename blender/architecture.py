@@ -219,8 +219,40 @@ def build_architecture(mats: dict):
     # =========================================================================
     # 1. GROUND FLOOR PLINTH & FLOOR SLABS (v3 4-BED / 4-BATH ALL-INDOOR PLAN)
     # =========================================================================
-    add_box_bounds("Plinth_North", -13.15, 13.15, 6.90, 14.65, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
-    add_box_bounds("Floor_North_Oak", -7.4, 13.0, 7.0, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
+    # Split North Plinth & Oak Floor cleanly around Sunken Living Room Conversation Pit (X in [-3.65, 0.25], Y in [8.55, 12.10], Z_pit = 0.12)
+    pit_x0, pit_x1, pit_y0, pit_y1, pit_z = -3.65, 0.25, 8.55, 12.10, 0.12
+    add_box_bounds("Plinth_North_W", -13.15, pit_x0, 6.90, 14.65, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
+    add_box_bounds("Plinth_North_E", pit_x1, 13.15, 6.90, 14.65, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
+    add_box_bounds("Plinth_North_S", pit_x0, pit_x1, 6.90, pit_y0, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
+    add_box_bounds("Plinth_North_N", pit_x0, pit_x1, pit_y1, 14.65, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
+
+    add_box_bounds("Floor_North_Oak_W", -7.4, pit_x0, 7.0, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
+    add_box_bounds("Floor_North_Oak_E", pit_x1, 13.0, 7.0, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
+    add_box_bounds("Floor_North_Oak_S", pit_x0, pit_x1, 7.0, pit_y0, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
+    add_box_bounds("Floor_North_Oak_N", pit_x0, pit_x1, pit_y1, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
+
+    # Sunken Pit Floor (Z = 0.12m) + Decorative Intermediate Step Treads + Smooth Walkable Step Ramps
+    add_box_bounds("Floor_LivingPit_Oak", pit_x0, pit_x1, pit_y0, pit_y1, 0.0, pit_z, mat=oak, collection="Ground_Floor")
+    add_box_bounds("Pit_Step_S", pit_x0 + 0.30, pit_x1 - 0.25, pit_y0, pit_y0 + 0.32, pit_z, pit_z + 0.12, mat=travertine, collection="Ground_Floor")
+    add_box_bounds("Pit_Step_E", pit_x1 - 0.32, pit_x1, pit_y0 + 0.32, pit_y1 - 0.30, pit_z, pit_z + 0.12, mat=travertine, collection="Ground_Floor")
+    for p_name, px_a, px_b, py_a, py_b, z_a, z_b, along in (
+        ("Collider_LivingPit_Ramp_S", pit_x0 + 0.25, pit_x1 - 0.25, pit_y0 - 0.02, pit_y0 + 0.52, FLOOR1_Z, pit_z, "Y"),
+        ("Collider_LivingPit_Ramp_E", pit_x1 - 0.52, pit_x1 + 0.02, pit_y0 + 0.25, pit_y1 - 0.25, pit_z, FLOOR1_Z, "X"),
+    ):
+        bm_pr = bmesh.new()
+        if along == "Y":
+            v00 = bm_pr.verts.new((px_a, py_a, z_a))
+            v10 = bm_pr.verts.new((px_b, py_a, z_a))
+            v11 = bm_pr.verts.new((px_b, py_b, z_b))
+            v01 = bm_pr.verts.new((px_a, py_b, z_b))
+        else:
+            v00 = bm_pr.verts.new((px_a, py_a, z_a))
+            v10 = bm_pr.verts.new((px_b, py_a, z_b))
+            v11 = bm_pr.verts.new((px_b, py_b, z_b))
+            v01 = bm_pr.verts.new((px_a, py_b, z_a))
+        bm_pr.faces.new((v00, v10, v11, v01))
+        pr_obj = create_mesh_obj(p_name, bm_pr, mat=oak, collection="Colliders_Walkable")
+        pr_obj["collider_only"] = True
 
     # Entry Foyer + Dedicated Foyer-to-Kitchen Hallway Travertine Stone
     add_box_bounds("Floor_Foyer_Stone", -13.0, -7.4, 10.4, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=travertine, collection="Ground_Floor")
@@ -449,6 +481,8 @@ def build_architecture(mats: dict):
     add_interactive_door("Door_Bath3", (9.0, 7.5, FLOOR1_Z), 0.95, 2.30, 0.05, 90.0, walnut, brass, "swing", -85.0)
     add_interactive_door("Door_Bed3", (9.0, 5.6, FLOOR1_Z), 0.95, 2.32, 0.05, 90.0, walnut, brass, "swing", -85.0)
     add_interactive_door("Door_NE_Garden", (9.7, 14.5, FLOOR1_Z), 1.50, 2.40, 0.06, 0.0, glass, brass, "swing", 90.0, is_glass=True, frame_mat=bronze)
+    # 2F Master Bath 4 direct frosted glass access door out onto 2F West Terrace Outdoor Onsen!
+    add_interactive_door("Door_Onsen_2F", (-5.4, 12.4, FLOOR2_Z), 0.90, 2.32, 0.05, 90.0, glass, brass, "swing", 85.0, is_glass=True, frame_mat=bronze)
     # Living room wide glass slider (starts open for unobstructed courtyard entry!)
     add_interactive_door("Door_Living_Slider", (-2.8, 7.0, FLOOR1_Z), 2.80, 3.00, 0.06, 0.0, glass, brass, "slide", 0.0, slide_vec=(2.6, 0.0, 0.0), is_glass=True, frame_mat=bronze)
 
@@ -548,12 +582,13 @@ def build_architecture(mats: dict):
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
-    # West Wall keeps door south (Y=7.6..9.4) and Closet window north (Y=10.9..12.0), clear of interior chimney flue (Y=9.62..10.62)!
+    # West Wall keeps door south (Y=7.6..9.4), Closet window (Y=10.9..12.0), AND direct Master Bath 4 access door to Onsen (Y=12.4..13.3)!
     add_wall_with_openings(
         "Wall2_Master_West", (-5.4, 7.2), (-5.4, 14.5), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
             {"u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True}, # To West Terrace (Y=7.6..9.4)
             {"u0": 3.7, "u1": 4.8, "z0": 0.35, "z1": 2.70, "type": "window", "mullions": 1},                   # Closet window (Y=10.9..12.0)
+            {"u0": 5.2, "u1": 6.1, "z0": 0.0, "z1": 2.35, "type": "open"},                                    # Bath 4 -> Outdoor Onsen door (Y=12.4..13.3)!
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
@@ -609,14 +644,73 @@ def build_architecture(mats: dict):
         sy_p = 8.05 + (12.75 - 8.05) * (si / 14.0)
         add_box_bounds(f"Pergola2_Slat_{si}", 6.42, 11.58, sy_p - 0.025, sy_p + 0.025, perg_z + 0.03, perg_z + 0.14, mat=cedar, collection="Second_Floor")
 
-    # Continuous U-Shaped Frameless Glass Railings enclosing the 270° Wrap-Around Sky Deck!
+    # 2F West Terrace Semi-Sunken Basalt & Cedar Outdoor Onsen Hot Tub (X in [-12.15, -9.35], Y in [11.35, 13.75])
+    on_z = FLOOR2_Z + 0.04
+    add_box_bounds("Onsen2F_RimS", -12.15, -9.35, 11.35, 11.58, on_z, on_z + 0.56, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_RimN", -12.15, -9.35, 13.52, 13.75, on_z, on_z + 0.56, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_RimW", -12.15, -11.92, 11.35, 13.75, on_z, on_z + 0.56, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_RimE", -9.58, -9.35, 11.35, 13.75, on_z, on_z + 0.56, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_Bed", -11.92, -9.58, 11.58, 13.52, on_z, on_z + 0.08, mat=mats["roof_ridge"], collection="Second_Floor")
+    add_box_bounds("Onsen2F_Bench", -11.90, -9.60, 13.05, 13.50, on_z + 0.08, on_z + 0.28, mat=cedar, collection="Second_Floor")
+    add_box_bounds("Onsen2F_StepIn", -9.35, -8.92, 11.95, 13.05, on_z, on_z + 0.28, mat=cedar, collection="Second_Floor")
+    add_box_bounds("Onsen2F_Spout", -12.05, -11.72, 12.35, 12.75, on_z + 0.56, on_z + 0.84, mat=plinth, collection="Second_Floor")
+    add_cylinder("Onsen2F_SpoutPipe", (-11.68, 12.55, on_z + 0.72), 0.025, 0.24, mat=mats["bamboo_green"], collection="Second_Floor", segments=8, rot_euler=(0.0, math.radians(82.0), 0.0))
+    add_cylinder("Onsen2F_Foam", (-11.56, 12.55, on_z + 0.56), 0.022, 0.26, mat=mats["water_foam"], collection="Water", segments=8)
+    add_box_bounds("Onsen2F_Cove", -11.90, -9.60, 11.58, 11.63, on_z + 0.42, on_z + 0.46, mat=mats["warm_cove"], collection="Second_Floor")
+    add_box_bounds("Onsen2F_Water", -11.91, -9.59, 11.59, 13.51, on_z + 0.45, on_z + 0.47, mat=mats["water_artificial"], collection="Water")
+    # Cedar privacy slat screen wrapping West & North sides of Onsen (keeps South lake vista 100% open!)
+    add_box_bounds("Onsen2F_ScreenFrameW", -12.32, -12.24, 11.15, 13.92, on_z + 1.66, on_z + 1.76, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Onsen2F_ScreenFrameN", -12.32, -9.20, 13.84, 13.92, on_z + 1.66, on_z + 1.76, mat=bronze, collection="Second_Floor")
+    for sy_s in range(9):
+        add_box_bounds(f"Onsen2F_SlatW_{sy_s}", -12.31, -12.25, 11.22 + sy_s * 0.32 - 0.025, 11.22 + sy_s * 0.32 + 0.025, on_z, on_z + 1.68, mat=cedar, collection="Second_Floor")
+    for sx_s in range(10):
+        add_box_bounds(f"Onsen2F_SlatN_{sx_s}", -12.18 + sx_s * 0.32 - 0.025, -12.18 + sx_s * 0.32 + 0.025, 13.85, 13.91, on_z, on_z + 1.68, mat=cedar, collection="Second_Floor")
+
+    # Canopy Skybridge linking 2F East Terrace (Y=14.0, Z=4.09) straight into Treehouse Study Landing (Y=17.42, Z=3.87)!
+    sb_x0, sb_x1, sb_y0, sb_y1, sb_z0, sb_z1 = 10.55, 11.85, 14.00, 17.42, FLOOR2_Z + 0.04, 3.87
+    sb_len = math.hypot(sb_y1 - sb_y0, sb_z1 - sb_z0)
+    sb_ang = math.atan2(sb_z1 - sb_z0, sb_y1 - sb_y0)
+    for ti in range(14):
+        frac = (ti + 0.5) / 14.0
+        ty_s = sb_y0 + (sb_y1 - sb_y0) * frac
+        tz_s = sb_z0 + (sb_z1 - sb_z0) * frac
+        add_box(f"Skybridge_Plank_{ti}", (0.5 * (sb_x0 + sb_x1), ty_s, tz_s - 0.02), (1.26, 0.21, 0.045), mat=teak, collection="Second_Floor", bevel=0.006)
+    for sx_e in (sb_x0 + 0.04, sb_x1 - 0.04):
+        st_b = add_box(f"Skybridge_Stringer_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) - 0.07), (0.06, sb_len, 0.09), mat=bronze, collection="Second_Floor")
+        st_b.rotation_euler = (sb_ang, 0.0, 0.0)
+        hr = add_box(f"Skybridge_Handrail_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 1.02), (0.045, sb_len, 0.045), mat=walnut, collection="Second_Floor")
+        hr.rotation_euler = (sb_ang, 0.0, 0.0)
+        mr = add_box(f"Skybridge_MidCable_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 0.52), (0.018, sb_len, 0.018), mat=bronze, collection="Second_Floor")
+        mr.rotation_euler = (sb_ang, 0.0, 0.0)
+        for py_t, pz_t in ((sb_y0 + 0.04, sb_z0), (sb_y1 - 0.04, sb_z1)):
+            add_box_bounds(f"Skybridge_Tower_{sx_e:.2f}_{py_t:.1f}", sx_e - 0.045, sx_e + 0.045, py_t - 0.045, py_t + 0.045, pz_t, pz_t + 1.38, mat=bronze, collection="Second_Floor")
+            add_box(f"Skybridge_Glow_{sx_e:.2f}_{py_t:.1f}", (sx_e, py_t, pz_t + 1.44), (0.09, 0.09, 0.11), mat=mats["warm_lantern"], collection="Second_Floor")
+        # Hanger verticals along bridge span
+        for h_idx in range(1, 5):
+            hf = h_idx / 5.0
+            hy = sb_y0 + (sb_y1 - sb_y0) * hf
+            hz = sb_z0 + (sb_z1 - sb_z0) * hf
+            add_cylinder(f"Skybridge_Drop_{sx_e:.2f}_{h_idx}", (sx_e, hy, hz + 0.52), 0.014, 1.04, mat=bronze, collection="Second_Floor", segments=6)
+
+    # Walkable upward-facing Canopy Skybridge collider
+    bm_sb = bmesh.new()
+    v00 = bm_sb.verts.new((sb_x0 - 0.04, sb_y0 - 0.08, sb_z0))
+    v10 = bm_sb.verts.new((sb_x1 + 0.04, sb_y0 - 0.08, sb_z0))
+    v11 = bm_sb.verts.new((sb_x1 + 0.04, sb_y1 + 0.08, sb_z1))
+    v01 = bm_sb.verts.new((sb_x0 - 0.04, sb_y1 + 0.08, sb_z1))
+    bm_sb.faces.new((v00, v10, v11, v01))
+    sb_col = create_mesh_obj("Collider_Canopy_Skybridge", bm_sb, mat=teak, collection="Colliders_Walkable")
+    sb_col["collider_only"] = True
+
+    # Continuous U-Shaped Frameless Glass Railings enclosing the 270° Wrap-Around Sky Deck (split cleanly at X=10.55..11.85 for Canopy Skybridge!)
     rail_h = 1.08
     rail_segments = [
         ((-12.4, 5.08), (12.4, 5.08)),
         ((-12.4, 5.08), (-12.4, 14.0)),
         ((-12.4, 14.0), (-5.4, 14.0)),
         ((12.4, 5.08), (12.4, 14.0)),
-        ((5.4, 14.0), (12.4, 14.0)),
+        ((5.4, 14.0), (10.55, 14.0)),
+        ((11.85, 14.0), (12.4, 14.0)),
     ]
     for idx, (p0, p1) in enumerate(rail_segments):
         v0, v1 = Vector((p0[0], p0[1], 0.0)), Vector((p1[0], p1[1], 0.0))
@@ -627,11 +721,37 @@ def build_architecture(mats: dict):
         add_box(f"Rail2_Top_{idx}", (mid.x, mid.y, FLOOR2_Z + rail_h), (seg.length + 0.04, 0.055, 0.048), mat=bronze, collection="Second_Floor", rot_z_deg=ang)
 
     # =========================================================================
-    # 6. COHESIVE 3-TIER NEO-CHINESE ROOFS WITH GRAND EAVES (`Roof_Main`)
+    # 6. COHESIVE 3-TIER NEO-CHINESE ROOFS WITH GRAND EAVES, SOLAR SHINGLES & COPPER LOTUS RAIN CHAINS (`Roof_Main`)
     # =========================================================================
-    # Grand Main 2F Roof with generous 1.15m overhang; side North Wing roofs removed to unveil clean flat 270° Sky Deck!
     _add_neo_chinese_roof("Roof_Master_2F", -5.5, 5.5, 7.1, 14.6, TOP2_Z, 2.05, "X", 1.15, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
     _add_neo_chinese_roof("Roof_WestWing", -13.1, -7.3, -4.6, 4.95, SLAB2_Z + 0.15, 0.85, "Y", 0.50, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
     _add_neo_chinese_roof("Roof_EastWing", 7.3, 13.1, -4.6, 4.95, SLAB2_Z + 0.15, 0.85, "Y", 0.50, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
     add_box_bounds("Roof_Flash_W", -13.15, -7.30, 4.90, 5.05, SLAB2_Z + 0.10, FLOOR2_Z + 0.04, mat=bronze, collection="Roof_Main")
     add_box_bounds("Roof_Flash_E", 7.30, 13.15, 4.90, 5.05, SLAB2_Z + 0.10, FLOOR2_Z + 0.04, mat=bronze, collection="Roof_Main")
+
+    # Integrated Flush Slate-Dark Solar Shingles on South Slope of Roof_Master_2F
+    slope_ang_m = math.atan2(2.05, 4.90)  # Exact south slope run = 10.85 - 5.95 = 4.90m (~22.7 deg)
+    for row_s, ry_s in enumerate((8.05, 9.35)):
+        frac_s = (ry_s - 5.95) / 4.90
+        rz_exact = TOP2_Z + 0.19 + 2.05 * frac_s
+        for col_s in range(6):
+            rx_s = -3.30 + col_s * 1.32
+            sh = add_box(f"SolarShingle_{row_s}_{col_s}", (rx_s, ry_s, rz_exact), (1.18, 1.05, 0.03), mat=mats["solar_tile"], collection="Roof_Main")
+            sh.rotation_euler = (slope_ang_m, 0.0, 0.0)
+
+    # 4 Sculpted Copper Lotus Rain Chains (`锁樋`) hanging from roof eave corners to stone pebble catch basins!
+    for rci, (rcx, rcy, rz_top, rz_bot) in enumerate((
+        (-13.48, -4.95, SLAB2_Z + 0.14, 0.16),
+        (13.48, -4.95, SLAB2_Z + 0.14, 0.16),
+        (-6.35, 6.10, TOP2_Z - 0.02, FLOOR2_Z + 0.18),
+        (6.35, 6.10, TOP2_Z - 0.02, FLOOR2_Z + 0.18),
+    )):
+        bm_rc = bmesh.new()
+        n_cups = max(8, int((rz_top - rz_bot) / 0.30))
+        for ci in range(n_cups):
+            cz_cup = rz_top - 0.16 - ci * ((rz_top - rz_bot - 0.20) / max(1, n_cups - 1))
+            res = bmesh.ops.create_cone(bm_rc, cap_ends=False, cap_tris=False, segments=8, radius1=0.022, radius2=0.068, depth=0.14)
+            bmesh.ops.translate(bm_rc, vec=Vector((0, 0, cz_cup)), verts=res["verts"])
+        rc_obj = create_mesh_obj(f"RainChain_{rci}", bm_rc, mat=mats["copper_chain"], collection="Roof_Main", smooth=True)
+        rc_obj.location = Vector((rcx, rcy, 0.0))
+        add_cylinder(f"RainBasin_{rci}", (rcx, rcy, rz_bot - 0.06), 0.28, 0.14, mat=plinth, collection="Ground_Floor" if rz_bot < 1.0 else "Second_Floor", segments=14)

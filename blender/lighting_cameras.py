@@ -92,6 +92,10 @@ def _ensure_practical_lights():
         ("Light_EastForestDeck", (24.6, 1.50, 1.50), 70.0, 0.35),
         ("Light_Pergola2F", (8.8, 10.4, 6.45), 75.0, 0.40),
         ("Light_Carport", (-23.5, 13.0, 2.75), 90.0, 0.45),
+        ("Light_SEFirePit", (10.5, -12.6, 0.85), 95.0, 0.30),
+        ("Light_Onsen2F", (-10.75, 12.55, 5.15), 75.0, 0.35),
+        ("Light_Skybridge", (11.2, 15.7, 5.05), 55.0, 0.30),
+        ("Light_LakeBoat", (5.05, -27.0, -0.25), 55.0, 0.25),
     ]
     for name, loc, base_power, radius in specs:
         obj = bpy.data.objects.get(name)

@@ -318,6 +318,14 @@ def build_materials() -> dict:
     mats["tv_screen"] = make_emissive_mat("ScreenSoft", color=(0.14, 0.18, 0.22), strength=0.45)
     mats["fireplace_flame"] = make_emissive_mat("FireplaceFlame", color=(1.0, 0.44, 0.08), strength=14.0)
     mats["fireplace_ember"] = make_emissive_mat("FireplaceEmber", color=(0.95, 0.20, 0.03), strength=8.5)
+    # v5 Details: Lotus Rain Chains, Integrated Solar Shingles, EV Charger Glow, House Pets & Koi
+    mats["copper_chain"] = make_solid_mat("CopperChain", (0.56, 0.30, 0.16), roughness=0.32, metallic=0.88)
+    mats["solar_tile"] = make_solid_mat("SolarShingle", (0.06, 0.08, 0.13), roughness=0.14, metallic=0.55, coat=0.75)
+    mats["ev_glow"] = make_emissive_mat("EVChargerGlow", color=(0.12, 0.92, 0.72), strength=5.0)
+    mats["pet_shiba"] = make_solid_mat("PetShiba", (0.76, 0.50, 0.24), roughness=0.88)
+    mats["pet_cat"] = make_solid_mat("PetGingerCat", (0.82, 0.44, 0.16), roughness=0.86)
+    mats["koi_orange"] = make_solid_mat("KoiOrange", (0.94, 0.28, 0.06), roughness=0.22, coat=0.60)
+    mats["koi_white"] = make_solid_mat("KoiWhite", (0.95, 0.94, 0.92), roughness=0.20, coat=0.60)
 
     # Clay Override Material (Fake User keeps it persisted in .blend)
     clay = _new_mat("ClayOverride")

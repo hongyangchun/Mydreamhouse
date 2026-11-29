@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>山水幽居 v4 · Dream House 写实 3D 游戏漫游</title>
+  <title>山水幽居 v5 · Dream House 写实 3D 游戏漫游</title>
 </head>
 <body>
   <main id="viewer-root">
@@ -12,23 +12,23 @@
     <!-- Loading Overlay -->
     <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
       <div class="loading-card">
-        <p class="loading-title">正在载入山水幽居 v4 写实场景与碰撞网格…</p>
+        <p class="loading-title">正在载入山水幽居 v5 终极梦想场景与物理引擎…</p>
         <progress id="load-progress" max="100" value="0" aria-label="模型加载进度"></progress>
         <p id="load-percent" class="loading-sub">0%</p>
       </div>
     </div>
 
-    <!-- Center FPS Crosshair & Interactive Door Prompt -->
+    <!-- Center FPS Crosshair & Interactive Door/Swing Prompt -->
     <div id="fps-crosshair" class="fps-crosshair" hidden aria-hidden="true"></div>
     <div id="door-prompt" class="door-prompt" hidden role="status" aria-live="polite">
-      按 <kbd>E</kbd> 或点击 <span id="door-prompt-text">打开/关闭门</span>
+      <span id="door-prompt-text">按 E 打开/关闭门</span>
     </div>
 
     <!-- Top-Left Brand Header -->
     <header class="hud-brand">
       <div class="brand-text">
-        <h1>山水幽居 v4 · 4室4卫全室内动线山居合院</h1>
-        <p class="subtitle">270° 环绕空中露台 · 真烟囱壁炉 · 中庭秋千水景 · 东侧竹林溪谷</p>
+        <h1>山水幽居 v5 · 终极梦想山居合院</h1>
+        <p class="subtitle">树梢空中吊桥 · 露天私汤 · 泛舟巡湖 · 星夜初雪 · 空间声景</p>
       </div>
       <button
         id="toggle-hud-btn"
@@ -57,16 +57,18 @@
       </section>
 
       <section class="panel-section">
-        <h2>实景 HDRI 光影</h2>
-        <div class="seg-group" role="group" aria-label="光影预设">
+        <h2>实景光影与四季模式</h2>
+        <div class="seg-group mood-grid" role="group" aria-label="光影与季节预设">
           <button type="button" class="seg-btn" data-mood="morning" aria-pressed="false">清晨微雾</button>
           <button type="button" class="seg-btn is-active" data-mood="afternoon" aria-pressed="true">晴朗午后</button>
           <button type="button" class="seg-btn" data-mood="sunset" aria-pressed="false">金色黄昏</button>
+          <button type="button" class="seg-btn" data-mood="night" aria-pressed="false">静谧星夜</button>
+          <button type="button" class="seg-btn" data-mood="snow" aria-pressed="false">冬日初雪</button>
         </div>
       </section>
 
       <section class="panel-section">
-        <h2>建筑剖切与图层</h2>
+        <h2>建筑剖切与声景控制</h2>
         <div class="switch-list">
           <label class="switch-row" for="sw-roof">
             <span>显示屋顶（关闭看二层剖切）</span>
@@ -84,21 +86,28 @@
             <span>白模素模模式（保留玻璃）</span>
             <input id="sw-clay" type="checkbox" switch>
           </label>
+          <label class="switch-row" for="sw-audio">
+            <span>空间环境音效（炉火/瀑布/溪流/鸟鸣）</span>
+            <input id="sw-audio" type="checkbox" switch>
+          </label>
         </div>
       </section>
 
       <section class="panel-section">
-        <h2>快捷机位（4卧4卫）</h2>
+        <h2>快捷机位（4室4卫 · 全院亮点）</h2>
         <nav aria-label="相机机位">
           <ul class="bookmark-grid">
             <li><button type="button" class="bm-btn is-active" data-cam="aerial" aria-pressed="true">鸟瞰全景</button></li>
             <li><button type="button" class="bm-btn" data-cam="cutaway2f" aria-pressed="false">二层剖切</button></li>
             <li><button type="button" class="bm-btn" data-cam="cutaway1f" aria-pressed="false">一层户型</button></li>
-            <li><button type="button" class="bm-btn" data-cam="bridge" aria-pressed="false">庭院木桥</button></li>
+            <li><button type="button" class="bm-btn" data-cam="boat" aria-pressed="false">泛舟巡湖</button></li>
+            <li><button type="button" class="bm-btn" data-cam="skybridge" aria-pressed="false">空中吊桥</button></li>
+            <li><button type="button" class="bm-btn" data-cam="onsen" aria-pressed="false">二层私汤</button></li>
+            <li><button type="button" class="bm-btn" data-cam="living" aria-pressed="false">下沉壁炉</button></li>
             <li><button type="button" class="bm-btn" data-cam="pavilion" aria-pressed="false">飞檐红亭</button></li>
-            <li><button type="button" class="bm-btn" data-cam="treehouse" aria-pressed="false">古树树屋</button></li>
+            <li><button type="button" class="bm-btn" data-cam="treehouse" aria-pressed="false">树屋书房</button></li>
             <li><button type="button" class="bm-btn" data-cam="master2f" aria-pressed="false">二层主卧</button></li>
-            <li><button type="button" class="bm-btn" data-cam="living" aria-pressed="false">全景客厅</button></li>
+            <li><button type="button" class="bm-btn" data-cam="bridge" aria-pressed="false">庭院木桥</button></li>
             <li><button type="button" class="bm-btn" data-cam="foyer" aria-pressed="false">入户玄关</button></li>
           </ul>
         </nav>

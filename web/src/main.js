@@ -37,6 +37,7 @@ const swRoof = document.getElementById('sw-roof');
 const swSecond = document.getElementById('sw-second');
 const swForest = document.getElementById('sw-forest');
 const swClay = document.getElementById('sw-clay');
+const swAudio = document.getElementById('sw-audio');
 
 const navModeBtns = Array.from(document.querySelectorAll('[data-nav-mode]'));
 const moodBtns = Array.from(document.querySelectorAll('[data-mood]'));
@@ -55,23 +56,21 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#b9d4ea');
-scene.fog = new THREE.FogExp2('#c4d8e6', 0.0042);
+scene.fog = new THREE.FogExp2('#c4d8e6', 0.0022);
 
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1200);
 camera.position.set(-19.5, 18.5, 25.5);
 
-// Post-processing with subtle cinematic bloom on sunset lanterns
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.12,
+  0.14,
   0.45,
   1.05
 );
 composer.addPass(bloomPass);
 
-// Controls
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.07;
@@ -83,36 +82,41 @@ orbit.target.set(0, 2.4, -4.5);
 const pointerLock = new PointerLockControls(camera, renderer.domElement);
 
 // ---------------------------------------------------------------------------
-// HDRI Environment Maps + Dynamic Lighting System
+// HDRI Environment Maps + 5 Dynamic Lighting / Seasonal Presets
 // ---------------------------------------------------------------------------
 const pmrem = new THREE.PMREMGenerator(renderer);
 pmrem.compileEquirectangularShader();
 const rgbeLoader = new RGBELoader();
 const hdriCache = new Map();
 
+function applyEnvOnly(envMap, showAsBg) {
+  scene.environment = envMap;
+  if (showAsBg) {
+    scene.background = envMap;
+  }
+}
+
 function loadAndApplyHDRI(moodKey) {
-  if (hdriCache.has(moodKey)) {
-    const tex = hdriCache.get(moodKey);
-    scene.environment = tex;
-    scene.background = tex;
+  const hdriFile = moodKey === 'night' ? 'sunset' : moodKey === 'snow' ? 'morning' : moodKey;
+  const showAsBg = moodKey !== 'night' && moodKey !== 'snow';
+  if (hdriCache.has(hdriFile)) {
+    applyEnvOnly(hdriCache.get(hdriFile), showAsBg);
     return;
   }
   rgbeLoader.load(
-    `/hdri/${moodKey}.hdr`,
+    `/hdri/${hdriFile}.hdr`,
     (hdrTex) => {
       hdrTex.mapping = THREE.EquirectangularReflectionMapping;
       const envMap = pmrem.fromEquirectangular(hdrTex).texture;
       hdrTex.dispose();
-      hdriCache.set(moodKey, envMap);
-      if (activeMood === moodKey) {
-        scene.environment = envMap;
-        scene.background = envMap;
+      hdriCache.set(hdriFile, envMap);
+      const currentHdri = activeMood === 'night' ? 'sunset' : activeMood === 'snow' ? 'morning' : activeMood;
+      if (currentHdri === hdriFile) {
+        applyEnvOnly(envMap, activeMood !== 'night' && activeMood !== 'snow');
       }
     },
     undefined,
-    () => {
-      // Fallback gracefully to solid sky color if HDRI unavailable
-    }
+    () => {}
   );
 }
 
@@ -134,8 +138,8 @@ scene.add(sunLight);
 
 // Practical warm point lights (Three.js Y-up: X, Z_blender, -Y_blender)
 const practicalLightSpecs = [
-  [-1.5, 3.1, -10.1, 7.5, 18, '#ffba66', false],   // Living room
-  [-4.55, 1.05, -10.15, 12.0, 14, '#ff7d29', true], // Living room glowing hearth fireplace!
+  [-1.6, 2.8, -10.1, 7.5, 18, '#ffba66', false],   // Sunken Living Room
+  [-4.55, 1.05, -10.15, 12.0, 14, '#ff7d29', true], // Living Room Hearth Fireplace!
   [-10.2, 3.1, -1.5, 6.5, 16, '#ffba66', false],   // Kitchen & Dining
   [-10.2, 3.1, -12.6, 5.5, 14, '#ffba66', false],  // Entry Foyer
   [10.2, 3.1, -1.2, 6.0, 16, '#ffba66', false],    // Study & Gym
@@ -150,13 +154,18 @@ const practicalLightSpecs = [
   [24.6, 1.5, -1.5, 6.0, 14, '#ffba66', false],    // East Woodland Creek Tea Deck
   [8.8, 6.45, -10.4, 6.0, 14, '#ffba66', false],   // 2F East Pergola
   [-23.5, 2.75, -13.0, 7.0, 16, '#ffba66', false], // NW Slatted Carport
+  [10.5, 0.95, 12.6, 11.5, 16, '#ff802a', true],   // SE Lakeside Starlight Fire Pit!
+  [-10.75, 5.15, -12.55, 6.5, 14, '#ffd28a', false], // 2F Outdoor Onsen
+  [11.2, 5.05, -15.7, 5.5, 12, '#ffba66', false],  // Canopy Skybridge
+  [5.05, -0.25, 27.0, 5.0, 12, '#ffbe6b', false],  // Lake Boat Bow Lantern
 ];
 
-const practicalLights = practicalLightSpecs.map(([x, y, z, baseIntensity, distance, color, alwaysWarm]) => {
-  const pl = new THREE.PointLight(color, baseIntensity * (alwaysWarm ? 0.55 : 0.2), distance, 1.6);
+const practicalLights = practicalLightSpecs.map(([x, y, z, baseIntensity, distance, color, fireFlicker]) => {
+  const pl = new THREE.PointLight(color, baseIntensity * (fireFlicker ? 0.55 : 0.2), distance, 1.6);
   pl.position.set(x, y, z);
   pl.userData.baseIntensity = baseIntensity;
-  pl.userData.alwaysWarm = alwaysWarm;
+  pl.userData.alwaysWarm = fireFlicker;
+  pl.userData.fireFlicker = fireFlicker;
   scene.add(pl);
   return pl;
 });
@@ -171,6 +180,7 @@ const MOOD_PRESETS = {
     sunColor: '#ffe8c6',
     sunIntensity: 1.9,
     hemiIntensity: 0.72,
+    envIntensity: 0.9,
     practicalMult: 0.55,
     exposure: 0.96,
     bloomStrength: 0.22,
@@ -185,6 +195,7 @@ const MOOD_PRESETS = {
     sunColor: '#fff5e2',
     sunIntensity: 2.5,
     hemiIntensity: 0.65,
+    envIntensity: 1.0,
     practicalMult: 0.16,
     exposure: 1.0,
     bloomStrength: 0.14,
@@ -199,16 +210,191 @@ const MOOD_PRESETS = {
     sunColor: '#ff9640',
     sunIntensity: 1.9,
     hemiIntensity: 0.45,
+    envIntensity: 0.85,
     practicalMult: 1.25,
     exposure: 0.96,
-    bloomStrength: 0.22,
+    bloomStrength: 0.24,
     waterColor: 0x0b2c36,
+  },
+  night: {
+    label: '静谧星夜（萤火虫）',
+    bg: '#070e1e',
+    fogColor: '#091224',
+    fogDensity: 0.0036,
+    sunPos: [30, 32, -26],
+    sunColor: '#6d8fd8',
+    sunIntensity: 0.42,
+    hemiIntensity: 0.20,
+    envIntensity: 0.22,
+    practicalMult: 2.1,
+    exposure: 0.92,
+    bloomStrength: 0.36,
+    waterColor: 0x04131e,
+  },
+  snow: {
+    label: '冬日初雪（漫天飘雪）',
+    bg: '#cfdbe6',
+    fogColor: '#d7e2ec',
+    fogDensity: 0.0044,
+    sunPos: [-18, 28, 26],
+    sunColor: '#edf5ff',
+    sunIntensity: 1.55,
+    hemiIntensity: 0.85,
+    envIntensity: 0.72,
+    practicalMult: 1.05,
+    exposure: 0.98,
+    bloomStrength: 0.22,
+    waterColor: 0x103642,
   },
 };
 
 let activeMood = 'afternoon';
 const emissiveMaterials = [];
 const threeWaterObjects = [];
+const snowTintMaterials = new Map(); // mat -> baseColor
+
+// Procedural Starfield Dome + Snowfall + Fireflies + Chimney Smoke / Onsen Steam
+let starfieldPoints = null;
+let snowPoints = null;
+let snowVelocities = null;
+let fireflyPoints = null;
+let fireflyBasePos = null;
+const smokeSprites = [];
+const steamSprites = [];
+
+function createSoftGlowSpriteTex(innerRgba, outerRgba) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  g.addColorStop(0, innerRgba);
+  g.addColorStop(0.55, innerRgba.replace(/[\d.]+\)$/, '0.35)'));
+  g.addColorStop(1, outerRgba);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+
+function initLivingAtmosphere() {
+  // 1. Starry Night Dome (1800 twinkling stars)
+  const starCount = 1800;
+  const starPos = new Float32Array(starCount * 3);
+  const starCol = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(Math.random() * 0.92 + 0.08);
+    const r = 360 + Math.random() * 60;
+    starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    starPos[i * 3 + 1] = r * Math.cos(phi);
+    starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    const warm = Math.random();
+    starCol[i * 3] = warm > 0.7 ? 1.0 : 0.82;
+    starCol[i * 3 + 1] = warm > 0.7 ? 0.92 : 0.90;
+    starCol[i * 3 + 2] = warm > 0.7 ? 0.78 : 1.0;
+  }
+  const starGeom = new THREE.BufferGeometry();
+  starGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  starGeom.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+  const starMat = new THREE.PointsMaterial({
+    size: 1.85,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.92,
+    fog: false,
+    depthWrite: false,
+  });
+  starfieldPoints = new THREE.Points(starGeom, starMat);
+  starfieldPoints.visible = false;
+  scene.add(starfieldPoints);
+
+  // 2. Fireflies over East Bamboo Creek & Treehouse (Night mood)
+  const ffCount = 90;
+  const ffPos = new Float32Array(ffCount * 3);
+  fireflyBasePos = [];
+  for (let i = 0; i < ffCount; i++) {
+    const inTree = i < 24;
+    const bx = inTree ? 8 + Math.random() * 8 : 14.5 + Math.random() * 12;
+    const by = inTree ? 1.5 + Math.random() * 5.0 : 0.4 + Math.random() * 3.0;
+    const bz = inTree ? -(16 + Math.random() * 9) : -(-12 + Math.random() * 28);
+    ffPos[i * 3] = bx;
+    ffPos[i * 3 + 1] = by;
+    ffPos[i * 3 + 2] = bz;
+    fireflyBasePos.push({ bx, by, bz, phase: Math.random() * Math.PI * 2, speed: 0.8 + Math.random() * 1.1 });
+  }
+  const ffGeom = new THREE.BufferGeometry();
+  ffGeom.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+  const ffMat = new THREE.PointsMaterial({
+    size: 0.34,
+    map: createSoftGlowSpriteTex('rgba(255, 224, 96, 1.0)', 'rgba(255, 190, 40, 0.0)'),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    opacity: 0.95,
+  });
+  fireflyPoints = new THREE.Points(ffGeom, ffMat);
+  fireflyPoints.visible = false;
+  scene.add(fireflyPoints);
+
+  // 3. Winter Snowfall (1200 falling flakes)
+  const snowCount = 1200;
+  const snPos = new Float32Array(snowCount * 3);
+  snowVelocities = [];
+  for (let i = 0; i < snowCount; i++) {
+    snPos[i * 3] = (Math.random() - 0.5) * 76;
+    snPos[i * 3 + 1] = Math.random() * 26;
+    snPos[i * 3 + 2] = (Math.random() - 0.5) * 76 - 2;
+    snowVelocities.push({
+      vy: 1.4 + Math.random() * 1.5,
+      driftX: (Math.random() - 0.5) * 0.65,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+  const snGeom = new THREE.BufferGeometry();
+  snGeom.setAttribute('position', new THREE.BufferAttribute(snPos, 3));
+  const snMat = new THREE.PointsMaterial({
+    size: 0.26,
+    map: createSoftGlowSpriteTex('rgba(255, 255, 255, 0.95)', 'rgba(255, 255, 255, 0.0)'),
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+  });
+  snowPoints = new THREE.Points(snGeom, snMat);
+  snowPoints.visible = false;
+  scene.add(snowPoints);
+
+  // 4. Rising Smoke from Tall Chimney & Steam from 2F Outdoor Onsen
+  const smokeTex = createSoftGlowSpriteTex('rgba(242, 246, 250, 0.52)', 'rgba(242, 246, 250, 0.0)');
+  for (let i = 0; i < 24; i++) {
+    const spMat = new THREE.SpriteMaterial({ map: smokeTex, transparent: true, opacity: 0.0, depthWrite: false });
+    const sp = new THREE.Sprite(spMat);
+    scene.add(sp);
+    smokeSprites.push({ sp, t: i / 24, drift: (Math.random() - 0.5) * 0.45 });
+  }
+  const steamTex = createSoftGlowSpriteTex('rgba(255, 255, 255, 0.42)', 'rgba(255, 255, 255, 0.0)');
+  for (let i = 0; i < 14; i++) {
+    const spMat = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.0, depthWrite: false });
+    const sp = new THREE.Sprite(spMat);
+    scene.add(sp);
+    steamSprites.push({ sp, t: i / 14, ox: (Math.random() - 0.5) * 1.6, oz: (Math.random() - 0.5) * 1.4 });
+  }
+}
+initLivingAtmosphere();
+
+function applySnowRoofAndGroundTint(enableSnow) {
+  const snowWhite = new THREE.Color('#ebf2f8');
+  snowTintMaterials.forEach((baseColor, mat) => {
+    if (!baseColor || swClay.checked) return;
+    if (enableSnow) {
+      const target = mat.name.includes('RoofSlate') || mat.name.includes('PavilionRed') ? snowWhite : snowWhite;
+      const ratio = mat.name.includes('Roof') || mat.name.includes('Grass') ? 0.62 : 0.34;
+      mat.color.copy(baseColor).lerp(target, ratio);
+    } else {
+      mat.color.copy(baseColor);
+    }
+  });
+}
 
 function applyMood(moodKey) {
   const cfg = MOOD_PRESETS[moodKey];
@@ -220,20 +406,31 @@ function applyMood(moodKey) {
   sunLight.color.set(cfg.sunColor);
   sunLight.intensity = cfg.sunIntensity;
   hemiLight.intensity = cfg.hemiIntensity;
+  scene.environmentIntensity = cfg.envIntensity;
   renderer.toneMappingExposure = cfg.exposure;
   bloomPass.strength = cfg.bloomStrength;
+
+  if (starfieldPoints) starfieldPoints.visible = moodKey === 'night';
+  if (fireflyPoints) fireflyPoints.visible = moodKey === 'night';
+  if (snowPoints) snowPoints.visible = moodKey === 'snow';
+  applySnowRoofAndGroundTint(moodKey === 'snow');
 
   loadAndApplyHDRI(moodKey);
 
   practicalLights.forEach((pl) => {
-    const mult = pl.userData.alwaysWarm ? Math.max(0.55, cfg.practicalMult) : cfg.practicalMult;
+    const mult = pl.userData.alwaysWarm ? Math.max(0.75, cfg.practicalMult) : cfg.practicalMult;
     pl.intensity = pl.userData.baseIntensity * mult;
   });
   emissiveMaterials.forEach((mat) => {
     const isFire = (mat.name || '').includes('Fireplace');
-    mat.emissiveIntensity = isFire
-      ? (moodKey === 'sunset' ? 4.2 : 2.8)
-      : (moodKey === 'sunset' ? 3.2 : moodKey === 'morning' ? 1.5 : 0.7);
+    const isEv = (mat.name || '').includes('EVCharger');
+    if (isFire) {
+      mat.emissiveIntensity = moodKey === 'night' || moodKey === 'snow' || moodKey === 'sunset' ? 4.4 : 2.9;
+    } else if (isEv) {
+      mat.emissiveIntensity = 2.4;
+    } else {
+      mat.emissiveIntensity = moodKey === 'night' ? 3.8 : moodKey === 'sunset' ? 3.1 : moodKey === 'snow' ? 2.4 : moodKey === 'morning' ? 1.5 : 0.7;
+    }
   });
 
   const sunDir = sunLight.position.clone().normalize();
@@ -241,7 +438,7 @@ function applyMood(moodKey) {
     if (w.material?.uniforms) {
       w.material.uniforms.sunDirection.value.copy(sunDir);
       w.material.uniforms.sunColor.value.set(cfg.sunColor);
-      w.material.uniforms.waterColor.value.setHex(cfg.waterColor);
+      w.material.uniforms.waterColor.value.setHex(w.userData?.fixedColor ?? cfg.waterColor);
     }
   });
 
@@ -250,8 +447,50 @@ function applyMood(moodKey) {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
-  statusAnnounce.textContent = `已切换至${cfg.label} HDRI 光影`;
+  statusAnnounce.textContent = `已切换至：${cfg.label}`;
 }
+
+// ---------------------------------------------------------------------------
+// Living World Entities: Swing Pivot, Boat, Animated Flames & Swimming Koi
+// ---------------------------------------------------------------------------
+let swingPivot = null;
+let isSwinging = false;
+let boatRoot = null;
+let boatCruiseActive = false;
+let boatCruiseAngle = 0;
+const animatedFlameMeshes = [];
+const koiSwimmers = [];
+
+function spawnKoiSchools() {
+  const specs = [
+    // 5 Koi gliding smoothly inside West Artificial Lake under Red Pavilion
+    { cx: -22.0, cy: -0.45, cz: 6.8, rx: 3.1, rz: 3.4, speed: 0.42, phase: 0.2, col: '#e84814' },
+    { cx: -22.0, cy: -0.46, cz: 6.8, rx: 2.7, rz: 3.8, speed: 0.36, phase: 1.7, col: '#f4f0e8' },
+    { cx: -22.0, cy: -0.44, cz: 6.8, rx: 3.4, rz: 2.6, speed: 0.45, phase: 3.1, col: '#f08c20' },
+    { cx: -22.0, cy: -0.47, cz: 6.8, rx: 2.5, rz: 2.9, speed: -0.38, phase: 4.5, col: '#e84814' },
+    { cx: -22.0, cy: -0.45, cz: 6.8, rx: 3.0, rz: 3.2, speed: -0.34, phase: 5.4, col: '#f6efe4' },
+    // 3 Koi gliding inside Courtyard West Shallow Mirror Pool
+    { cx: -4.45, cy: 0.045, cz: 0.45, rx: 1.15, rz: 0.38, speed: 0.55, phase: 0.4, col: '#e84814' },
+    { cx: -4.45, cy: 0.045, cz: 0.45, rx: 0.95, rz: 0.42, speed: -0.48, phase: 2.2, col: '#f4f0e8' },
+    { cx: -4.45, cy: 0.045, cz: 0.45, rx: 1.25, rz: 0.32, speed: 0.42, phase: 4.1, col: '#f09024' },
+  ];
+  const bodyGeo = new THREE.ConeGeometry(0.055, 0.32, 7);
+  bodyGeo.rotateX(Math.PI / 2);
+  const tailGeo = new THREE.ConeGeometry(0.045, 0.14, 4);
+  tailGeo.rotateX(-Math.PI / 2);
+  tailGeo.translate(0, 0, -0.20);
+
+  specs.forEach((s) => {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ color: s.col, roughness: 0.25, metalness: 0.05 });
+    const body = new THREE.Mesh(bodyGeo, mat);
+    const tail = new THREE.Mesh(tailGeo, mat);
+    group.add(body, tail);
+    scene.add(group);
+    koiSwimmers.push({ ...s, group, tail });
+  });
+}
+spawnKoiSchools();
 
 // ---------------------------------------------------------------------------
 // Game-Grade Physics World (Octree + Capsule Collider) & Interactive Doors
@@ -273,18 +512,17 @@ const playerVelocity = new THREE.Vector3();
 let playerOnFloor = false;
 let walkBobTime = 0;
 
-// Interactive doors list
-const interactiveDoors = []; // { root, kind, baseRotY, openAngleRad, basePos, slideVec, isOpen, progress, label, meshes, box }
+const interactiveDoors = [];
 const doorRaycaster = new THREE.Raycaster();
 doorRaycaster.far = 3.2;
 let hoveredDoor = null;
+let swingInRange = false;
 
 function registerInteractiveDoor(node) {
   const kind = node.userData.interactive_door;
   if (!kind) return;
   const openDeg = Number(node.userData.door_open_deg || 85);
   const slideArr = node.userData.door_slide || [0, 0, 0];
-  // Blender (X, Y, Z) -> Three.js (X, Z, -Y)
   const slideVec = new THREE.Vector3(slideArr[0], slideArr[2], -slideArr[1]);
   const meshes = [];
   node.traverse((c) => {
@@ -297,7 +535,7 @@ function registerInteractiveDoor(node) {
     openAngleRad: THREE.MathUtils.degToRad(openDeg),
     basePos: node.position.clone(),
     slideVec,
-    isOpen: node.name === 'Door_Living_Slider', // Living slider starts open for welcoming courtyard vista
+    isOpen: node.name === 'Door_Living_Slider',
     progress: node.name === 'Door_Living_Slider' ? 1 : 0,
     label: node.userData.door_label || node.name,
     meshes,
@@ -316,12 +554,26 @@ function toggleDoor(door) {
   statusAnnounce.textContent = `${door.isOpen ? '已打开' : '已关闭'}：${door.label}`;
 }
 
+function toggleSwingRide() {
+  if (!swingPivot || navMode !== 'walk') return;
+  if (isSwinging) {
+    isSwinging = false;
+    // Step cleanly off onto swing bluestone pad
+    placePlayerAt(3.15, 0.05, -0.35, new THREE.Vector3(4.35, 1.3, -1.15));
+    statusAnnounce.textContent = '已离开中庭秋千，可继续漫步探索';
+  } else {
+    isSwinging = true;
+    statusAnnounce.textContent = '已坐上中庭胡桃木秋千：迎风赏红亭与大湖（按 E 或 Space 起身）';
+  }
+}
+
 function updateDoors(dt) {
   for (let i = 0; i < interactiveDoors.length; i++) {
     const d = interactiveDoors[i];
     const target = d.isOpen ? 1 : 0;
-    if (Math.abs(d.progress - target) > 0.001) {
-      d.progress = THREE.MathUtils.lerp(d.progress, target, Math.min(1, dt * 7.0));
+    if (Math.abs(d.progress - target) > 0.002) {
+      d.progress += (target - d.progress) * Math.min(1, dt * 8.5);
+      if (Math.abs(d.progress - target) < 0.004) d.progress = target;
       if (d.kind === 'slide') {
         d.root.position.copy(d.basePos).addScaledVector(d.slideVec, d.progress);
       } else {
@@ -329,18 +581,28 @@ function updateDoors(dt) {
       }
       d.root.updateMatrixWorld(true);
     }
-    // Update closed-door blocking AABB
     d.box.setFromObject(d.root);
     d.box.expandByScalar(0.06);
   }
 }
 
-function checkDoorHover() {
+function checkWalkPrompts() {
   if (navMode !== 'walk') {
     hoveredDoor = null;
+    swingInRange = false;
     doorPrompt.hidden = true;
     return;
   }
+  if (isSwinging) {
+    doorPromptText.textContent = '按 E 或 Space 下秋千';
+    doorPrompt.hidden = false;
+    return;
+  }
+  // Check proximity to Courtyard Swing (X=4.35, Z_threejs=-1.15)
+  const dxSw = camera.position.x - 4.35;
+  const dzSw = camera.position.z - (-1.15);
+  swingInRange = swingPivot && Math.hypot(dxSw, dzSw) < 2.65 && camera.position.y < 2.8;
+
   doorRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
   let best = null;
   let bestDist = Infinity;
@@ -354,7 +616,10 @@ function checkDoorHover() {
   }
   hoveredDoor = best;
   if (hoveredDoor) {
-    doorPromptText.textContent = `${hoveredDoor.isOpen ? '关闭' : '打开'}门`;
+    doorPromptText.textContent = `按 E 或点击 ${hoveredDoor.isOpen ? '关闭' : '打开'}门`;
+    doorPrompt.hidden = false;
+  } else if (swingInRange) {
+    doorPromptText.textContent = '按 E 坐上中庭秋千荡起来';
     doorPrompt.hidden = false;
   } else {
     doorPrompt.hidden = true;
@@ -399,7 +664,6 @@ function isInsideInteractiveDoor(obj) {
 
 function registerMesh(mesh, colliderGroup) {
   let colName = resolveCollection(mesh);
-  // Also auto-group any elevated 2nd-floor interior furniture into Second_Floor so 1F cutaway hides it cleanly
   if (colName === 'Interior_Furniture') {
     mesh.updateMatrixWorld(true);
     const tb = new THREE.Box3().setFromObject(mesh);
@@ -410,8 +674,6 @@ function registerMesh(mesh, colliderGroup) {
   }
   collectionBuckets.get(colName).push(mesh);
 
-  // Invisible walkable stair & threshold ramps (added to physics Octree, hidden visually)
-  // IMPORTANT: build fresh Mesh(mesh.geometry) before applyMatrix4(matrixWorld) so transforms are NOT applied twice!
   const isColliderOnly = Boolean(mesh.userData?.collider_only || mesh.parent?.userData?.collider_only || colName === 'Colliders_Walkable');
   if (isColliderOnly) {
     mesh.visible = false;
@@ -428,7 +690,6 @@ function registerMesh(mesh, colliderGroup) {
   const isWater = mesh.name.startsWith('Water_') || matName.includes('Water');
 
   if (isWater) {
-    // Hide raw GLB water plane & replace with real-time mirror-reflective Three.js Water shader!
     mesh.updateMatrixWorld(true);
     const bbox = new THREE.Box3().setFromObject(mesh);
     const size = new THREE.Vector3();
@@ -439,11 +700,11 @@ function registerMesh(mesh, colliderGroup) {
     const isArtLake = mesh.name.includes('Artificial');
     const isEastCreek = mesh.name.includes('EastCreek');
     const isMirrorPool = mesh.name.includes('MirrorPool');
+    const isOnsen = mesh.name.includes('Onsen2F_Water');
     const isFountain = mesh.name.includes('BambooFountain_Water');
 
     let waterGeom;
     if (isEastCreek) {
-      // Preserve exact winding stream geometry mapped into Water's local XY plane
       const srcPos = mesh.geometry.attributes.position;
       const srcIdx = mesh.geometry.index;
       const tmp = new THREE.Vector3();
@@ -480,16 +741,18 @@ function registerMesh(mesh, colliderGroup) {
     }
 
     const water = new Water(waterGeom, {
-      textureWidth: isArtLake || isEastCreek || isMirrorPool ? 512 : 1024,
-      textureHeight: isArtLake || isEastCreek || isMirrorPool ? 512 : 1024,
+      textureWidth: isArtLake || isEastCreek || isMirrorPool || isOnsen ? 512 : 1024,
+      textureHeight: isArtLake || isEastCreek || isMirrorPool || isOnsen ? 512 : 1024,
       waterNormals: waterNormalTex,
       sunDirection: sunLight.position.clone().normalize(),
       sunColor: 0xfff5e2,
-      waterColor: isMirrorPool ? 0x061f26 : isArtLake || isEastCreek ? 0x105560 : 0x0a3c48,
-      distortionScale: isMirrorPool ? 0.45 : isEastCreek ? 1.4 : isArtLake ? 1.8 : 2.8,
+      waterColor: isMirrorPool ? 0x061f26 : isOnsen ? 0x0f4c52 : isArtLake || isEastCreek ? 0x105560 : 0x0a3c48,
+      distortionScale: isMirrorPool || isOnsen ? 0.42 : isEastCreek ? 1.4 : isArtLake ? 1.8 : 2.8,
       fog: true,
     });
-    if (!isArtLake && !isEastCreek && !isMirrorPool && water.material?.uniforms?.size) {
+    if (isMirrorPool) water.userData.fixedColor = 0x061f26;
+    if (isOnsen) water.userData.fixedColor = 0x0f4c52;
+    if (!isArtLake && !isEastCreek && !isMirrorPool && !isOnsen && water.material?.uniforms?.size) {
       water.material.uniforms.size.value = 1.65;
     }
     water.rotation.x = -Math.PI / 2;
@@ -498,6 +761,10 @@ function registerMesh(mesh, colliderGroup) {
     threeWaterObjects.push(water);
     mesh.visible = false;
     return;
+  }
+
+  if (mesh.name.includes('Fireplace_Flame') || mesh.name.includes('FirePit_Flame')) {
+    animatedFlameMeshes.push({ mesh, baseY: mesh.position.y, baseScaleY: mesh.scale.y, seed: Math.random() * 10 });
   }
 
   if (isGlass) {
@@ -517,12 +784,20 @@ function registerMesh(mesh, colliderGroup) {
     if (mat && mat.emissive && mat.emissive.getHex() !== 0) {
       emissiveMaterials.push(mat);
     }
+    if (mat && mat.color && (
+      matName.includes('RoofSlate') ||
+      matName.includes('Grass') ||
+      matName.includes('Leaf') ||
+      matName.includes('PavilionRed')
+    )) {
+      if (!snowTintMaterials.has(mat)) {
+        snowTintMaterials.set(mat, mat.color.clone());
+      }
+    }
   }
 
   originalMaterials.set(mesh, { mat: mesh.material, isGlass, isWater: false });
 
-  // Add solid architectural/terrain/bridge/pavilion/treehouse/furniture geometry to Octree physics!
-  // Skip high-poly foliage leaves (`Forest` canopies), raw individual stair treads & gapped bridge planks (replaced by smooth ramps/decks!) and interactive doors.
   const skipCollider =
     isInsideInteractiveDoor(mesh) ||
     colName === 'Roof_Main' ||
@@ -530,13 +805,19 @@ function registerMesh(mesh, colliderGroup) {
     mesh.name.includes('Stair_Tread') ||
     mesh.name.includes('Stair_Handrail') ||
     mesh.name.includes('Floor2_Landing_N') ||
+    mesh.name.includes('Pit_Step_') ||
     mesh.name.includes('Treehouse_StairTread') ||
     mesh.name.includes('Treehouse_AncientTree') ||
     mesh.name.includes('Bridge_Plank_') ||
     mesh.name.includes('SteppingStone_') ||
     mesh.name.includes('Swing_Rope') ||
+    mesh.name.includes('Swing_Seat') ||
+    mesh.name.includes('Swing_Pillow') ||
+    mesh.name.includes('RainChain') ||
+    mesh.name.includes('FirePit_Flame') ||
     mesh.name.includes('HerbTuft') ||
     mesh.name.includes('GardenBollard') ||
+    mesh.name.includes('Pet_') ||
     mesh.name.includes('Lotus') ||
     mesh.name.includes('Reed') ||
     mesh.name.includes('Lantern');
@@ -561,6 +842,9 @@ function setClayMode(enabled) {
     if (info.isGlass || info.isWater) return;
     mesh.material = enabled ? clayMaterial : info.mat;
   });
+  if (!enabled && activeMood === 'snow') {
+    applySnowRoofAndGroundTint(true);
+  }
   statusAnnounce.textContent = enabled ? '已开启白模素模模式（保留玻璃与湖面反射）' : '已恢复实景 PBR 贴图材质';
 }
 
@@ -577,6 +861,8 @@ loader.load(
 
     const colliderGroup = new THREE.Group();
     root.traverse((child) => {
+      if (child.name === 'Swing_Pivot') swingPivot = child;
+      if (child.name === 'Lake_Boat_Root') boatRoot = child;
       if (child.userData?.interactive_door) {
         registerInteractiveDoor(child);
       }
@@ -585,14 +871,13 @@ loader.load(
       }
     });
 
-    // Build game Octree collider (in next frame so loading progress finishes cleanly)
     loadPercent.textContent = '正在构建游戏级物理碰撞网格…';
     setTimeout(() => {
       worldOctree.fromGraphNode(colliderGroup);
       octreeReady = true;
       applyMood('afternoon');
       loadingOverlay.hidden = true;
-      statusAnnounce.textContent = '加载完成 · 切换「第一人称游戏漫步」可体验真实墙体阻挡、爬楼梯、进树屋与按 E 开关门';
+      statusAnnounce.textContent = '加载完成 · 支持第一人称漫游、树梢空中吊桥、按 E 荡秋千与星夜初雪模式';
     }, 60);
   },
   (xhr) => {
@@ -609,18 +894,21 @@ loader.load(
 );
 
 // ---------------------------------------------------------------------------
-// 9 Smooth Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
+// 12 Smooth Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
 // ---------------------------------------------------------------------------
 const BOOKMARKS = {
-  aerial:    { label: '鸟瞰全景',   pos: [-19.5, 18.5, 25.5], target: [0, 2.4, -4.5],     roof: true,  sec: true },
-  cutaway2f: { label: '二层剖切',   pos: [-1.5, 49.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: true },
-  cutaway1f: { label: '一层全户型', pos: [-1.5, 48.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: false },
-  bridge:    { label: '庭院木桥',   pos: [0, 2.3, 25.5],      target: [0, 2.6, -7.0],     roof: true,  sec: true },
-  pavilion:  { label: '飞檐红亭',   pos: [-13.5, 4.3, 18.5],  target: [-22.0, 1.5, 6.8],  roof: true,  sec: true },
-  treehouse: { label: '古树树屋',   pos: [8.4, 6.2, -13.0],   target: [10.6, 4.8, -21.2], roof: true,  sec: true },
-  master2f:  { label: '二层主卧',   pos: [1.2, 5.8, -8.2],    target: [-1.8, 4.9, -12.2], roof: true,  sec: true },
-  living:    { label: '全景客厅',   pos: [0.85, 2.0, -8.3],   target: [-4.8, 1.25, -10.15], roof: true,  sec: true },
-  foyer:     { label: '入户玄关',   pos: [-15.8, 2.2, -12.6], target: [-10.0, 1.7, -12.6],roof: true,  sec: true },
+  aerial:    { label: '鸟瞰全景',   pos: [24.0, 20.0, 24.0],    target: [-1.0, 2.6, -4.0],     roof: true,  sec: true },
+  cutaway2f: { label: '二层剖切',   pos: [-1.5, 49.0, 1.5],     target: [-1.5, 1.0, 1.0],      roof: false, sec: true },
+  cutaway1f: { label: '一层全户型', pos: [-1.5, 48.0, 1.5],     target: [-1.5, 1.0, 1.0],      roof: false, sec: false },
+  boat:      { label: '泛舟巡湖',   pos: [5.0, 1.4, 29.0],      target: [-2.0, 2.4, -2.0],     roof: true,  sec: true, cruise: true },
+  skybridge: { label: '空中吊桥',   pos: [6.4, 7.6, -12.6],     target: [11.2, 4.3, -17.2],    roof: true,  sec: true },
+  onsen:     { label: '二层私汤',   pos: [-7.2, 6.2, -8.8],     target: [-11.0, 4.5, -12.5],   roof: true,  sec: true },
+  living:    { label: '下沉壁炉',   pos: [0.95, 1.95, -8.2],    target: [-4.8, 1.05, -10.15],  roof: true,  sec: true },
+  pavilion:  { label: '飞檐红亭',   pos: [-13.5, 4.3, 18.5],    target: [-22.0, 1.5, 6.8],     roof: true,  sec: true },
+  treehouse: { label: '树屋书房',   pos: [8.4, 6.2, -13.0],     target: [10.8, 4.7, -21.5],    roof: true,  sec: true },
+  master2f:  { label: '二层主卧',   pos: [1.2, 5.8, -8.2],      target: [-1.8, 4.9, -12.2],    roof: true,  sec: true },
+  bridge:    { label: '庭院木桥',   pos: [0, 2.3, 25.5],        target: [0, 2.6, -7.0],        roof: true,  sec: true },
+  foyer:     { label: '入户玄关',   pos: [-15.8, 2.2, -12.6],   target: [-10.0, 1.7, -12.6],   roof: true,  sec: true },
 };
 
 let camAnim = null;
@@ -629,6 +917,7 @@ function jumpToBookmark(key) {
   const bm = BOOKMARKS[key];
   if (!bm) return;
   if (navMode === 'walk') setNavMode('orbit');
+  boatCruiseActive = Boolean(bm.cruise);
 
   swRoof.checked = bm.roof;
   swSecond.checked = bm.sec;
@@ -637,7 +926,7 @@ function jumpToBookmark(key) {
 
   const endPos = new THREE.Vector3(...bm.pos);
   const endTarget = new THREE.Vector3(...bm.target);
-  if (prefersReducedMotion) {
+  if (prefersReducedMotion && !bm.cruise) {
     camera.position.copy(endPos);
     orbit.target.copy(endTarget);
     orbit.update();
@@ -650,8 +939,14 @@ function jumpToBookmark(key) {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
-  statusAnnounce.textContent = `已切换机位：${bm.label}`;
+  statusAnnounce.textContent = bm.cruise ? '正在泛舟巡湖：缓缓绕湖饱览山水幽居全貌（拖拽鼠标即可随时接管）' : `已切换机位：${bm.label}`;
 }
+
+orbit.addEventListener('start', () => {
+  if (boatCruiseActive) {
+    boatCruiseActive = false;
+  }
+});
 
 // ---------------------------------------------------------------------------
 // First-Person Game Walk Physics & Controls
@@ -669,6 +964,8 @@ function placePlayerAt(x, feetY, z, lookTarget) {
 
 function setNavMode(mode) {
   navMode = mode;
+  boatCruiseActive = false;
+  isSwinging = false;
   navModeBtns.forEach((btn) => {
     const active = btn.dataset.navMode === mode;
     btn.classList.toggle('is-active', active);
@@ -679,14 +976,12 @@ function setNavMode(mode) {
     orbit.enabled = false;
     walkHint.hidden = false;
     fpsCrosshair.hidden = false;
-    // Restore roofs & 2F so walking through the house feels real
     swRoof.checked = true;
     swSecond.checked = true;
     setCollectionVisible('Roof_Main', true);
     setCollectionVisible('Second_Floor', true);
-    // Spawn on courtyard stone path looking toward the grand living room & 2F master suite
     placePlayerAt(0, 0.15, 2.5, new THREE.Vector3(0, 1.8, -10.0));
-    statusAnnounce.textContent = '进入第一人称游戏漫步：点击画面锁定视角，WASD 行走，空格跳跃，E 键开关门';
+    statusAnnounce.textContent = '进入第一人称漫游：可上二楼、过空中吊桥进树屋，靠近秋千按 E 荡起来';
   } else {
     if (pointerLock.isLocked) pointerLock.unlock();
     walkHint.hidden = true;
@@ -703,7 +998,6 @@ function setNavMode(mode) {
 function playerCollisions() {
   if (!octreeReady) return;
   playerOnFloor = false;
-  // Multi-iteration resolution prevents getting snagged at ramp-to-landing seams
   for (let iter = 0; iter < 3; iter++) {
     const result = worldOctree.capsuleIntersect(playerCollider);
     if (!result) break;
@@ -717,14 +1011,13 @@ function playerCollisions() {
     }
   }
 
-  // Closed interactive doors physically block passage!
   const pBox = new THREE.Box3(
     new THREE.Vector3(playerCollider.start.x - PLAYER_RADIUS, playerCollider.start.y - PLAYER_RADIUS, playerCollider.start.z - PLAYER_RADIUS),
     new THREE.Vector3(playerCollider.end.x + PLAYER_RADIUS, playerCollider.end.y + PLAYER_RADIUS, playerCollider.end.z + PLAYER_RADIUS)
   );
   for (let i = 0; i < interactiveDoors.length; i++) {
     const d = interactiveDoors[i];
-    if (d.progress > 0.45) continue; // open door lets player walk right through
+    if (d.progress > 0.45) continue;
     if (pBox.intersectsBox(d.box)) {
       const center = new THREE.Vector3();
       d.box.getCenter(center);
@@ -735,7 +1028,6 @@ function playerCollisions() {
     }
   }
 
-  // Safety water boundary: prevent sinking underwater below Z=-0.45 (respawn cleanly on nearest dry ground)
   if (playerCollider.start.y < -0.55) {
     placePlayerAt(0, 0.25, 14.0, new THREE.Vector3(0, 1.8, -6.0));
     statusAnnounce.textContent = '已触及深水区，自动返回亲水木桥岸边';
@@ -743,6 +1035,14 @@ function playerCollisions() {
 }
 
 function updatePlayerPhysics(dt) {
+  if (isSwinging && swingPivot) {
+    // Ride attached smoothly above swinging seat
+    const seatWorld = new THREE.Vector3(0, -2.02 + 0.95, 0.02);
+    swingPivot.localToWorld(seatWorld);
+    camera.position.copy(seatWorld);
+    return;
+  }
+
   const stepDt = dt / STEPS_PER_FRAME;
   const forward = new THREE.Vector3();
   camera.getWorldDirection(forward);
@@ -766,7 +1066,6 @@ function updatePlayerPhysics(dt) {
       playerOnFloor = false;
     }
 
-    // Damping & Gravity (suppress passive gravity slide when standing still on stairs/ramps!)
     const damping = Math.exp(-6.5 * stepDt) - 1;
     if (!playerOnFloor) {
       playerVelocity.y -= GRAVITY * stepDt;
@@ -776,7 +1075,6 @@ function updatePlayerPhysics(dt) {
       playerVelocity.multiplyScalar(Math.exp(-18.0 * stepDt));
       if (playerVelocity.lengthSq() < 0.01) playerVelocity.set(0, 0, 0);
     } else {
-      // Gentle downward stick-to-slope force while walking up/down ramps
       playerVelocity.y -= GRAVITY * 0.25 * stepDt;
       playerVelocity.addScaledVector(playerVelocity, damping);
     }
@@ -786,7 +1084,6 @@ function updatePlayerPhysics(dt) {
     playerCollisions();
   }
 
-  // Subtle realistic walking head-bob
   const horizSpeed = Math.hypot(playerVelocity.x, playerVelocity.z);
   let bobOffset = 0;
   if (playerOnFloor && horizSpeed > 0.6 && !prefersReducedMotion) {
@@ -795,6 +1092,265 @@ function updatePlayerPhysics(dt) {
   }
   camera.position.set(playerCollider.end.x, playerCollider.end.y + bobOffset, playerCollider.end.z);
 }
+
+// ---------------------------------------------------------------------------
+// Living World Animation Update (Smoke, Steam, Fire, Koi, Swing, Snow, Cruise)
+// ---------------------------------------------------------------------------
+function updateLivingWorld(dt, elapsed) {
+  if (prefersReducedMotion) return;
+
+  // 1. Courtyard Swing Motion
+  if (swingPivot) {
+    const amp = isSwinging ? 0.34 : 0.065;
+    const freq = isSwinging ? 1.85 : 1.35;
+    swingPivot.rotation.x = Math.sin(elapsed * freq) * amp;
+    swingPivot.updateMatrixWorld(true);
+  }
+
+  // 2. Boat Gentle Lake Bob + Scenic Cruise Camera
+  if (boatRoot) {
+    boatRoot.position.y = -1.11 + Math.sin(elapsed * 1.4) * 0.025;
+    boatRoot.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
+    boatRoot.rotation.x = Math.cos(elapsed * 0.9) * 0.018;
+  }
+  if (boatCruiseActive && navMode === 'orbit' && !camAnim) {
+    boatCruiseAngle += dt * 0.16;
+    const bx = 22.0 * Math.sin(boatCruiseAngle);
+    const bz = 44.0 + 18.0 * Math.cos(boatCruiseAngle);
+    const by = 1.45 + Math.sin(elapsed * 1.3) * 0.08;
+    camera.position.set(bx, by, bz);
+    orbit.target.set(0.0, 2.4, -3.5);
+    orbit.update();
+  }
+
+  // 3. Fireplace & Fire Pit Flicker
+  for (let i = 0; i < animatedFlameMeshes.length; i++) {
+    const f = animatedFlameMeshes[i];
+    const pulse = 1.0 + 0.14 * Math.sin(elapsed * 9.5 + f.seed) + 0.08 * Math.cos(elapsed * 15.0 + f.seed * 2);
+    f.mesh.scale.y = f.baseScaleY * pulse;
+    f.mesh.scale.x = 1.0 + (1.0 - pulse) * 0.35;
+  }
+  for (let i = 0; i < practicalLights.length; i++) {
+    const pl = practicalLights[i];
+    if (!pl.userData.fireFlicker) continue;
+    const cfg = MOOD_PRESETS[activeMood];
+    const mult = Math.max(0.75, cfg.practicalMult);
+    const flicker = 0.88 + 0.16 * Math.sin(elapsed * 11.0 + i * 2.1) + 0.08 * Math.cos(elapsed * 17.5);
+    pl.intensity = pl.userData.baseIntensity * mult * flicker;
+  }
+
+  // 4. Swimming Koi Schools
+  for (let i = 0; i < koiSwimmers.length; i++) {
+    const k = koiSwimmers[i];
+    const ang = elapsed * k.speed + k.phase;
+    const nx = k.cx + k.rx * Math.cos(ang);
+    const nz = k.cz + k.rz * Math.sin(ang);
+    const vx = -k.rx * k.speed * Math.sin(ang);
+    const vz = k.rz * k.speed * Math.cos(ang);
+    k.group.position.set(nx, k.cy + Math.sin(elapsed * 2.0 + k.phase) * 0.01, nz);
+    k.group.rotation.y = Math.atan2(vx, vz);
+    k.tail.rotation.y = Math.sin(elapsed * 9.0 + k.phase) * 0.35;
+  }
+
+  // 5. Chimney Smoke Puffs (-5.12, 10.75, -10.125)
+  const smokeVisibility = activeMood === 'snow' ? 0.52 : activeMood === 'sunset' || activeMood === 'night' ? 0.40 : 0.24;
+  for (let i = 0; i < smokeSprites.length; i++) {
+    const item = smokeSprites[i];
+    item.t = (item.t + dt * 0.16) % 1.0;
+    const p = item.t;
+    item.sp.position.set(
+      -5.12 + p * 1.45 + Math.sin(p * 5 + i) * 0.18 + item.drift * p,
+      10.82 + p * 5.2,
+      -10.125 - p * 1.15
+    );
+    const sc = 0.32 + p * 1.85;
+    item.sp.scale.set(sc, sc, 1);
+    item.sp.material.opacity = Math.sin(p * Math.PI) * smokeVisibility;
+  }
+
+  // 6. Outdoor Onsen Rising Steam (-10.75, 4.65, -12.55)
+  const steamVis = activeMood === 'snow' ? 0.45 : activeMood === 'morning' || activeMood === 'night' || activeMood === 'sunset' ? 0.32 : 0.15;
+  for (let i = 0; i < steamSprites.length; i++) {
+    const item = steamSprites[i];
+    item.t = (item.t + dt * 0.24) % 1.0;
+    const p = item.t;
+    item.sp.position.set(
+      -10.75 + item.ox + Math.sin(elapsed + i) * 0.14,
+      4.68 + p * 1.55,
+      -12.55 + item.oz + Math.cos(elapsed * 0.8 + i) * 0.12
+    );
+    const sc = 0.45 + p * 1.15;
+    item.sp.scale.set(sc, sc, 1);
+    item.sp.material.opacity = Math.sin(p * Math.PI) * steamVis;
+  }
+
+  // 7. Starry Night Fireflies
+  if (fireflyPoints && fireflyPoints.visible) {
+    const attr = fireflyPoints.geometry.attributes.position;
+    for (let i = 0; i < fireflyBasePos.length; i++) {
+      const f = fireflyBasePos[i];
+      attr.setXYZ(
+        i,
+        f.bx + Math.sin(elapsed * f.speed + f.phase) * 0.9,
+        f.by + Math.sin(elapsed * (f.speed * 1.4) + f.phase) * 0.45,
+        f.bz + Math.cos(elapsed * (f.speed * 0.9) + f.phase) * 0.9
+      );
+    }
+    attr.needsUpdate = true;
+    fireflyPoints.material.opacity = 0.65 + 0.35 * Math.sin(elapsed * 2.4);
+  }
+
+  // 8. Winter Snowfall
+  if (snowPoints && snowPoints.visible) {
+    const attr = snowPoints.geometry.attributes.position;
+    for (let i = 0; i < snowVelocities.length; i++) {
+      const v = snowVelocities[i];
+      let x = attr.getX(i) + (v.driftX + Math.sin(elapsed + v.phase) * 0.3) * dt;
+      let y = attr.getY(i) - v.vy * dt;
+      let z = attr.getZ(i) + Math.cos(elapsed * 0.7 + v.phase) * 0.2 * dt;
+      if (y < -1.0) {
+        y = 25.0;
+        x = (Math.random() - 0.5) * 76;
+        z = (Math.random() - 0.5) * 76 - 2;
+      }
+      attr.setXYZ(i, x, y, z);
+    }
+    attr.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Procedural Web Audio Spatial Ambient Soundscape (Zero External Audio Files!)
+// ---------------------------------------------------------------------------
+class SpatialAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = false;
+    this.master = null;
+    this.channels = {};
+    this.nextKnockAt = 0;
+    this.nextBirdAt = 0;
+  }
+
+  setEnabled(on) {
+    this.enabled = on;
+    if (on) {
+      if (!this.ctx) this._init();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.master.gain.setTargetAtTime(0.65, this.ctx.currentTime, 0.25);
+    } else if (this.ctx && this.master) {
+      this.master.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.2);
+    }
+  }
+
+  _makeNoiseBuffer(seconds = 2) {
+    const len = this.ctx.sampleRate * seconds;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.04 * white) / 1.04;
+      data[i] = last * 3.2;
+    }
+    return buf;
+  }
+
+  _addLoop(name, filterType, freq, q) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._makeNoiseBuffer(3);
+    src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.0;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    src.start();
+    this.channels[name] = gain;
+  }
+
+  _init() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.0;
+    this.master.connect(this.ctx.destination);
+
+    this._addLoop('wind', 'bandpass', 320, 0.7);
+    this._addLoop('waterfall', 'lowpass', 720, 0.5);
+    this._addLoop('creek', 'bandpass', 1180, 1.1);
+    this._addLoop('fire', 'bandpass', 520, 1.4);
+  }
+
+  _playHollowKnock(vol) {
+    if (!this.ctx || vol < 0.03) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+    g.gain.setValueAtTime(0.18 * vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+
+  _playBirdChirp(vol) {
+    if (!this.ctx || vol < 0.02) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    const baseF = 2400 + Math.random() * 1400;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(baseF, now);
+    osc.frequency.exponentialRampToValueAtTime(baseF * 1.28, now + 0.07);
+    osc.frequency.exponentialRampToValueAtTime(baseF * 0.92, now + 0.16);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.045 * vol, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.20);
+  }
+
+  update(camPos, elapsed) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const distAtt = (ax, ay, az, maxD) => Math.max(0, 1 - camPos.distanceTo(new THREE.Vector3(ax, ay, az)) / maxD);
+
+    // Wind audible gently everywhere outside/terraces
+    this.channels.wind.gain.setTargetAtTime(0.10, now, 0.2);
+    // West Red Pavilion Waterfall
+    const wfGain = distAtt(-20.4, 0, 14.2, 32) * 0.26;
+    this.channels.waterfall.gain.setTargetAtTime(wfGain, now, 0.15);
+    // East Woodland Bamboo Creek
+    const ckGain = distAtt(20.0, 0, -2.0, 30) * 0.20;
+    this.channels.creek.gain.setTargetAtTime(ckGain, now, 0.15);
+    // Fireplace + Fire Pit warmth crackle
+    const fireGain = Math.max(distAtt(-4.8, 1.0, -10.1, 14), distAtt(10.5, 0.4, 12.6, 18)) * 0.24;
+    this.channels.fire.gain.setTargetAtTime(fireGain, now, 0.15);
+
+    // Periodic Bamboo Fountain *shishi-odoshi* knock (`惊鹿`)
+    if (elapsed > this.nextKnockAt) {
+      this.nextKnockAt = elapsed + 7.5 + Math.random() * 4.0;
+      this._playHollowKnock(distAtt(16.15, 0.5, -2.75, 28));
+    }
+    // Gentle distant mountain birds during sunlit moods
+    if (activeMood !== 'night' && elapsed > this.nextBirdAt) {
+      this.nextBirdAt = elapsed + 3.2 + Math.random() * 4.5;
+      this._playBirdChirp(0.8);
+    }
+  }
+}
+const audioEngine = new SpatialAudioEngine();
 
 // ---------------------------------------------------------------------------
 // Input & UI Event Bindings
@@ -819,10 +1375,14 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Shift') moveKeys.shift = true;
   if (e.code === 'Space') {
     moveKeys.space = true;
-    if (navMode === 'walk') e.preventDefault();
+    if (navMode === 'walk') {
+      e.preventDefault();
+      if (isSwinging) toggleSwingRide();
+    }
   }
-  if (k === 'e' && navMode === 'walk' && hoveredDoor) {
-    toggleDoor(hoveredDoor);
+  if (k === 'e' && navMode === 'walk') {
+    if (hoveredDoor) toggleDoor(hoveredDoor);
+    else if (isSwinging || swingInRange) toggleSwingRide();
   }
 });
 
@@ -852,6 +1412,12 @@ swRoof.addEventListener('change', () => setCollectionVisible('Roof_Main', swRoof
 swSecond.addEventListener('change', () => setCollectionVisible('Second_Floor', swSecond.checked));
 swForest.addEventListener('change', () => setCollectionVisible('Forest', swForest.checked));
 swClay.addEventListener('change', () => setClayMode(swClay.checked));
+if (swAudio) {
+  swAudio.addEventListener('change', () => {
+    audioEngine.setEnabled(swAudio.checked);
+    statusAnnounce.textContent = swAudio.checked ? '已开启空间环境音效（随位置渐变瀑布、溪流、炉火与惊鹿）' : '已静音空间环境音效';
+  });
+}
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -868,6 +1434,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.elapsedTime;
 
   if (camAnim) {
     camAnim.t += dt / camAnim.duration;
@@ -879,15 +1446,16 @@ function animate() {
   }
 
   updateDoors(dt);
+  updateLivingWorld(dt, elapsed);
+  audioEngine.update(camera.position, elapsed);
 
   if (navMode === 'orbit') {
     orbit.update();
   } else {
     updatePlayerPhysics(dt);
-    checkDoorHover();
+    checkWalkPrompts();
   }
 
-  // Animate real-time reflective Three.js Water shader waves
   if (!prefersReducedMotion) {
     for (let i = 0; i < threeWaterObjects.length; i++) {
       const w = threeWaterObjects[i];
