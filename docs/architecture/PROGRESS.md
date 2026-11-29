@@ -41,7 +41,7 @@
 | Batch 2 | 纯 Python 领域层 `blender/scene_spec.py` + `config`/`mesh_utils`/`materials`/`fetch_assets` 基础设施归一 | `done` | Batch 2 |
 | Batch 3 | `architecture`/`interiors`/`terrain_water`/`courtyard_bridge`/`treehouse_forest`/`generate_blueprint` 解耦与 Blender 5.3 验证 | `done` | Batch 3 |
 | Batch 4 | `web/src/` 分层深模块重构（`config`/`state`/`engine`/`scene`/`world`/`physics`/`audio`/`ui`/`main`）+ 前端单测 | `done` | Batch 4 |
-| Batch 5 | `web/src/style.css` 设计系统归一、`web/index.html` 契约对齐、`README.md` 同步 | `pending` | - |
+| Batch 5 | `web/src/style.css` 设计系统归一、`web/index.html` 契约对齐、`README.md` 同步 | `done` | Batch 5 |
 | Batch 6 | Python AST & Web 边界自动化守卫、`verify_all.sh`、GitHub Actions CI 与最终复审 | `pending` | - |
 
 ---
@@ -62,3 +62,4 @@
 - **Batch 2**：提取纯 Python 领域层 `blender/scene_spec.py`，统一 `config.py`、`mesh_utils.py`、`materials.py`、`fetch_assets.py`、`gen_foliage_textures.py`、`build_scene.py`、`lighting_cameras.py`、`render_stills.py`、`render_video.py`、`assemble_video.py`，消除重复 `set_collection_render_visible`、重复着色器连线、重复路径引导并实现 `manifest.json` 可移植路径解析（8 个单元测试通过）。
 - **Batch 3**：重构 `terrain_water.py`、`courtyard_bridge.py`、`architecture.py`、`interiors.py`、`treehouse_forest.py` 与 `generate_blueprint.py`，消除 7 处重复岸线/湖泊数学、重复 Box UV、死变量与巨型构建函数，并将蓝图数据彻底接入 `scene_spec` SSOT；新增 `test_blueprint.py`（9 项 Python 单测通过）与 `scripts/verify_blender_scene.py`（Blender 5.3.0 无头全量验证：14 集合 / 2464 对象 / 18 扇交互门 / 13 碰撞体 / 77 材质）。
 - **Batch 4**：将 1,651 行巨型单体 `web/src/main.js` 拆解为 14 个单向分层深模块（`config/sceneContract.js`、`config/presets.js`、`state/viewerStore.js`、`engine/rendererContext.js`、`scene/{proceduralTextures,materialEffects,staticBatcher,sceneLoader}.js`、`world/{environmentSystem,livingWorld,doorSystem}.js`、`physics/walkController.js`、`audio/spatialAudio.js`、`ui/hudController.js`）与精简组合根 `main.js`（~200 行）；消除热循环 `Vector3` GC 分配、共享锦鲤材质、移除过时 `Pit_Step_`/`HerbTuft`/`[v6 Perf]` 并新增 5 套前端单元测试（9 项全通过，Vite 生产构建通过）。
+- **Batch 5**：重构 `web/src/style.css`（提取全套 `:root` Design Tokens、合并 5 处重复玻璃拟态卡片与 3 套激活态按钮样式、补全 `prefers-reduced-motion` 与 `:focus-visible` 规则）并同步更新 `README.md`（修正过时“下沉围炉客厅”表述并补充新目录与验证命令）。

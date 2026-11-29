@@ -29,17 +29,20 @@
    - 新增程序化生成 **512×512 RGBA Alpha 镂空植物枝叶贴图**（古樟阔叶、高挑榉树、双干浅皮白桦、造型卧枝黑松、五裂鸡爪槭红枫、弯节细竹），配合平滑多段弯曲树干、板状根与弧面叶簇卡片，告别棱角假树，同时在 Three.js 端通过 `alphaTest` 与同材质自动批合并维持 60 FPS 流畅渲染。
 3. **安缦极薄刀锋立边金属屋顶 + 东林苔石枯山水 + 建筑施工总图**：
    - 在界面内嵌 **[查看建筑施工图]** 高清矢量 CAD 弹窗（同步保存 [renders/construction_blueprint.svg](renders/construction_blueprint.svg) 与 [renders/construction_blueprint.png](renders/construction_blueprint.png)），涵盖 1F/2F 建筑施工平面（轴号、毫米尺寸、门窗开关方向、净面积）、场地安全总图、南向立面与安缦立边屋顶剖面标高及技术总说明。
-   - 保留 5 大实景四季模式、树屋 2F 独占空中安全吊桥 + 可锁 `Door_Skybridge_2F`、西北 6.6 m 回转悬挑车库、中庭按 `E` 荡秋千、二层西露台私汤、下沉围炉客厅与泛舟巡湖。
+   - 保留 5 大实景四季模式、树屋 2F 独占空中安全吊桥 + 可锁 `Door_Skybridge_2F`、西北 6.6 m 回转悬挑车库、中庭按 `E` 荡秋千、二层西露台私汤、平层围炉客厅与泛舟巡湖。
 
 ## 目录结构
 
 | 路径 | 说明 |
 | :--- | :--- |
+| `shared/scene_spec.json` | 跨 Blender 与 Three.js 的唯一权威场景规范（标高、地标坐标、集合与 glTF 契约） |
 | `assets/dream_house.blend` | Blender 5.3 主工程源文件（完整 14 个分层集合） |
-| `blender/` | 全流程参数化建模、材质、静帧与视频渲染 Python 脚本 |
+| `blender/` | 全流程参数化建模、材质、静帧与视频渲染、CAD 施工图 Python 模块 |
 | `renders/dream_house_showcase.mp4` | 1280×720 / 24fps 多机位展示视频（白模擦除 + 三段剖切 + 黄昏拉远） |
 | `renders/stills/*.png` | 8 张 Cycles + HDRI 高清静帧渲染图 |
-| `web/` | Three.js + Vite 游戏级交互漫游网页源码与 Cloudflare Workers 配置（`wrangler.jsonc`） |
+| `web/` | Three.js + Vite 模块化交互漫游网页源码与 Cloudflare Workers 配置（`wrangler.jsonc`） |
+| `docs/architecture/` | 架构全景图（`ARCHITECTURE.md`）、架构决策记录（`ADR.md`）与治理进度（`PROGRESS.md`） |
+| `scripts/` & `tests/` | 自动化架构防回归检查（`verify_all.sh`）、Blender 无头校验与 Python/JS 单元测试 |
 
 ## 本地运行与重新构建
 
@@ -49,7 +52,10 @@ cd web
 npm install
 npm run dev
 
-# 2. (可选) 重新拉取 Poly Haven 原始贴图并从 Blender 重建场景
+# 2. 运行全量架构检查与测试（可附加 --with-blender 执行 Blender 无头场景构建校验）
+./scripts/verify_all.sh
+
+# 3. (可选) 重新拉取 Poly Haven 原始贴图并从 Blender 重建场景
 python3 blender/fetch_assets.py
 /Applications/Blender.app/Contents/MacOS/Blender -b --python blender/build_scene.py
 ```
