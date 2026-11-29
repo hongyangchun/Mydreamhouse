@@ -1,0 +1,61 @@
+# 架构治理进度与清单 (PROGRESS)
+
+> 分支：`refactor/architecture-governance` | 基准提交：`22cc8e2` | Worktree：`/Users/hongyangchun/Codebase/Mydreamhouse-arch-governance`
+
+## 1. 现状诊断：重复实现、技术方案与规范偏离清单
+
+### 1.1 重复实现清单
+1. **跨脚本 `PROJECT_DIR` / `sys.path` 引导重复**：`build_scene.py`、`materials.py`、`lighting_cameras.py`、`generate_blueprint.py`、`fetch_assets.py`、`render_stills.py`、`render_video.py`、`assemble_video.py`、`gen_foliage_textures.py` 共 9 个文件各自重复拼接根目录与子目录路径。
+2. **`set_collection_render_visible` 重复定义**：在 `render_stills.py` 与 `render_video.py` 中各自完整实现同一函数。
+3. **`smoothstep` 与地形/水体曲线公式重复**：`_smoothstep`、天然湖岸线 `shore_y = -16.4 + 1.3*sin(0.085x) + 0.6*cos(0.21x)`、人工湖 `wobble = 1 + 0.1*sin(3a+0.6) + 0.06*cos(5a)` 在 `terrain_water.py`、`courtyard_bridge.py`、`generate_blueprint.py` 中分散重复多达 7 处。
+4. **Box UV 投影逻辑重复**：`mesh_utils.apply_box_uv()` 与 `treehouse_forest._finalize_tree_mesh()` 各自实现完全相同的三向 Box UV 算法。
+5. **ClayOverride 材质构造重复**：`materials.build_materials()` 与 `materials.apply_clay_override()` 重复创建 `ClayOverride` 节点图。
+6. **纹理 RGBA MULTIPLY 着色连线重复**：`materials.make_textured_mat()` 与 `materials.make_foliage_card_mat()` 重复构建 `ShaderNodeMix`。
+7. **门/斜坡碰撞体设置样板重复**：`architecture.py`、`courtyard_bridge.py` 多处重复设置 `collection="Colliders_Walkable"` + `obj["collider_only"] = True`。
+8. **跨端建筑常量与地标坐标重复**：`config.py`、`generate_blueprint.py`、`lighting_cameras.py` 与 `web/src/main.js` 各自硬编码同一组坐标与高程。
+9. **CSS 玻璃面板与激活按钮样式重复**：`web/src/style.css` 中 5 处玻璃卡片样式与 3 套按钮激活态重复声明。
+
+### 1.2 现有技术方案清单
+- **3D 建模与离线渲染**：Python 3 + Blender 5.3.0 (`bpy`, `bmesh`, `mathutils`, Cycles CPU + OIDN / EEVEE Next, `numpy`)
+- **矢量工程图**：纯 Python SVG 拼接 (`generate_blueprint.py`) + 无头 Chrome / `qlmanage` 栅格化
+- **视频后期**：FFmpeg (`assemble_video.py`)
+- **Web 前端**：Vite 6 + Vanilla ESM + Three.js 0.174 (`EffectComposer`, `UnrealBloomPass`, `OrbitControls`, `PointerLockControls`, `DRACOLoader`, `Octree`, `Capsule`, `Water`) + Web Audio API + 原生 HTML `<dialog>` / `<input type="checkbox" switch>` + `input-switch-polyfill`
+- **托管平台**：Cloudflare Workers Static Assets (`web/wrangler.jsonc`)
+
+### 1.3 规范偏离与隐患清单
+- **零测试、零 Lint、零 CI**：治理前仓库没有任何单元测试、架构检查或 CI 工作流。
+- **巨型单体文件**：`web/src/main.js` 1,651 行承载全部子系统；`architecture.build_architecture()` 568 行；`courtyard_bridge.build_courtyard_and_bridge()` 382 行。
+- **绝对路径硬编码缺陷**：`assets/textures/manifest.json` 绑定绝对路径，导致隔离 worktree 或跨机运行丢失 PBR 贴图。
+- **状态所有权混乱与隐式 DOM 耦合**：`applySnowRoofAndGroundTint()` 直接读 `swClay.checked`；多处状态散落顶层 `let` 与 DOM `aria-*`。
+- **过时遗留与死代码**：`main.js` 含已废弃的 `Pit_Step_`、`HerbTuft`、`[v6 Perf]`、注释“12 Bookmarks”（实际 13 个）；Python 模块含未用 `import bpy`、`roof_slate`/`roof_ridge`/`glass`/`dx_in`/`res` 等死变量。
+- **热路径 GC 抖动**：`SpatialAudioEngine.update()` 每帧 `new THREE.Vector3()` 5 次。
+- **文档漂移**：`README.md` 仍残留“下沉围炉客厅”旧版本描述。
+
+---
+
+## 2. 优化任务池（执行批次追踪）
+
+| 批次 | 内容 | 状态 | Commit |
+| :--- | :--- | :--- | :--- |
+| Batch 1 | 隔离 worktree、`shared/scene_spec.json` SSOT、架构/ADR/进度文档、Python 基线测试 | `done` | Batch 1 |
+| Batch 2 | 纯 Python 领域层 `blender/scene_spec.py` + `config`/`mesh_utils`/`materials`/`fetch_assets` 基础设施归一 | `pending` | - |
+| Batch 3 | `architecture`/`interiors`/`terrain_water`/`courtyard_bridge`/`treehouse_forest`/`generate_blueprint` 解耦与 Blender 5.3 验证 | `pending` | - |
+| Batch 4 | `web/src/` 分层深模块重构（`config`/`state`/`engine`/`scene`/`world`/`physics`/`audio`/`ui`/`main`）+ 前端单测 | `pending` | - |
+| Batch 5 | `web/src/style.css` 设计系统归一、`web/index.html` 契约对齐、`README.md` 同步 | `pending` | - |
+| Batch 6 | Python AST & Web 边界自动化守卫、`verify_all.sh`、GitHub Actions CI 与最终复审 | `pending` | - |
+
+---
+
+## 3. 待确认事项（需产品/人工决策）
+
+1. **大体积二进制资产是否随分支重新导出并提交**：`assets/dream_house.blend` (2.6 MB)、`web/public/models/dream_house.glb` (7.1 MB)、`renders/dream_house_showcase.mp4`、`renders/stills/*.png` 等已提交二进制文件暂不在本重构分支中盲目覆盖，改为通过 `scripts/verify_blender_scene.py` 内存态验证完整构建。如需重导出并更新线上模型，可在合并前运行 `build_scene.py`、`generate_blueprint.py` 与 `wrangler deploy`。
+2. **是否需要迁移前端至 TypeScript**：当前在不引入额外构建复杂度下通过 ESM 分层 + JSDoc + 自动化边界守卫 + `node:test` 实现强约束；是否引入 `tsc --noEmit` 可在后续演进中决定。
+3. **HTML 控件列表是否由 JS 模板动态渲染**：当前保留 `web/index.html` 语义化静态标记以支持首屏零 JS 闪烁，并通过 `check_web_architecture.mjs` 强制保证 HTML 与 `presets.js` 100% 同步。
+4. **大文件 Git LFS 管理**：`renders/` 下静态渲染与视频文件建议后续评估是否迁入 Git LFS 或对象存储。
+5. **Cloudflare Workers 生产部署发布**：`web/dist` 构建验证在本分支完成，生产发布 (`wrangler deploy`) 需在用户确认合并至 `main` 后执行。
+
+---
+
+## 4. 批次执行日志
+
+- **Batch 1**：创建隔离 worktree `/Users/hongyangchun/Codebase/Mydreamhouse-arch-governance`（分支 `refactor/architecture-governance`），建立 `shared/scene_spec.json`、`ARCHITECTURE.md`、`ADR.md`、`PROGRESS.md` 与 `tests/python/test_scene_spec.py`（4 个单元测试通过）。
