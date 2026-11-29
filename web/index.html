@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>山水幽居 v2 · Dream House 写实 3D 游戏漫游</title>
+</head>
+<body>
+  <main id="viewer-root">
+    <canvas id="scene-canvas" aria-label="Dream House 写实三维交互建筑场景画布"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+      <div class="loading-card">
+        <p class="loading-title">正在载入山水幽居 v2 写实场景与碰撞网格…</p>
+        <progress id="load-progress" max="100" value="0" aria-label="模型加载进度"></progress>
+        <p id="load-percent" class="loading-sub">0%</p>
+      </div>
+    </div>
+
+    <!-- Center FPS Crosshair & Interactive Door Prompt -->
+    <div id="fps-crosshair" class="fps-crosshair" hidden aria-hidden="true"></div>
+    <div id="door-prompt" class="door-prompt" hidden role="status" aria-live="polite">
+      按 <kbd>E</kbd> 或点击 <span id="door-prompt-text">打开/关闭门</span>
+    </div>
+
+    <!-- Top-Left Brand Header -->
+    <header class="hud-brand">
+      <div class="brand-text">
+        <h1>山水幽居 v2 · 4卧4卫写实合院</h1>
+        <p class="subtitle">实景 HDRI · PBR 贴图 · 游戏级碰撞漫游 · 可爬楼梯/树屋/开关门</p>
+      </div>
+      <button
+        id="toggle-hud-btn"
+        type="button"
+        class="icon-btn"
+        aria-expanded="true"
+        aria-controls="control-drawer"
+      >
+        收起面板
+      </button>
+    </header>
+
+    <!-- First-Person Walk Hint -->
+    <div id="walk-hint" class="walk-hint" hidden>
+      <p><strong>游戏漫游模式</strong>：点击画面锁定视角 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>Space</kbd> 跳跃 · <kbd>Shift</kbd> 奔跑 · <kbd>E</kbd> 开关门 · <kbd>Esc</kbd> 释放鼠标</p>
+    </div>
+
+    <!-- Collapsible Floating Control Drawer -->
+    <aside id="control-drawer" class="control-drawer" aria-label="场景控制面板">
+      <section class="panel-section">
+        <h2>漫游模式</h2>
+        <div class="seg-group" role="group" aria-label="相机控制模式">
+          <button type="button" class="seg-btn is-active" data-nav-mode="orbit" aria-pressed="true">轨道俯瞰</button>
+          <button type="button" class="seg-btn" data-nav-mode="walk" aria-pressed="false">第一人称游戏漫步</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>实景 HDRI 光影</h2>
+        <div class="seg-group" role="group" aria-label="光影预设">
+          <button type="button" class="seg-btn" data-mood="morning" aria-pressed="false">清晨微雾</button>
+          <button type="button" class="seg-btn is-active" data-mood="afternoon" aria-pressed="true">晴朗午后</button>
+          <button type="button" class="seg-btn" data-mood="sunset" aria-pressed="false">金色黄昏</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>建筑剖切与图层</h2>
+        <div class="switch-list">
+          <label class="switch-row" for="sw-roof">
+            <span>显示屋顶（关闭看二层剖切）</span>
+            <input id="sw-roof" type="checkbox" switch checked>
+          </label>
+          <label class="switch-row" for="sw-second">
+            <span>显示二层主卧（关闭看一层全户型）</span>
+            <input id="sw-second" type="checkbox" switch checked>
+          </label>
+          <label class="switch-row" for="sw-forest">
+            <span>显示周边树林</span>
+            <input id="sw-forest" type="checkbox" switch checked>
+          </label>
+          <label class="switch-row" for="sw-clay">
+            <span>白模素模模式（保留玻璃）</span>
+            <input id="sw-clay" type="checkbox" switch>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>快捷机位（4卧4卫）</h2>
+        <nav aria-label="相机机位">
+          <ul class="bookmark-grid">
+            <li><button type="button" class="bm-btn is-active" data-cam="aerial" aria-pressed="true">鸟瞰全景</button></li>
+            <li><button type="button" class="bm-btn" data-cam="cutaway2f" aria-pressed="false">二层剖切</button></li>
+            <li><button type="button" class="bm-btn" data-cam="cutaway1f" aria-pressed="false">一层户型</button></li>
+            <li><button type="button" class="bm-btn" data-cam="bridge" aria-pressed="false">庭院木桥</button></li>
+            <li><button type="button" class="bm-btn" data-cam="pavilion" aria-pressed="false">飞檐红亭</button></li>
+            <li><button type="button" class="bm-btn" data-cam="treehouse" aria-pressed="false">古树树屋</button></li>
+            <li><button type="button" class="bm-btn" data-cam="master2f" aria-pressed="false">二层主卧</button></li>
+            <li><button type="button" class="bm-btn" data-cam="living" aria-pressed="false">全景客厅</button></li>
+            <li><button type="button" class="bm-btn" data-cam="foyer" aria-pressed="false">入户玄关</button></li>
+          </ul>
+        </nav>
+      </section>
+
+      <p id="status-announce" class="status-note" aria-live="polite">拖拽旋转 · 滚轮缩放 · 切换第一人称可真实爬楼梯、进树屋与开关门</p>
+    </aside>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

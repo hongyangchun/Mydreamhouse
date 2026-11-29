@@ -1,0 +1,22 @@
+# macOS & OS files
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Blender backups & raw downloaded Poly Haven source textures/HDRIs (re-run blender/fetch_assets.py to restore)
+*.blend1
+*.blend2
+assets/textures/
+assets/hdri/
+
+# Temporary video render frames & intermediate FFmpeg clips (~950 MB)
+renders/video_frames/
+
+# Web dependencies & build output
+web/node_modules/
+web/dist/
+web/.wrangler/
+.wrangler/
