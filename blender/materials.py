@@ -249,6 +249,9 @@ def build_materials() -> dict:
     mats["plinth_granite"] = make_textured_mat("PlinthGranite", "granite", (0.30, 0.31, 0.32), uv_scale=0.8, tint=(0.65, 0.66, 0.68), normal_strength=0.75)
     mats["roof_slate"] = make_textured_mat("RoofSlateTile", "roof_tile", (0.14, 0.15, 0.18), uv_scale=1.15, tint=(0.55, 0.56, 0.62), normal_strength=0.95)
     mats["roof_ridge"] = make_textured_mat("RoofRidgeDark", "granite", (0.11, 0.12, 0.15), uv_scale=1.0, tint=(0.30, 0.31, 0.36), normal_strength=0.60)
+    mats["roof_metal_dark"] = make_solid_mat("RoofMetalStandingSeam", (0.10, 0.11, 0.13), roughness=0.32, metallic=0.72, coat=0.18)
+    mats["raked_gravel"] = make_textured_mat("ZenRakedGravel", "granite", (0.83, 0.81, 0.77), uv_scale=2.4, tint=(0.95, 0.93, 0.89), roughness=0.92, normal_strength=0.62)
+    mats["moss_velvet"] = make_foliage_mat("MossVelvet", (0.13, 0.29, 0.10), rough=0.84, subsurf=0.16)
     mats["pavilion_red"] = make_textured_mat("PavilionRedTile", "red_tile", (0.62, 0.16, 0.11), uv_scale=1.4, tint=(0.95, 0.42, 0.32), normal_strength=0.95)
     mats["pavilion_pillar"] = make_solid_mat("PavilionPillarRed", (0.44, 0.10, 0.08), roughness=0.32, coat=0.35)
 

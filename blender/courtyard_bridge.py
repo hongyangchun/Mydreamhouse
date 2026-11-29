@@ -242,15 +242,14 @@ def build_courtyard_and_bridge(mats: dict):
     add_box_bounds("Path_Pavilion_SouthLoop", -18.6, -16.0, -14.4, -13.15, 0.01, 0.045, mat=stone, collection=col)
     # Dedicated Pedestrian Sidewalk along Driveway East Edge (Entry Porch -> South Garden Promenade)
     add_box_bounds("Path_Driveway_Sidewalk", -14.42, -13.25, 1.0, 11.4, 0.01, 0.045, mat=stone, collection=col)
-    # Dedicated Bluestone Pedestrian Crosswalk linking Parking Lot (X=-19.2) straight to Entry Porch (X=-14.1)!
-    add_box_bounds("Path_Parking_Crosswalk", -19.2, -14.1, 11.5, 13.9, 0.025, 0.048, mat=stone, collection=col)
+    # Dedicated Bluestone Pedestrian Crosswalk linking Cantilevered Carport (X=-20.8) straight to Entry Porch (X=-14.1)!
+    add_box_bounds("Path_Parking_Crosswalk", -20.8, -14.1, 11.5, 13.9, 0.025, 0.048, mat=stone, collection=col)
     # South Dining Garden Exit Bluestone Spur (clean open lawn where former tool shed sat!)
     add_box_bounds("Path_WestSouth_Spur", -8.8, -7.4, -8.8, -4.6, 0.01, 0.045, mat=stone, collection=col)
-    # Continuous East Garden Perimeter Path wrapping around Study/Gym/Bed3 up to North Forest & Treehouse!
+    # Continuous East Garden Perimeter Path wrapping around Study/Gym/Bed3 up to North Forest!
     add_box_bounds("Path_East_Garden", 13.5, 14.9, -8.8, 16.5, 0.01, 0.045, mat=stone, collection=col)
-    # North Forest Garden Path (NE Garden Door -> East Loop & Westward to Treehouse Stair Base!)
-    add_box_bounds("Path_North_Garden", 4.2, 13.5, 15.05, 16.5, 0.01, 0.045, mat=stone, collection=col)
-    add_box_bounds("Path_Treehouse_Approach", 4.2, 5.4, 16.5, 18.6, 0.01, 0.045, mat=stone, collection=col)
+    # North Forest Garden Path (NE Garden Door -> East Loop)
+    add_box_bounds("Path_North_Garden", 8.8, 13.5, 15.05, 16.5, 0.01, 0.045, mat=stone, collection=col)
 
     # Travertine Accent Stepping Slabs along Central Axis (spaced cleanly inside unobstructed segments — ZERO step clipping!)
     for sy_c in (3.4, 1.7, 0.0, -4.7, -6.2, -7.7, -11.6, -13.4):
@@ -272,7 +271,7 @@ def build_courtyard_and_bridge(mats: dict):
         (-1.88, 3.8), (1.88, 3.8),
         (-1.88, -4.2), (1.88, -4.2),
         (-1.88, -13.7), (1.88, -13.7),
-        (-13.7, -6.8), (-13.6, 14.5), (12.2, 16.9), (5.8, 16.9), (-16.6, -12.6),
+        (-13.7, -6.8), (-13.6, 14.5), (12.2, 16.9), (9.2, 16.8), (-16.6, -12.6),
     )):
         _add_stone_lantern(f"StoneLantern_{idx}", lx, ly, 0.02, mats["plinth_granite"], lantern, col)
 
@@ -455,41 +454,93 @@ def build_courtyard_and_bridge(mats: dict):
     b_back.rotation_euler = (math.radians(-14.0), 0.0, 0.0)
 
     # =========================================================================
-    # 7. EAST WOODLAND BAMBOO CREEK TRAIL, FOOTBRIDGE, SHADE TEA DECK & STUDY FOUNTAIN
+    # 7. EAST ORIENTAL MOSS-STONE ZEN GARDEN, WOODLAND TRAIL & FOREST TEA DECK
     # =========================================================================
-    # 7a. Unobstructed Stepping-Stone Loop Linking East Garden Path -> Study Fountain -> Creek Bridge -> Woodland Bank
-    creek_steps = [
-        (15.65, 1.60), (16.55, 1.60), (17.45, 1.60),  # East Garden Path (X=14.9) -> Creek Bridge West End (X=18.1)
-        (17.10, 3.20), (17.30, 4.75), (17.70, 6.30), (17.80, 7.90), (17.35, 9.50), (16.75, 11.10), (16.20, 12.70), (15.55, 14.20),
-        (16.75, -0.10), (16.30, -1.65), (16.05, -3.25), (16.15, -4.85), (16.25, -6.45), (15.95, -8.00), (15.55, -9.15),
+    # 7a. Zen Dry-Landscape Moss & Boulder Court (`枯山水苔石微景`, X in [16.0, 20.8], Y in [4.2, 11.4])
+    add_box_bounds("EastZen_Gravel", 16.0, 20.8, 4.2, 11.4, 0.005, 0.042, mat=mats["raked_gravel"], collection=col, bevel=0.008)
+    add_box_bounds("EastZen_Curb_W", 15.88, 16.0, 4.10, 11.50, 0.01, 0.10, mat=mats["plinth_granite"], collection=col)
+    add_box_bounds("EastZen_Curb_E", 20.8, 20.92, 4.10, 11.50, 0.01, 0.10, mat=mats["plinth_granite"], collection=col)
+    add_box_bounds("EastZen_Curb_S", 16.0, 20.8, 4.08, 4.20, 0.01, 0.10, mat=mats["plinth_granite"], collection=col)
+    add_box_bounds("EastZen_Curb_N", 16.0, 20.8, 11.40, 11.52, 0.01, 0.10, mat=mats["plinth_granite"], collection=col)
+    for r_i, r_rad in enumerate((1.15, 1.55, 1.95)):
+        bm_ring = bmesh.new()
+        segs_r = 28
+        for si in range(segs_r):
+            a0 = 2.0 * math.pi * si / segs_r
+            a1 = 2.0 * math.pi * (si + 1) / segs_r
+            r_in, r_out = r_rad - 0.04, r_rad + 0.04
+            v00 = bm_ring.verts.new((18.6 + math.cos(a0) * r_in, 8.8 + math.sin(a0) * r_in, 0.045))
+            v10 = bm_ring.verts.new((18.6 + math.cos(a0) * r_out, 8.8 + math.sin(a0) * r_out, 0.045))
+            v11 = bm_ring.verts.new((18.6 + math.cos(a1) * r_out, 8.8 + math.sin(a1) * r_out, 0.058))
+            v01 = bm_ring.verts.new((18.6 + math.cos(a1) * r_in, 8.8 + math.sin(a1) * r_in, 0.058))
+            bm_ring.faces.new((v00, v10, v11, v01))
+        create_mesh_obj(f"EastZen_RakeWave_{r_i}", bm_ring, mat=mats["travertine"], collection=col, smooth=True)
+
+    for mi, (mx_m, my_m, rx_m, ry_m, hz_m) in enumerate(((18.6, 8.8, 0.95, 0.80, 0.16), (17.4, 5.8, 0.78, 0.62, 0.14))):
+        bm_ms = bmesh.new()
+        bmesh.ops.create_icosphere(bm_ms, subdivisions=3, radius=1.0)
+        for v in bm_ms.verts:
+            v.co.x *= rx_m * (1.0 + 0.12 * math.sin(v.co.y * 4.0))
+            v.co.y *= ry_m * (1.0 + 0.12 * math.cos(v.co.x * 4.0))
+            v.co.z = max(0.0, v.co.z * hz_m)
+        ms_obj = create_mesh_obj(f"EastZen_MossMound_{mi}", bm_ms, mat=mats["moss_velvet"], collection=col, smooth=True)
+        ms_obj.location = Vector((mx_m, my_m, 0.03))
+
+    for ri, (rx_r, ry_r, sx_r, sy_r, sz_r, rot_r) in enumerate((
+        (18.7, 9.0, 0.62, 0.48, 0.88, 18.0),
+        (17.9, 8.2, 0.56, 0.42, 0.48, -28.0),
+        (17.4, 5.8, 0.52, 0.40, 0.36, 42.0),
+    )):
+        bm_zr = bmesh.new()
+        bmesh.ops.create_icosphere(bm_zr, subdivisions=3, radius=0.55)
+        for v in bm_zr.verts:
+            n = 1.0 + 0.20 * math.sin(v.co.x * 5.5 + ri) + 0.14 * math.cos(v.co.z * 6.0 - v.co.y * 4.0)
+            v.co.x *= sx_r * n
+            v.co.y *= sy_r * n
+            v.co.z *= sz_r * n
+        zr_obj = create_mesh_obj(f"EastZen_Rock_{ri}", bm_zr, mat=rock, collection=col, smooth=True, uv_scale=0.8)
+        zr_obj.location = Vector((rx_r, ry_r, sz_r * 0.28 + 0.04))
+        zr_obj.rotation_euler = (0.0, 0.0, math.radians(rot_r))
+
+    # 7b. Meandering Natural Bluestone Woodland Stroll Loop (zero ditch — effortless woodland walking!)
+    woodland_steps = [
+        (15.55, 1.35), (16.45, 1.25), (17.40, 1.25), (18.35, 1.25), (19.30, 1.30),  # East Garden Path -> Forest Tea Deck Step
+        (16.65, 0.15), (17.15, -1.55), (16.95, -3.45), (16.40, -5.35), (15.85, -7.20), (15.40, -8.75),  # South Woodland Loop
+        (15.55, 3.70), (15.50, 11.95), (16.85, 12.60), (18.60, 12.55), (19.95, 11.80),  # North Zen Court Frame Loop
     ]
-    for si, (sx_t, sy_t) in enumerate(creek_steps):
-        add_box(f"SteppingStone_EastCreek_{si}", (sx_t, sy_t, 0.032), (0.78, 0.62, 0.045), mat=stone, collection=col, rot_z_deg=(si * 29.0) % 40.0 - 20.0, bevel=0.012)
+    for si, (sx_t, sy_t) in enumerate(woodland_steps):
+        add_box(f"SteppingStone_EastGarden_{si}", (sx_t, sy_t, 0.028), (0.78, 0.62, 0.042), mat=stone, collection=col, rot_z_deg=(si * 29.0) % 40.0 - 20.0, bevel=0.012)
 
-    # 7b. Minimalist Walkable East Creek Timber Footbridge (X=18.1..23.1, Y=1.60, Z=0.16)
-    eb_z = 0.16
-    add_box_bounds("EastCreek_Bridge_Deck", 18.08, 23.12, 0.92, 2.28, 0.06, eb_z, mat=teak, collection=col)
-    add_box_bounds("EastCreek_Bridge_CurbN", 18.15, 23.05, 2.20, 2.28, eb_z, eb_z + 0.10, mat=walnut, collection=col)
-    add_box_bounds("EastCreek_Bridge_CurbS", 18.15, 23.05, 0.92, 1.00, eb_z, eb_z + 0.10, mat=walnut, collection=col)
-    for xb_p in (18.25, 20.60, 22.95):
-        add_cylinder(f"EastCreek_BridgePileN_{xb_p:.1f}", (xb_p, 2.20, -0.45), 0.07, 1.15, mat=walnut, collection=col, segments=10)
-        add_cylinder(f"EastCreek_BridgePileS_{xb_p:.1f}", (xb_p, 1.00, -0.45), 0.07, 1.15, mat=walnut, collection=col, segments=10)
-    # Smooth FPS ramp colliders at both bridge ends
-    eb_col = add_box_bounds("Collider_EastCreek_Bridge", 17.85, 23.35, 0.85, 2.35, 0.01, eb_z + 0.01, mat=teak, collection="Colliders_Walkable")
-    eb_col["collider_only"] = True
+    # 7c. Expanded Forest Shade Tea & Yoga Pavilion Deck (X=20.4..24.8, Y=-0.8..3.4, nestled directly on mossy woodland floor)
+    eb_z = 0.14
+    add_box_bounds("EastForest_Deck_Step", 19.85, 20.40, 0.40, 2.20, 0.01, 0.08, mat=mats["plinth_granite"], collection=col)
+    add_box_bounds("EastForest_Deck_Platform", 20.40, 24.80, -0.80, 3.40, 0.02, eb_z, mat=teak, collection=col)
+    # Architectural L-Shaped Bronze & Cedar Overhead Arbor Frame covering the East seating half
+    arbor_z = 2.68
+    for ax_p, ay_p in ((24.65, -0.65), (24.65, 3.25), (20.55, 3.25), (22.40, -0.65)):
+        add_box_bounds(f"EastForest_ArborPost_{ax_p:.2f}_{ay_p:.2f}", ax_p - 0.045, ax_p + 0.045, ay_p - 0.045, ay_p + 0.045, eb_z, arbor_z, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("EastForest_ArborBeamE", 24.58, 24.72, -0.72, 3.32, arbor_z - 0.04, arbor_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("EastForest_ArborBeamW", 22.34, 22.46, -0.72, 3.32, arbor_z - 0.04, arbor_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("EastForest_ArborBeamN", 20.50, 24.72, 3.18, 3.32, arbor_z - 0.04, arbor_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("EastForest_ArborBeamS", 22.34, 24.72, -0.72, -0.58, arbor_z - 0.04, arbor_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    for si_a in range(11):
+        sy_a = -0.50 + (3.15 - (-0.50)) * (si_a / 10.0)
+        add_box_bounds(f"EastForest_ArborSlat_{si_a}", 22.36, 24.72, sy_a - 0.025, sy_a + 0.025, arbor_z + 0.03, arbor_z + 0.12, mat=cedar, collection=col)
+    add_cylinder("EastForest_LanternCord", (23.25, 1.30, arbor_z - 0.22), 0.012, 0.44, mat=mats["bronze_frame"], collection=col, segments=8)
+    add_cylinder("EastForest_HangLantern", (23.25, 1.30, arbor_z - 0.50), 0.14, 0.24, mat=lantern, collection=col, segments=14)
 
-    # 7c. Forest Shade Tea & Meditation Deck (X=23.0..26.2, Y=-0.3..3.3, overhanging East Creek under tall canopy!)
-    add_box_bounds("EastForest_Deck_Platform", 23.00, 26.20, -0.30, 3.30, 0.06, eb_z, mat=teak, collection=col)
-    for dx_p in (23.25, 25.95):
-        for dy_p in (-0.10, 3.10):
-            add_cylinder(f"EastForest_DeckPile_{dx_p:.1f}_{dy_p:.1f}", (dx_p, dy_p, -0.35), 0.09, 0.90, mat=walnut, collection=col, segments=10)
-    add_box("EastForest_TeaTable", (24.60, 1.50, eb_z + 0.18), (0.88, 1.25, 0.32), mat=walnut, collection=col, bevel=0.018)
-    add_cylinder("EastForest_Teapot", (24.60, 1.50, eb_z + 0.40), 0.07, 0.11, mat=mats["ceramic_white"], collection=col, segments=14)
-    for cy_f, cmat_f in ((0.65, mats["fabric_linen"]), (2.35, mats["fabric_terracotta"])):
-        add_cylinder(f"EastForest_Cushion_{cy_f:.2f}", (24.60, cy_f, eb_z + 0.06), 0.30, 0.10, mat=cmat_f, collection=col, segments=16)
+    add_box("EastForest_TeaTable", (22.85, 1.30, eb_z + 0.18), (0.92, 1.35, 0.32), mat=walnut, collection=col, bevel=0.018)
+    add_cylinder("EastForest_Teapot", (22.85, 1.30, eb_z + 0.40), 0.075, 0.11, mat=mats["ceramic_white"], collection=col, segments=14)
+    add_cylinder("EastForest_TeaCup1", (22.72, 1.05, eb_z + 0.37), 0.032, 0.045, mat=mats["ceramic_white"], collection=col, segments=12)
+    add_cylinder("EastForest_TeaCup2", (22.98, 1.55, eb_z + 0.37), 0.032, 0.045, mat=mats["ceramic_white"], collection=col, segments=12)
+    for cy_f, cmat_f in ((0.40, mats["fabric_linen"]), (2.20, mats["fabric_terracotta"]), (1.30, mats["fabric_sage"])):
+        cx_f = 21.90 if cy_f == 1.30 else 22.85
+        add_cylinder(f"EastForest_Cushion_{cy_f:.2f}", (cx_f, cy_f, eb_z + 0.05), 0.30, 0.09, mat=cmat_f, collection=col, segments=16)
+    for st_i, (sx_s, sy_s) in enumerate(((21.25, -1.75), (22.65, -1.95))):
+        add_cylinder(f"EastForest_StoneStool_{st_i}", (sx_s, sy_s, 0.20), 0.34, 0.36, mat=rock, collection=col, segments=12)
 
-    # 7d. Zen Bamboo Fountain Outside Study East Window (Study_BambooFountain at X=16.15, Y=2.75!)
-    fx_b, fy_b = 16.15, 2.75
+    # 7d. Zen Bamboo Fountain Outside Study East Window (Study_BambooFountain at X=16.15, Y=2.55!)
+    fx_b, fy_b = 16.15, 2.55
     add_cylinder("Study_BambooFountain_Pad", (fx_b, fy_b, 0.025), 0.68, 0.04, mat=mats["plinth_granite"], collection=col, segments=18)
     add_cylinder("Study_BambooFountain_Basin", (fx_b, fy_b, 0.22), 0.42, 0.36, mat=rock, collection=col, segments=18)
     add_cylinder("Study_BambooFountain_Water", (fx_b, fy_b, 0.39), 0.33, 0.02, mat=mats["water_artificial"], collection="Water", segments=18)
@@ -549,11 +600,11 @@ def build_courtyard_and_bridge(mats: dict):
         add_box(f"SE_FirePit_Bench_{b_idx}", (bx_b, by_b, 0.24), (0.48, 1.18, 0.38), mat=teak, collection=col, rot_z_deg=ang_fp, bevel=0.02)
 
     # =========================================================================
-    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG CREEK TRAIL, HERB GARDEN & FIRE PIT
+    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG ZEN GARDEN, HERB GARDEN & FIRE PIT
     # =========================================================================
     for bi, (bx_l, by_l) in enumerate((
-        (16.95, 0.45), (17.95, 4.10), (17.05, 8.70), (15.85, 13.40),
-        (15.75, -4.10), (22.65, 3.60), (23.45, -0.55), (-20.85, 3.85),
+        (16.95, 0.45), (15.65, 4.10), (15.65, 11.45), (21.15, 11.45),
+        (15.75, -4.10), (20.15, 3.30), (20.15, -0.70), (-20.85, 3.85),
         (-20.85, 7.15), (2.75, -0.15), (-2.30, -0.45), (8.35, -12.6), (12.65, -12.6),
     )):
         _add_aman_bollard(f"GardenBollard_{bi}", bx_l, by_l, 0.02, mats["bronze_frame"], lantern, col)

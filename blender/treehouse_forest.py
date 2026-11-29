@@ -275,22 +275,31 @@ def _build_treehouse(mats: dict):
         brace = add_box(f"Treehouse_Brace_{i}", (bx, by, dz - 0.85), (0.14, 1.90, 0.14), mat=walnut, collection=col)
         brace.rotation_euler = (math.radians(40.0), 0.0, ang - math.radians(90.0))
 
-    # Wrap-around Balcony Railing w/ Vertical Balusters (SW gap for spiral stair landing!)
+    # Wrap-around Child/Night-Safe Balcony Railing w/ Laminated Safety Glass + Dense Vertical Balusters (<= 10cm gap!)
     rail_r = 3.00
+    bm_deck_bals = bmesh.new()
     for i in range(8):
         ang1, ang2 = math.radians(i * 45.0 + 22.5), math.radians(((i + 1) % 8) * 45.0 + 22.5)
         x1, y1 = tx + rail_r * math.cos(ang1), ty + rail_r * math.sin(ang1)
         x2, y2 = tx + rail_r * math.cos(ang2), ty + rail_r * math.sin(ang2)
-        add_cylinder(f"Treehouse_RailPost_{i}", (x1, y1, dz + 0.52), 0.048, 1.00, mat=walnut, collection=col, segments=8)
+        add_cylinder(f"Treehouse_RailPost_{i}", (x1, y1, dz + 0.56), 0.048, 1.12, mat=walnut, collection=col, segments=8)
         if i == 5:
             continue
         mx, my = 0.5 * (x1 + x2), 0.5 * (y1 + y2)
         seg_len = math.hypot(x2 - x1, y2 - y1)
         seg_ang = math.degrees(math.atan2(y2 - y1, x2 - x1))
-        add_box(f"Treehouse_TopRail_{i}", (mx, my, dz + 1.00), (seg_len, 0.075, 0.06), mat=walnut, collection=col, rot_z_deg=seg_ang)
-        add_box(f"Treehouse_BotRail_{i}", (mx, my, dz + 0.14), (seg_len, 0.05, 0.05), mat=cedar, collection=col, rot_z_deg=seg_ang)
-        for bf in (-0.30, 0.0, 0.30):
-            add_box(f"Treehouse_Bal_{i}_{bf:.1f}", (mx + (x2 - x1) * bf, my + (y2 - y1) * bf, dz + 0.56), (0.035, 0.035, 0.82), mat=cedar, collection=col, rot_z_deg=seg_ang)
+        add_box(f"Treehouse_TopRail_{i}", (mx, my, dz + 1.12), (seg_len, 0.075, 0.06), mat=walnut, collection=col, rot_z_deg=seg_ang)
+        add_box(f"Treehouse_BotRail_{i}", (mx, my, dz + 0.08), (seg_len, 0.055, 0.05), mat=mats["bronze_frame"], collection=col, rot_z_deg=seg_ang)
+        add_box(f"Treehouse_BalGlass_{i}", (mx, my, dz + 0.60), (seg_len - 0.08, 0.02, 0.96), mat=glass, collection=col, rot_z_deg=seg_ang)
+        n_pickets = max(8, int(seg_len / 0.11))
+        for pi in range(1, n_pickets):
+            pf = pi / n_pickets
+            bx_p = x1 + (x2 - x1) * pf
+            by_p = y1 + (y2 - y1) * pf
+            res_b = bmesh.ops.create_cube(bm_deck_bals, size=1.0)
+            bmesh.ops.scale(bm_deck_bals, vec=Vector((0.022, 0.022, 0.98)), verts=res_b["verts"])
+            bmesh.ops.translate(bm_deck_bals, vec=Vector((bx_p, by_p, dz + 0.59)), verts=res_b["verts"])
+    create_mesh_obj("Treehouse_DeckBalusters", bm_deck_bals, mat=mats["bronze_frame"], collection=col, smooth=False)
 
     # 3. Cozy Octagonal Cedar & Glass Cabin + Conical Shingled Roof + Edison String Lights
     cab_r, cab_h = 2.10, 2.58
@@ -356,39 +365,29 @@ def _build_treehouse(mats: dict):
         lx, ly = tx + 2.62 * math.cos(ang), ty + 2.62 * math.sin(ang)
         add_cylinder(f"Treehouse_EaveBulb_{i}", (lx, ly, dz + cab_h - 0.06), 0.06, 0.11, mat=lantern, collection=col, segments=8)
 
-    # 4. Walkable Timber Staircase COMPLETELY OUTSIDE THE HOUSE (Y=18.0, 2.9m north of Wall_NorthExt!)
-    # Runs gently West-to-East (X = 5.0 -> 10.35, 18 steps, 35.8° slope) onto a dedicated South Entry Landing
-    # aligned DEAD-CENTER with open South railing gap (i=5) & open South cabin door (i=5), clear of all stilts!
+    # 4. Private 2F-Only Treehouse Entry Landing (ZERO ground staircase — accessible exclusively via locked 2F Canopy Skybridge!)
     land_x0, land_x1 = tx - 0.90, tx + 0.90  # [10.30, 12.10]
     land_y0, land_y1 = ty - 4.40, ty - 2.75  # [17.40, 19.05]
     add_box("Treehouse_StairLanding", (0.5 * (land_x0 + land_x1), 0.5 * (land_y0 + land_y1), dz - 0.06), (land_x1 - land_x0, land_y1 - land_y0, 0.16), mat=teak, collection=col, bevel=0.01)
-    # Two outer corner support posts + split South railing leaving 1.30m center gateway (X=10.55..11.85) for Canopy Skybridge!
+    # Corner support stilts + fully enclosed laminated glass & dense <=10cm bronze picket railings (West, East & South flanks; South center gateway X=10.55..11.85 connects to Canopy Skybridge)
     for px_l in (land_x0 + 0.10, land_x1 - 0.10):
         add_cylinder(f"Treehouse_LandPost_{px_l:.1f}", (px_l, land_y0 + 0.10, dz * 0.5 - 0.05), 0.09, dz - 0.05, mat=walnut, collection=col, segments=10)
-        add_cylinder(f"Treehouse_LandRailPost_{px_l:.1f}", (px_l, land_y0 + 0.10, dz + 0.50), 0.048, 1.00, mat=walnut, collection=col, segments=8)
-    add_box_bounds("Treehouse_LandRailS_W", land_x0, 10.56, land_y0 + 0.045, land_y0 + 0.115, dz + 0.95, dz + 1.01, mat=walnut, collection=col)
-    add_box_bounds("Treehouse_LandRailS_E", 11.84, land_x1, land_y0 + 0.045, land_y0 + 0.115, dz + 0.95, dz + 1.01, mat=walnut, collection=col)
-    add_box("Treehouse_LandRailE", (land_x1 - 0.08, 0.5 * (land_y0 + land_y1), dz + 0.98), (0.07, land_y1 - land_y0, 0.06), mat=walnut, collection=col)
+        add_cylinder(f"Treehouse_LandRailPost_{px_l:.1f}", (px_l, land_y0 + 0.10, dz + 0.56), 0.048, 1.12, mat=walnut, collection=col, segments=8)
+    add_box_bounds("Treehouse_LandRailS_W", land_x0, 10.56, land_y0 + 0.045, land_y0 + 0.115, dz + 1.07, dz + 1.13, mat=walnut, collection=col)
+    add_box_bounds("Treehouse_LandRailS_E", 11.84, land_x1, land_y0 + 0.045, land_y0 + 0.115, dz + 1.07, dz + 1.13, mat=walnut, collection=col)
+    add_box("Treehouse_LandRailW", (land_x0 + 0.08, 0.5 * (land_y0 + land_y1), dz + 1.10), (0.075, land_y1 - land_y0, 0.06), mat=walnut, collection=col)
+    add_box("Treehouse_LandRailE", (land_x1 - 0.08, 0.5 * (land_y0 + land_y1), dz + 1.10), (0.075, land_y1 - land_y0, 0.06), mat=walnut, collection=col)
+    add_box("Treehouse_LandGlassW", (land_x0 + 0.08, 0.5 * (land_y0 + land_y1), dz + 0.58), (0.02, land_y1 - land_y0 - 0.08, 0.96), mat=glass, collection=col)
+    add_box("Treehouse_LandGlassE", (land_x1 - 0.08, 0.5 * (land_y0 + land_y1), dz + 0.58), (0.02, land_y1 - land_y0 - 0.08, 0.96), mat=glass, collection=col)
 
-    st_y = 0.5 * (land_y0 + land_y1) - 0.22  # Y = 18.00
-    st_x0, st_x1 = land_x0 - 5.35, land_x0    # X = 4.95 -> 10.30 (run 5.35m, rise 3.85m -> 35.7°!)
-    n_steps = 18
-    for s in range(n_steps):
-        t = (s + 0.5) / n_steps
-        sx = st_x0 + (st_x1 - st_x0) * t
-        sz = dz * ((s + 1) / n_steps) - 0.04
-        add_box(f"Treehouse_StairTread_{s}", (sx, st_y, sz), (0.31, 1.16, 0.06), mat=teak, collection=col, bevel=0.008)
-    s_len = math.hypot(st_x1 - st_x0, dz)
-    s_ang = math.atan2(dz, st_x1 - st_x0)
-    for ry_off in (-0.56, 0.56):
-        sr = add_box(f"Treehouse_StairRail_{ry_off:.1f}", (0.5 * (st_x0 + st_x1), st_y + ry_off, 0.5 * dz + 0.88), (s_len, 0.06, 0.06), mat=walnut, collection=col)
-        sr.rotation_euler = (0.0, -s_ang, 0.0)
-        str_b = add_box(f"Treehouse_Stringer_{ry_off:.1f}", (0.5 * (st_x0 + st_x1), st_y + ry_off, 0.5 * dz - 0.08), (s_len, 0.08, 0.16), mat=walnut, collection=col)
-        str_b.rotation_euler = (0.0, -s_ang, 0.0)
-    # Smooth walkable ramp collider for effortless FPS climbing into treehouse!
-    tr_ramp = add_box("Collider_Treehouse_Ramp", (0.5 * (st_x0 + st_x1), st_y, 0.5 * dz - 0.05), (s_len + 0.35, 1.20, 0.14), mat=teak, collection="Colliders_Walkable")
-    tr_ramp.rotation_euler = (0.0, -s_ang, 0.0)
-    tr_ramp["collider_only"] = True
+    bm_land_bals = bmesh.new()
+    for lx_s in (land_x0 + 0.08, land_x1 - 0.08):
+        for bi in range(14):
+            by_s = land_y0 + 0.16 + (land_y1 - land_y0 - 0.24) * (bi / 13.0)
+            res_lb = bmesh.ops.create_cube(bm_land_bals, size=1.0)
+            bmesh.ops.scale(bm_land_bals, vec=Vector((0.022, 0.022, 1.00)), verts=res_lb["verts"])
+            bmesh.ops.translate(bm_land_bals, vec=Vector((lx_s, by_s, dz + 0.58)), verts=res_lb["verts"])
+    create_mesh_obj("Treehouse_LandingBalusters", bm_land_bals, mat=mats["bronze_frame"], collection=col, smooth=False)
 
 
 def _is_clear_zone(x: float, y: float) -> bool:
@@ -397,8 +396,8 @@ def _is_clear_zone(x: float, y: float) -> bool:
         return False
     if y <= -14.5:
         return False
-    # Driveway (now running all the way up to Y=48.0 through the secluded north forest!), sidewalk & parking pad
-    if -30.5 <= x <= -12.8 and -2.2 <= y <= 48.2:
+    # Driveway (running all the way up to Y=48.0 through the secluded north forest!), sidewalk & widened parking pad
+    if -32.2 <= x <= -12.8 and -2.2 <= y <= 48.2:
         return False
     # Artificial lake, octagonal pavilion & waterfall overlook loop
     if -29.2 <= x <= -13.8 and -15.5 <= y <= 1.5:
@@ -406,20 +405,15 @@ def _is_clear_zone(x: float, y: float) -> bool:
     # House footprint, open south courtyard & continuous East Garden Path
     if -15.5 <= x <= 18.2 and -16.0 <= y <= 18.2:
         return False
-    # Keep East Woodland Bamboo Creek channel, Study Bamboo Fountain, East Shade Deck, and Kitchen Herb Garden clear!
-    creek_cx = 19.6 + 1.65 * math.sin(y * 0.14 + 0.55)
-    if -16.8 <= y <= 23.5 and abs(x - creek_cx) < 2.55:
-        return False
-    if 21.8 <= x <= 26.8 and -1.2 <= y <= 4.2:
-        return False
-    if 15.0 <= x <= 18.0 and 0.6 <= y <= 4.0:
+    # Keep East Zen Dry-Landscape Moss Court, Study Bamboo Fountain, Woodland Trail & Forest Tea Deck clear!
+    if 15.0 <= x <= 25.6 and -2.6 <= y <= 12.4:
         return False
     if -26.4 <= x <= -19.6 and 3.0 <= y <= 8.0:
         return False
-    # Generous 7.2m visual breathing ring around Treehouse & its staircase so the treehouse stands crystal-clear!
+    # Generous 7.2m visual breathing ring around Treehouse so the treehouse stands crystal-clear!
     if math.hypot(x - TREEHOUSE_POS[0], y - TREEHOUSE_POS[1]) < 7.2:
         return False
-    if 2.6 <= x <= 18.0 and 14.5 <= y <= 23.5:
+    if 7.2 <= x <= 18.0 and 14.5 <= y <= 23.5:
         return False
     return True
 
@@ -540,35 +534,38 @@ def build_treehouse_and_forest(mats: dict):
         ("bamboo", 15.8, 11.4, 1.00),
         ("bamboo", 16.85, 3.55, 1.02),  # Framing Study Zen Bamboo Fountain cleanly behind stepping stones!
         ("bamboo", 15.65, 3.40, 0.92),
-        ("bamboo", 22.8, 5.2, 1.08),   # East Creek Valley bamboo groves
-        ("bamboo", 22.5, -2.2, 1.04),
-        ("bamboo", 23.2, 11.5, 1.06),
-        ("bamboo", 17.4, 12.6, 0.98),
-        ("maple", -29.2, 5.2, 0.92),
-        ("maple", 17.2, 6.2, 0.88),
-        ("maple", 24.4, 4.2, 0.86),    # Canopy maple beside East Shade Tea Deck
-        ("maple", 17.4, -5.2, 0.84),
+        ("bamboo", 21.6, 6.2, 1.08),   # East Zen Dry-Landscape Bamboo Screen
+        ("bamboo", 21.8, 9.5, 1.04),
+        ("bamboo", 21.4, 12.2, 1.06),
+        ("bamboo", 17.2, 13.0, 0.98),
+        ("bamboo", 25.5, 4.2, 1.06),   # Bamboo framing Forest Tea Deck
+        ("bamboo", 25.4, -1.4, 1.02),
+        ("maple", -29.8, 5.2, 0.92),
+        ("maple", 19.6, 12.2, 0.82),   # Accent Maple framing North corner of Zen Dry Court
+        ("maple", 25.6, 3.8, 0.88),    # Canopy Maple beside Forest Tea Deck
+        ("maple", 18.6, -3.4, 0.84),   # East Woodland Stroll Loop Maple
         ("maple", -6.0, -4.4, 0.54),   # Accent maple on open SW lawn clear of West Mirror Reflecting Pool!
-        ("fern", 22.4, 3.8, 1.15),
-        ("fern", 22.2, -1.0, 1.15),
-        ("fern", 17.8, 5.0, 1.10),
-        ("fern", 17.2, -2.5, 1.15),
+        ("fern", 20.0, 3.7, 1.15),
+        ("fern", 20.2, -1.2, 1.15),
+        ("fern", 18.2, 3.5, 1.10),
+        ("fern", 17.6, -2.6, 1.15),
+        ("fern", 21.6, 4.6, 1.10),
         ("fern", 5.8, 2.2, 1.05),      # Framing Courtyard Swing!
         ("fern", -12.8, -12.4, 1.10),  # Framing Lakeside Bench!
-        # Stately tall framing trees spaced cleanly outside the house, paths, East Creek, and treehouse sightlines!
-        ("broadleaf_a", -31.8, -9.5, 1.18),
-        ("broadleaf_b", -32.2, -1.5, 1.20),
-        ("pine", -33.0, 6.5, 1.18),
-        ("broadleaf_a", -31.5, 15.0, 1.16),
+        # Stately tall framing trees spaced cleanly outside the house, paths, East Zen Court, Forest Tea Deck, and treehouse sightlines!
+        ("broadleaf_a", -32.6, -9.5, 1.18),
+        ("broadleaf_b", -32.8, -1.5, 1.20),
+        ("pine", -33.4, 6.5, 1.18),
+        ("broadleaf_a", -33.5, 15.0, 1.16),
         ("broadleaf_b", -25.0, 21.5, 1.18),
         ("pine", -12.0, 21.5, 1.16),
         ("broadleaf_a", -4.5, 21.2, 1.18),
         ("pine", 2.0, 22.8, 1.15),
         ("broadleaf_a", 23.8, 22.0, 1.18),
-        ("broadleaf_b", 24.4, 13.5, 1.16),
-        ("broadleaf_a", 27.2, 3.8, 1.18),
-        ("broadleaf_b", 23.6, -5.5, 1.18),
-        ("pine", 23.2, -11.5, 1.18),
+        ("broadleaf_b", 25.8, 13.5, 1.16),
+        ("broadleaf_a", 27.6, 2.8, 1.18),
+        ("broadleaf_b", 24.8, -5.8, 1.18),
+        ("pine", 23.6, -11.5, 1.18),
         ("broadleaf_b", -34.5, -12.5, 1.18),
     ]
     for idx, (kind, cx, cy, sc) in enumerate(curated):

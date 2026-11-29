@@ -33,7 +33,7 @@ from mesh_utils import (
 )
 
 
-def _add_neo_chinese_roof(
+def _add_aman_metal_roof(
     name: str,
     x0: float,
     x1: float,
@@ -44,23 +44,23 @@ def _add_neo_chinese_roof(
     axis: str,
     overhang: float,
     roof_mat,
-    ridge_mat,
+    fascia_mat,
     gable_mat,
     soffit_mat,
-    rafter_mat,
+    cove_mat=None,
     collection: str = "Roof_Main",
 ):
     """
-    Build a detailed Neo-Chinese double-pitched roof with:
-    - Gently flared/curved eave overhang + warm timber soffit
-    - Exposed cedar eaves rafters (`椽子`) under overhang
-    - 3D half-cylinder barrel tile ribs (`筒瓦`)
-    - Ornate ridge beam + upturned end ridge finials (`正脊翘角`)
+    Build an Aman / Kengo Kuma style ultra-thin knife-edge standing-seam metal roof:
+    - Sleek low-pitch planes (13.5°–15.5°) with expansive overhang
+    - Crisp 11cm tapered knife-edge dark bronze fascia perimeter
+    - Flush warm cedar timber soffit underneath + hidden eave warm cove light strips
+    - Slim low-profile vertical standing-seam metal ribs spaced 0.55m
     """
     ox0, ox1 = x0 - overhang, x1 + overhang
     oy0, oy1 = y0 - overhang, y1 + overhang
     z_ridge = z_eave + ridge_height
-    roof_thick = 0.15
+    roof_thick = 0.11
 
     bm = bmesh.new()
     if axis == "X":
@@ -84,21 +84,21 @@ def _add_neo_chinese_roof(
             ((t_mw, t_me, t_ne, t_nw), 0),
             ((b_mw, b_me, b_se, b_sw), 1),
             ((b_nw, b_ne, b_me, b_mw), 1),
-            ((b_sw, b_se, t_se, t_sw), 0),
-            ((b_ne, b_nw, t_nw, t_ne), 0),
-            ((b_sw, b_mw, t_mw, t_sw), 0),
-            ((b_mw, b_nw, t_nw, t_mw), 0),
-            ((b_se, t_se, t_me, b_me), 0),
-            ((b_me, t_me, t_ne, b_ne), 0),
+            ((b_sw, b_se, t_se, t_sw), 2),
+            ((b_ne, b_nw, t_nw, t_ne), 2),
+            ((b_sw, b_mw, t_mw, t_sw), 2),
+            ((b_mw, b_nw, t_nw, t_mw), 2),
+            ((b_se, t_se, t_me, b_me), 2),
+            ((b_me, t_me, t_ne, b_ne), 2),
         ):
             f = bm.faces.new(verts_f)
             f.material_index = mi
-        create_mesh_obj(f"{name}_Slope", bm, mat=[roof_mat, soffit_mat], collection=collection, uv_scale=0.6)
+        create_mesh_obj(f"{name}_Slope", bm, mat=[roof_mat, soffit_mat, fascia_mat], collection=collection, uv_scale=0.6)
 
-        add_box_bounds(f"{name}_Ridge", ox0 - 0.10, ox1 + 0.10, ym - 0.14, ym + 0.14, z_ridge + roof_thick - 0.02, z_ridge + roof_thick + 0.18, mat=ridge_mat, collection=collection)
-        for ex in (ox0 - 0.06, ox1 + 0.06):
-            add_box(f"{name}_Finial_{ex:.1f}", (ex, ym, z_ridge + roof_thick + 0.24), (0.20, 0.24, 0.22), mat=ridge_mat, collection=collection, bevel=0.02)
+        # Minimalist flat architectural standing-seam ridge cap
+        add_box_bounds(f"{name}_RidgeCap", ox0 - 0.02, ox1 + 0.02, ym - 0.09, ym + 0.09, z_ridge + roof_thick - 0.01, z_ridge + roof_thick + 0.045, mat=fascia_mat, collection=collection)
 
+        # Gable infill triangles
         for gx, gname in ((x0 + 0.07, "GableW"), (x1 - 0.07, "GableE")):
             bm_g = bmesh.new()
             v0, v1, v2 = bm_g.verts.new((gx - 0.11, y0, z_eave)), bm_g.verts.new((gx - 0.11, y1, z_eave)), bm_g.verts.new((gx - 0.11, ym, z_ridge))
@@ -107,29 +107,27 @@ def _add_neo_chinese_roof(
                 bm_g.faces.new(fv)
             create_mesh_obj(f"{name}_{gname}", bm_g, mat=gable_mat, collection=collection, uv_scale=0.45)
 
+        # Slim crisp architectural vertical standing-seam metal ribs spaced 0.55m
         span_x = ox1 - ox0
-        num_ribs = max(6, int(span_x / 0.42))
+        num_ribs = max(6, int(span_x / 0.55))
         slope_len = math.hypot(0.5 * (oy1 - oy0), ridge_height)
         slope_ang = math.atan2(ridge_height, 0.5 * (oy1 - oy0))
-        bm_tiles = bmesh.new()
-        bm_rafters = bmesh.new()
+        bm_seams = bmesh.new()
         for i in range(num_ribs + 1):
-            rx = ox0 + 0.10 + (span_x - 0.20) * (i / num_ribs)
+            rx = ox0 + 0.14 + (span_x - 0.28) * (i / num_ribs)
             for side in (-1, 1):
-                res = bmesh.ops.create_cone(bm_tiles, cap_ends=True, cap_tris=False, segments=6, radius1=0.052, radius2=0.052, depth=slope_len + 0.04)
-                bmesh.ops.rotate(bm_tiles, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(math.radians(90.0), 3, "X"), verts=res["verts"])
-                bmesh.ops.rotate(bm_tiles, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(side * slope_ang, 3, "X"), verts=res["verts"])
+                res = bmesh.ops.create_cube(bm_seams, size=1.0)
+                bmesh.ops.scale(bm_seams, vec=Vector((0.024, slope_len, 0.032)), verts=res["verts"])
+                bmesh.ops.rotate(bm_seams, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(side * slope_ang, 3, "X"), verts=res["verts"])
                 cy = 0.5 * (ym + (oy0 if side == 1 else oy1))
-                cz = 0.5 * (z_eave + z_ridge) + roof_thick + 0.03
-                bmesh.ops.translate(bm_tiles, vec=Vector((rx, cy, cz)), verts=res["verts"])
-                if i % 2 == 0:
-                    rr = bmesh.ops.create_cube(bm_rafters, size=1.0)
-                    bmesh.ops.scale(bm_rafters, vec=Vector((0.06, overhang + 0.25, 0.08)), verts=rr["verts"])
-                    bmesh.ops.rotate(bm_rafters, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(side * slope_ang, 3, "X"), verts=rr["verts"])
-                    ry = (oy0 + overhang * 0.45) if side == 1 else (oy1 - overhang * 0.45)
-                    bmesh.ops.translate(bm_rafters, vec=Vector((rx, ry, z_eave - 0.04)), verts=rr["verts"])
-        create_mesh_obj(f"{name}_BarrelTiles", bm_tiles, mat=ridge_mat, collection=collection, smooth=True)
-        create_mesh_obj(f"{name}_Rafters", bm_rafters, mat=rafter_mat, collection=collection)
+                cz = 0.5 * (z_eave + z_ridge) + roof_thick + 0.012
+                bmesh.ops.translate(bm_seams, vec=Vector((rx, cy, cz)), verts=res["verts"])
+        create_mesh_obj(f"{name}_StandingSeams", bm_seams, mat=fascia_mat, collection=collection, smooth=False)
+
+        # Hidden recessed warm under-eave cove lighting strips tucked inside South & North cedar soffits
+        if cove_mat is not None:
+            for cy_cove, dz_off in ((oy0 + 0.35, 0.08), (oy1 - 0.35, 0.08)):
+                add_box_bounds(f"{name}_EaveCove_{cy_cove:.1f}", ox0 + 0.45, ox1 - 0.45, cy_cove - 0.025, cy_cove + 0.025, z_eave + dz_off - 0.02, z_eave + dz_off + 0.01, mat=cove_mat, collection=collection)
 
     else:
         xm = 0.5 * (ox0 + ox1)
@@ -152,20 +150,18 @@ def _add_neo_chinese_roof(
             ((t_ms, t_se, t_ne, t_mn), 0),
             ((b_nw, b_mn, b_ms, b_sw), 1),
             ((b_mn, b_ne, b_se, b_ms), 1),
-            ((b_nw, b_sw, t_sw, t_nw), 0),
-            ((b_se, b_ne, t_ne, t_se), 0),
-            ((b_sw, b_ms, t_ms, t_sw), 0),
-            ((b_ms, b_se, t_se, t_ms), 0),
-            ((b_nw, t_nw, t_mn, b_mn), 0),
-            ((b_mn, t_mn, t_ne, b_ne), 0),
+            ((b_nw, b_sw, t_sw, t_nw), 2),
+            ((b_se, b_ne, t_ne, t_se), 2),
+            ((b_sw, b_ms, t_ms, t_sw), 2),
+            ((b_ms, b_se, t_se, t_ms), 2),
+            ((b_nw, t_nw, t_mn, b_mn), 2),
+            ((b_mn, t_mn, t_ne, b_ne), 2),
         ):
             f = bm.faces.new(verts_f)
             f.material_index = mi
-        create_mesh_obj(f"{name}_Slope", bm, mat=[roof_mat, soffit_mat], collection=collection, uv_scale=0.6)
+        create_mesh_obj(f"{name}_Slope", bm, mat=[roof_mat, soffit_mat, fascia_mat], collection=collection, uv_scale=0.6)
 
-        add_box_bounds(f"{name}_Ridge", xm - 0.14, xm + 0.14, oy0 - 0.10, oy1 + 0.10, z_ridge + roof_thick - 0.02, z_ridge + roof_thick + 0.18, mat=ridge_mat, collection=collection)
-        for ey in (oy0 - 0.06, oy1 + 0.06):
-            add_box(f"{name}_Finial_{ey:.1f}", (xm, ey, z_ridge + roof_thick + 0.24), (0.24, 0.20, 0.22), mat=ridge_mat, collection=collection, bevel=0.02)
+        add_box_bounds(f"{name}_RidgeCap", xm - 0.09, xm + 0.09, oy0 - 0.02, oy1 + 0.02, z_ridge + roof_thick - 0.01, z_ridge + roof_thick + 0.045, mat=fascia_mat, collection=collection)
 
         for gy, gname in ((y0 + 0.07, "GableS"), (y1 - 0.07, "GableN")):
             bm_g = bmesh.new()
@@ -176,28 +172,20 @@ def _add_neo_chinese_roof(
             create_mesh_obj(f"{name}_{gname}", bm_g, mat=gable_mat, collection=collection, uv_scale=0.45)
 
         span_y = oy1 - oy0
-        num_ribs = max(6, int(span_y / 0.42))
+        num_ribs = max(6, int(span_y / 0.55))
         slope_len = math.hypot(0.5 * (ox1 - ox0), ridge_height)
         slope_ang = math.atan2(ridge_height, 0.5 * (ox1 - ox0))
-        bm_tiles = bmesh.new()
-        bm_rafters = bmesh.new()
+        bm_seams = bmesh.new()
         for i in range(num_ribs + 1):
-            ry = oy0 + 0.10 + (span_y - 0.20) * (i / num_ribs)
+            ry = oy0 + 0.14 + (span_y - 0.28) * (i / num_ribs)
             for side in (-1, 1):
-                res = bmesh.ops.create_cone(bm_tiles, cap_ends=True, cap_tris=False, segments=6, radius1=0.052, radius2=0.052, depth=slope_len + 0.04)
-                bmesh.ops.rotate(bm_tiles, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(math.radians(90.0), 3, "Y"), verts=res["verts"])
-                bmesh.ops.rotate(bm_tiles, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(-side * slope_ang, 3, "Y"), verts=res["verts"])
+                res = bmesh.ops.create_cube(bm_seams, size=1.0)
+                bmesh.ops.scale(bm_seams, vec=Vector((slope_len, 0.024, 0.032)), verts=res["verts"])
+                bmesh.ops.rotate(bm_seams, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(-side * slope_ang, 3, "Y"), verts=res["verts"])
                 cx = 0.5 * (xm + (ox0 if side == 1 else ox1))
-                cz = 0.5 * (z_eave + z_ridge) + roof_thick + 0.03
-                bmesh.ops.translate(bm_tiles, vec=Vector((cx, ry, cz)), verts=res["verts"])
-                if i % 2 == 0:
-                    rr = bmesh.ops.create_cube(bm_rafters, size=1.0)
-                    bmesh.ops.scale(bm_rafters, vec=Vector((overhang + 0.25, 0.06, 0.08)), verts=rr["verts"])
-                    bmesh.ops.rotate(bm_rafters, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(-side * slope_ang, 3, "Y"), verts=rr["verts"])
-                    rx = (ox0 + overhang * 0.45) if side == 1 else (ox1 - overhang * 0.45)
-                    bmesh.ops.translate(bm_rafters, vec=Vector((rx, ry, z_eave - 0.04)), verts=rr["verts"])
-        create_mesh_obj(f"{name}_BarrelTiles", bm_tiles, mat=ridge_mat, collection=collection, smooth=True)
-        create_mesh_obj(f"{name}_Rafters", bm_rafters, mat=rafter_mat, collection=collection)
+                cz = 0.5 * (z_eave + z_ridge) + roof_thick + 0.012
+                bmesh.ops.translate(bm_seams, vec=Vector((cx, ry, cz)), verts=res["verts"])
+        create_mesh_obj(f"{name}_StandingSeams", bm_seams, mat=fascia_mat, collection=collection, smooth=False)
 
 
 def build_architecture(mats: dict):
@@ -485,6 +473,9 @@ def build_architecture(mats: dict):
     add_interactive_door("Door_Onsen_2F", (-5.4, 12.4, FLOOR2_Z), 0.90, 2.32, 0.05, 90.0, glass, brass, "swing", 85.0, is_glass=True, frame_mat=bronze)
     # Living room wide glass slider (starts open for unobstructed courtyard entry!)
     add_interactive_door("Door_Living_Slider", (-2.8, 7.0, FLOOR1_Z), 2.80, 3.00, 0.06, 0.0, glass, brass, "slide", 0.0, slide_vec=(2.6, 0.0, 0.0), is_glass=True, frame_mat=bronze)
+    # Lockable bronze-glass 2F security gate controlling exclusive Canopy Skybridge access to Treehouse Study!
+    sky_gate = add_interactive_door("Door_Skybridge_2F", (10.58, 14.0, FLOOR2_Z + 0.04), 1.24, 1.14, 0.045, 0.0, glass, brass, "swing", -92.0, is_glass=True, frame_mat=bronze)
+    sky_gate["door_label"] = "树梢空中吊桥安全门"
 
     # =========================================================================
     # 4. ZERO-LIP WALKABLE OAK STAIRCASE (Living Room East -> 2F Open Landing)
@@ -601,17 +592,17 @@ def build_architecture(mats: dict):
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
 
-    # Code-Compliant Full-Height Through-Roof Stone Chimney (3-2-10 Rule: exits Roof_Master_2F & rises +0.82m above ridge!)
+    # Code-Compliant Full-Height Through-Roof Stone Chimney (3-2-10 Rule: exits Roof_Master_2F & rises +1.0m above 8.74m ridge!)
     # Passes cleanly inside 2F Closet West wall (Y=9.62..10.62) completely avoiding 2F terrace & doors/windows!
     add_box_bounds("Fireplace_Chimney2F_Interior", -5.44, -4.70, 9.62, 10.62, FLOOR2_Z, TOP2_Z + 0.35, mat=travertine, collection="Second_Floor")
-    add_box_bounds("Fireplace_ChimneyStack", -5.52, -4.72, 9.65, 10.60, TOP2_Z + 0.10, 10.45, mat=travertine, collection="Second_Floor")
-    add_box_bounds("Fireplace_ChimneyFlashing", -5.64, -4.60, 9.54, 10.72, TOP2_Z + 1.55, TOP2_Z + 1.92, mat=bronze, collection="Second_Floor")
-    add_box_bounds("Fireplace_ChimneyCrown", -5.60, -4.64, 9.57, 10.68, 10.42, 10.56, mat=plinth, collection="Second_Floor")
-    add_cylinder("Fireplace_FlueLiner", (-5.12, 10.125, 10.62), 0.18, 0.20, mat=mats["black_matte"], collection="Second_Floor", segments=16)
-    add_box_bounds("Fireplace_ChimneyCap", -5.56, -4.68, 9.61, 10.64, 10.76, 10.85, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Fireplace_ChimneyStack", -5.52, -4.72, 9.65, 10.60, TOP2_Z + 0.10, 9.75, mat=travertine, collection="Second_Floor")
+    add_box_bounds("Fireplace_ChimneyFlashing", -5.64, -4.60, 9.54, 10.72, 8.35, 8.68, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Fireplace_ChimneyCrown", -5.60, -4.64, 9.57, 10.68, 9.72, 9.86, mat=plinth, collection="Second_Floor")
+    add_cylinder("Fireplace_FlueLiner", (-5.12, 10.125, 9.92), 0.18, 0.20, mat=mats["black_matte"], collection="Second_Floor", segments=16)
+    add_box_bounds("Fireplace_ChimneyCap", -5.56, -4.68, 9.61, 10.64, 10.06, 10.15, mat=bronze, collection="Second_Floor")
     for cx_p in (-5.48, -4.76):
         for cy_p in (9.68, 10.56):
-            add_box(f"Fireplace_CapPost_{cx_p:.2f}_{cy_p:.2f}", (cx_p, cy_p, 10.66), (0.045, 0.045, 0.24), mat=bronze, collection="Second_Floor")
+            add_box(f"Fireplace_CapPost_{cx_p:.2f}_{cy_p:.2f}", (cx_p, cy_p, 9.96), (0.045, 0.045, 0.24), mat=bronze, collection="Second_Floor")
 
     # 2F Interior Partitions
     add_wall_with_openings("Part2_MasterBath_S", (-5.4, 12.2), (-0.5, 12.2), FLOOR2_Z, WALL2_H, INT_WALL_T,
@@ -666,7 +657,8 @@ def build_architecture(mats: dict):
     for sx_s in range(10):
         add_box_bounds(f"Onsen2F_SlatN_{sx_s}", -12.18 + sx_s * 0.32 - 0.025, -12.18 + sx_s * 0.32 + 0.025, 13.85, 13.91, on_z, on_z + 1.68, mat=cedar, collection="Second_Floor")
 
-    # Canopy Skybridge linking 2F East Terrace (Y=14.0, Z=4.09) straight into Treehouse Study Landing (Y=17.42, Z=3.87)!
+    # Canopy Skybridge linking 2F East Terrace (Y=14.0, Z=4.09) straight into Treehouse Study Landing (Y=17.42, Z=3.87)
+    # Upgraded v6 Child/Night-Safe Guardrails: 1.14m walnut top rail + full laminated safety glass + <=10cm bronze pickets + low LED footlights!
     sb_x0, sb_x1, sb_y0, sb_y1, sb_z0, sb_z1 = 10.55, 11.85, 14.00, 17.42, FLOOR2_Z + 0.04, 3.87
     sb_len = math.hypot(sb_y1 - sb_y0, sb_z1 - sb_z0)
     sb_ang = math.atan2(sb_z1 - sb_z0, sb_y1 - sb_y0)
@@ -675,22 +667,31 @@ def build_architecture(mats: dict):
         ty_s = sb_y0 + (sb_y1 - sb_y0) * frac
         tz_s = sb_z0 + (sb_z1 - sb_z0) * frac
         add_box(f"Skybridge_Plank_{ti}", (0.5 * (sb_x0 + sb_x1), ty_s, tz_s - 0.02), (1.26, 0.21, 0.045), mat=teak, collection="Second_Floor", bevel=0.006)
+    bm_sb_bals = bmesh.new()
     for sx_e in (sb_x0 + 0.04, sb_x1 - 0.04):
         st_b = add_box(f"Skybridge_Stringer_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) - 0.07), (0.06, sb_len, 0.09), mat=bronze, collection="Second_Floor")
         st_b.rotation_euler = (sb_ang, 0.0, 0.0)
-        hr = add_box(f"Skybridge_Handrail_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 1.02), (0.045, sb_len, 0.045), mat=walnut, collection="Second_Floor")
+        curb_b = add_box(f"Skybridge_ToeCurb_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 0.04), (0.045, sb_len, 0.055), mat=bronze, collection="Second_Floor")
+        curb_b.rotation_euler = (sb_ang, 0.0, 0.0)
+        foot_l = add_box(f"Skybridge_FootLight_{sx_e:.2f}", (sx_e + (-0.032 if sx_e > 11.2 else 0.032), 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 0.04), (0.015, sb_len - 0.20, 0.024), mat=mats["warm_cove"], collection="Second_Floor")
+        foot_l.rotation_euler = (sb_ang, 0.0, 0.0)
+        sg_b = add_box(f"Skybridge_SafetyGlass_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 0.56), (0.02, sb_len - 0.08, 1.02), mat=glass_rail, collection="Second_Floor")
+        sg_b.rotation_euler = (sb_ang, 0.0, 0.0)
+        hr = add_box(f"Skybridge_Handrail_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 1.12), (0.055, sb_len, 0.05), mat=walnut, collection="Second_Floor")
         hr.rotation_euler = (sb_ang, 0.0, 0.0)
-        mr = add_box(f"Skybridge_MidCable_{sx_e:.2f}", (sx_e, 0.5 * (sb_y0 + sb_y1), 0.5 * (sb_z0 + sb_z1) + 0.52), (0.018, sb_len, 0.018), mat=bronze, collection="Second_Floor")
-        mr.rotation_euler = (sb_ang, 0.0, 0.0)
         for py_t, pz_t in ((sb_y0 + 0.04, sb_z0), (sb_y1 - 0.04, sb_z1)):
             add_box_bounds(f"Skybridge_Tower_{sx_e:.2f}_{py_t:.1f}", sx_e - 0.045, sx_e + 0.045, py_t - 0.045, py_t + 0.045, pz_t, pz_t + 1.38, mat=bronze, collection="Second_Floor")
             add_box(f"Skybridge_Glow_{sx_e:.2f}_{py_t:.1f}", (sx_e, py_t, pz_t + 1.44), (0.09, 0.09, 0.11), mat=mats["warm_lantern"], collection="Second_Floor")
-        # Hanger verticals along bridge span
-        for h_idx in range(1, 5):
-            hf = h_idx / 5.0
+        # Dense vertical bronze safety balusters spaced <= 0.10m (32 pickets along 3.4m span)
+        n_pickets_sb = 32
+        for h_idx in range(1, n_pickets_sb):
+            hf = h_idx / n_pickets_sb
             hy = sb_y0 + (sb_y1 - sb_y0) * hf
             hz = sb_z0 + (sb_z1 - sb_z0) * hf
-            add_cylinder(f"Skybridge_Drop_{sx_e:.2f}_{h_idx}", (sx_e, hy, hz + 0.52), 0.014, 1.04, mat=bronze, collection="Second_Floor", segments=6)
+            res_p = bmesh.ops.create_cube(bm_sb_bals, size=1.0)
+            bmesh.ops.scale(bm_sb_bals, vec=Vector((0.022, 0.022, 1.06)), verts=res_p["verts"])
+            bmesh.ops.translate(bm_sb_bals, vec=Vector((sx_e, hy, hz + 0.56)), verts=res_p["verts"])
+    create_mesh_obj("Skybridge_SafetyBalusters", bm_sb_bals, mat=bronze, collection="Second_Floor", smooth=False)
 
     # Walkable upward-facing Canopy Skybridge collider
     bm_sb = bmesh.new()
@@ -721,30 +722,31 @@ def build_architecture(mats: dict):
         add_box(f"Rail2_Top_{idx}", (mid.x, mid.y, FLOOR2_Z + rail_h), (seg.length + 0.04, 0.055, 0.048), mat=bronze, collection="Second_Floor", rot_z_deg=ang)
 
     # =========================================================================
-    # 6. COHESIVE 3-TIER NEO-CHINESE ROOFS WITH GRAND EAVES, SOLAR SHINGLES & COPPER LOTUS RAIN CHAINS (`Roof_Main`)
+    # 6. AMAN / KENGO KUMA ULTRA-THIN KNIFE-EDGE STANDING-SEAM METAL ROOFS (`Roof_Main`)
     # =========================================================================
-    _add_neo_chinese_roof("Roof_Master_2F", -5.5, 5.5, 7.1, 14.6, TOP2_Z, 2.05, "X", 1.15, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
-    _add_neo_chinese_roof("Roof_WestWing", -13.1, -7.3, -4.6, 4.95, SLAB2_Z + 0.15, 0.85, "Y", 0.50, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
-    _add_neo_chinese_roof("Roof_EastWing", 7.3, 13.1, -4.6, 4.95, SLAB2_Z + 0.15, 0.85, "Y", 0.50, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
+    roof_metal = mats["roof_metal_dark"]
+    _add_aman_metal_roof("Roof_Master_2F", -5.5, 5.5, 7.1, 14.6, TOP2_Z, 1.38, "X", 1.25, roof_metal, bronze, plaster, cedar, mats["warm_cove"], "Roof_Main")
+    _add_aman_metal_roof("Roof_WestWing", -13.1, -7.3, -4.6, 4.95, SLAB2_Z + 0.15, 0.65, "Y", 0.58, roof_metal, bronze, plaster, cedar, None, "Roof_Main")
+    _add_aman_metal_roof("Roof_EastWing", 7.3, 13.1, -4.6, 4.95, SLAB2_Z + 0.15, 0.65, "Y", 0.58, roof_metal, bronze, plaster, cedar, None, "Roof_Main")
     add_box_bounds("Roof_Flash_W", -13.15, -7.30, 4.90, 5.05, SLAB2_Z + 0.10, FLOOR2_Z + 0.04, mat=bronze, collection="Roof_Main")
     add_box_bounds("Roof_Flash_E", 7.30, 13.15, 4.90, 5.05, SLAB2_Z + 0.10, FLOOR2_Z + 0.04, mat=bronze, collection="Roof_Main")
 
-    # Integrated Flush Slate-Dark Solar Shingles on South Slope of Roof_Master_2F
-    slope_ang_m = math.atan2(2.05, 4.90)  # Exact south slope run = 10.85 - 5.95 = 4.90m (~22.7 deg)
+    # Integrated Flush Dark-Titanium Solar Shingles on 15.4° South Slope of Roof_Master_2F
+    slope_ang_m = math.atan2(1.38, 5.00)  # Exact south slope run = 10.85 - 5.85 = 5.00m (~15.4 deg)
     for row_s, ry_s in enumerate((8.05, 9.35)):
-        frac_s = (ry_s - 5.95) / 4.90
-        rz_exact = TOP2_Z + 0.19 + 2.05 * frac_s
+        frac_s = (ry_s - 5.85) / 5.00
+        rz_exact = TOP2_Z + 0.135 + 1.38 * frac_s
         for col_s in range(6):
             rx_s = -3.30 + col_s * 1.32
-            sh = add_box(f"SolarShingle_{row_s}_{col_s}", (rx_s, ry_s, rz_exact), (1.18, 1.05, 0.03), mat=mats["solar_tile"], collection="Roof_Main")
+            sh = add_box(f"SolarShingle_{row_s}_{col_s}", (rx_s, ry_s, rz_exact), (1.18, 1.05, 0.025), mat=mats["solar_tile"], collection="Roof_Main")
             sh.rotation_euler = (slope_ang_m, 0.0, 0.0)
 
-    # 4 Sculpted Copper Lotus Rain Chains (`锁樋`) hanging from roof eave corners to stone pebble catch basins!
+    # 4 Sculpted Copper Lotus Rain Chains (`锁樋`) hanging from knife-edge roof eave corners!
     for rci, (rcx, rcy, rz_top, rz_bot) in enumerate((
-        (-13.48, -4.95, SLAB2_Z + 0.14, 0.16),
-        (13.48, -4.95, SLAB2_Z + 0.14, 0.16),
-        (-6.35, 6.10, TOP2_Z - 0.02, FLOOR2_Z + 0.18),
-        (6.35, 6.10, TOP2_Z - 0.02, FLOOR2_Z + 0.18),
+        (-13.56, -5.02, SLAB2_Z + 0.14, 0.16),
+        (13.56, -5.02, SLAB2_Z + 0.14, 0.16),
+        (-6.48, 6.02, TOP2_Z - 0.02, FLOOR2_Z + 0.18),
+        (6.48, 6.02, TOP2_Z - 0.02, FLOOR2_Z + 0.18),
     )):
         bm_rc = bmesh.new()
         n_cups = max(8, int((rz_top - rz_bot) / 0.30))

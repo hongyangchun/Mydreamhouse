@@ -18,11 +18,6 @@ def _smoothstep(edge0: float, edge1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def east_creek_x(y: float) -> float:
-    """Organic meandering centerline of the East Woodland Bamboo Creek."""
-    return 19.6 + 1.65 * math.sin(y * 0.14 + 0.55)
-
-
 def terrain_height_at(x: float, y: float) -> float:
     z = GROUND_Z
 
@@ -55,26 +50,14 @@ def terrain_height_at(x: float, y: float) -> float:
         chan_z = -0.85 * (1.0 - t_drop) + (-1.85) * t_drop
         z = min(z, chan_z * t_chan + z * (1.0 - t_chan))
 
-    # East Woodland Bamboo Creek terraced channel (Y in [-17.2, 22.8], flowing south into Natural Lake)
-    if -17.2 <= y <= 23.0:
-        cx = east_creek_x(y)
-        dist_c = abs(x - cx)
-        if dist_c < 2.15:
-            t_creek = _smoothstep(2.15, 0.72, dist_c)
-            # Three gentle natural terraces: Upper (-0.45), Mid (-0.78), Lower (-1.42)
-            t_r1 = _smoothstep(10.5, 8.5, y)
-            t_r2 = _smoothstep(-2.0, -4.0, y)
-            bed_z = -0.45 * (1.0 - t_r1) + (-0.78) * (t_r1 * (1.0 - t_r2)) + (-1.42) * t_r2
-            z = min(z, bed_z * t_creek)
-
     # Gentle natural hills outside flat residential zone & rising wooded hillside north of distant rural road (Y > 55.5)
     compound_mask = min(1.0, _smoothstep(24.5, 34.0, abs(x)) + _smoothstep(24.0, 33.0, max(0.0, y - 6.0)))
     in_flat_feature = (
         (-26.5 <= x <= -19.5 and 1.5 <= y <= 8.2) or   # Kitchen Herb Garden + Wash Sink + Signature Stone
-        (22.4 <= x <= 26.8 and -0.8 <= y <= 3.8) or    # East Forest Shade Tea Deck
+        (14.8 <= x <= 26.5 and -8.5 <= y <= 14.5) or   # East Zen Dry-Landscape Moss Garden + Woodland Tea Deck
         (7.5 <= x <= 13.5 and -15.2 <= y <= -10.0)     # SE Lakeside Sunken Fire Pit
     )
-    if y > -13.0 and not (-29.0 < x < -13.5 and 7.0 < y < 48.0) and not in_flat_feature and y < 46.5:
+    if y > -13.0 and not (-31.2 < x < -13.5 and 7.0 < y < 48.0) and not in_flat_feature and y < 46.5:
         hill = 0.55 * math.sin(x * 0.11 + 0.4) * math.cos(y * 0.13) + 0.35 * math.sin(x * 0.23 - y * 0.19)
         z += max(0.0, hill) * 0.80 * compound_mask
     elif y > 55.5:
@@ -185,10 +168,8 @@ def build_terrain_and_water(mats: dict):
             continue
         sy = -16.4 + 1.3 * math.sin(rx * 0.085) + 0.6 * math.cos(rx * 0.21)
         ry = sy + rng.uniform(-0.9, 0.7)
-        # Keep Pavilion South Bridge, Waterfall Overlook Promenade, and East Creek mouth clear!
+        # Keep Pavilion South Bridge & Waterfall Overlook Promenade clear!
         if -23.6 <= rx <= -14.0 and -15.0 <= ry <= -12.4:
-            continue
-        if abs(rx - east_creek_x(ry)) < 1.35 and ry > -18.5:
             continue
         rz = terrain_height_at(rx, ry) - 0.06
         sc = rng.uniform(0.55, 1.55)
@@ -272,98 +253,60 @@ def build_terrain_and_water(mats: dict):
 
     # Branch Driveway: X in [-19.2, -14.6], Y in [1.0, 48.0] winding serenely through the secluded north woodland!
     add_box_bounds("Road_Driveway", -19.2, -14.6, 1.0, 48.0, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
-    # Flush granite curb segments leaving wide unobstructed pedestrian openings at Entry Crosswalk (Y=11.4..14.0) and South Transition (Y=1.0)
+    # Flush granite curb segments leaving wide unobstructed 8.8m vehicle mouth into Parking Lot (Y=8.6..17.4)
+    # and wide pedestrian openings at Entry Crosswalk (Y=11.4..14.0) and South Transition (Y=1.0)
     add_box_bounds("Driveway_Curb_E", -14.6, -14.42, 1.0, 11.4, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     add_box_bounds("Driveway_Curb_E2", -14.6, -14.42, 14.0, 48.0, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
-    add_box_bounds("Driveway_Curb_W", -19.38, -19.2, 1.0, 8.8, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
-    add_box_bounds("Driveway_Curb_W2", -19.38, -19.2, 17.2, 48.0, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
+    add_box_bounds("Driveway_Curb_W", -19.38, -19.2, 1.0, 8.6, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
+    add_box_bounds("Driveway_Curb_W2", -19.38, -19.2, 17.4, 48.0, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     # Three sleek low granite pedestrian-friendly bollards at Y=1.0 separating cars from garden walkway (1.45m pedestrian gaps!)
     for bx in (-18.6, -16.9, -15.2):
         add_cylinder(f"Driveway_Bollard_{bx:.1f}", (bx, 1.05, 0.36), 0.11, 0.72, mat=mats["plinth_granite"], collection="Roads_Parking", segments=12)
 
-    # Parking Lot: X in [-28.5, -19.2], Y in [8.8, 17.2] + wheel stops + curb border
-    add_box_bounds("Parking_Lot_Pad", -28.5, -19.2, 8.8, 17.2, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
-    add_box_bounds("Parking_Curb_W", -28.68, -28.5, 8.65, 17.35, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
-    add_box_bounds("Parking_Curb_N", -28.5, -19.2, 17.2, 17.38, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
-    add_box_bounds("Parking_Curb_S", -28.5, -19.2, 8.62, 8.8, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
+    # Widened Parking Lot: X in [-29.9, -19.2], Y in [8.6, 17.4] -> full 6.6m turnaround apron clear of all posts!
+    add_box_bounds("Parking_Lot_Pad", -29.9, -19.2, 8.6, 17.4, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
+    add_box_bounds("Parking_Curb_W", -30.08, -29.9, 8.45, 17.55, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
+    add_box_bounds("Parking_Curb_N", -29.9, -19.2, 17.4, 17.58, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
+    add_box_bounds("Parking_Curb_S", -29.9, -19.2, 8.42, 8.6, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
     for y_line in (8.9, 11.6, 14.3, 17.0):
-        add_box_bounds(f"Parking_Stripe_{y_line:.1f}", -27.4, -20.2, y_line - 0.05, y_line + 0.05, 0.032, 0.044, mat=mats["road_line"], collection="Roads_Parking")
+        add_box_bounds(f"Parking_Stripe_{y_line:.1f}", -28.8, -21.2, y_line - 0.05, y_line + 0.05, 0.032, 0.044, mat=mats["road_line"], collection="Roads_Parking")
     for y_car in (10.25, 12.95, 15.65):
-        add_box_bounds(f"Parking_WheelStop_{y_car:.2f}", -26.85, -26.62, y_car - 0.90, y_car + 0.90, 0.03, 0.14, mat=mats["plinth_granite"], collection="Roads_Parking")
+        add_box_bounds(f"Parking_WheelStop_{y_car:.2f}", -28.15, -27.92, y_car - 0.90, y_car + 0.90, 0.03, 0.14, mat=mats["plinth_granite"], collection="Roads_Parking")
 
-    _build_detailed_car("Car_1", -23.8, 10.25, mats["car_silver"], mats)
-    _build_detailed_car("Car_2", -23.8, 12.95, mats["car_slate"], mats)
-    _build_detailed_car("Car_3", -23.8, 15.65, mats["car_champagne"], mats)
+    _build_detailed_car("Car_1", -25.1, 10.25, mats["car_silver"], mats)
+    _build_detailed_car("Car_2", -25.1, 12.95, mats["car_slate"], mats)
+    _build_detailed_car("Car_3", -25.1, 15.65, mats["car_champagne"], mats)
 
-    # 9. NW Timber-Slatted Carport & Covered Entry Walkway Canopy (X in [-27.6, -19.5], Y in [8.8, 17.1])
-    cp_z = 2.86
-    for cx_p in (-27.45, -19.65):
-        for cy_p in (9.00, 13.00, 16.95):
-            add_box_bounds(f"Carport_Post_{cx_p:.1f}_{cy_p:.1f}", cx_p - 0.07, cx_p + 0.07, cy_p - 0.07, cy_p + 0.07, 0.03, cp_z, mat=mats["bronze_frame"], collection="Roads_Parking")
-    add_box_bounds("Carport_Beam_W", -27.55, -27.38, 8.85, 17.10, cp_z - 0.06, cp_z + 0.12, mat=mats["bronze_frame"], collection="Roads_Parking")
-    add_box_bounds("Carport_Beam_E", -19.72, -19.55, 8.85, 17.10, cp_z - 0.06, cp_z + 0.12, mat=mats["bronze_frame"], collection="Roads_Parking")
-    add_box_bounds("Carport_Beam_S", -27.55, -19.55, 8.85, 9.02, cp_z - 0.06, cp_z + 0.12, mat=mats["bronze_frame"], collection="Roads_Parking")
-    add_box_bounds("Carport_Beam_N", -27.55, -19.55, 16.93, 17.10, cp_z - 0.06, cp_z + 0.12, mat=mats["bronze_frame"], collection="Roads_Parking")
-    add_box_bounds("Carport_GlassTop", -27.50, -19.60, 8.90, 17.05, cp_z + 0.13, cp_z + 0.16, mat=mats["glass"], collection="Roads_Parking")
+    # 9. NW Rear-Cantilevered Steel & Cedar Carport (ZERO posts on East drive-in edge X=-21.0!)
+    cp_z = 3.05
+    for cy_p in (9.00, 13.00, 16.95):
+        add_box_bounds(f"Carport_PlinthW_{cy_p:.1f}", -29.16, -28.74, cy_p - 0.21, cy_p + 0.21, 0.02, 0.16, mat=mats["plinth_granite"], collection="Roads_Parking")
+        add_box_bounds(f"Carport_PostW_{cy_p:.1f}", -29.06, -28.84, cy_p - 0.11, cy_p + 0.11, 0.14, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+        # Deep tapered structural cantilever steel I-beam spanning X=-29.05 -> -21.00
+        add_box_bounds(f"Carport_CantBeam_{cy_p:.1f}", -29.05, -21.00, cy_p - 0.08, cy_p + 0.08, cp_z - 0.06, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+        # Rear knee brace tucked completely behind cars (X=-28.90..-27.85, Z=2.15..3.00)
+        br = add_box(f"Carport_KneeBrace_{cy_p:.1f}", (-28.38, cy_p, 2.58), (1.35, 0.10, 0.12), mat=mats["bronze_frame"], collection="Roads_Parking")
+        br.rotation_euler = (0.0, math.radians(-38.0), 0.0)
+    add_box_bounds("Carport_Beam_W", -29.10, -28.80, 8.85, 17.10, cp_z - 0.08, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+    add_box_bounds("Carport_Beam_E", -21.12, -20.96, 8.85, 17.10, cp_z - 0.04, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+    add_box_bounds("Carport_Beam_S", -29.10, -20.96, 8.85, 9.02, cp_z - 0.04, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+    add_box_bounds("Carport_Beam_N", -29.10, -20.96, 16.93, 17.10, cp_z - 0.04, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+    add_box_bounds("Carport_GlassTop", -29.05, -21.00, 8.90, 17.05, cp_z + 0.16, cp_z + 0.19, mat=mats["glass"], collection="Roads_Parking")
     for si in range(22):
         sy_s = 9.10 + (16.85 - 9.10) * (si / 21.0)
-        add_box_bounds(f"Carport_Slat_{si}", -27.46, -19.64, sy_s - 0.03, sy_s + 0.03, cp_z + 0.02, cp_z + 0.12, mat=mats["wood_cedar"], collection="Roads_Parking")
+        add_box_bounds(f"Carport_Slat_{si}", -28.95, -21.08, sy_s - 0.03, sy_s + 0.03, cp_z + 0.02, cp_z + 0.14, mat=mats["wood_cedar"], collection="Roads_Parking")
     for cy_c in (10.30, 12.95, 15.60):
-        add_box_bounds(f"Carport_Cove_{cy_c:.1f}", -26.8, -20.4, cy_c - 0.04, cy_c + 0.04, cp_z - 0.04, cp_z + 0.01, mat=mats["warm_cove"], collection="Roads_Parking")
+        add_box_bounds(f"Carport_Cove_{cy_c:.1f}", -28.2, -21.8, cy_c - 0.04, cy_c + 0.04, cp_z - 0.05, cp_z, mat=mats["warm_cove"], collection="Roads_Parking")
 
-    # Matte-Black Wallbox EV Charger mounted on Carport Middle-West Column (X=-27.45, Y=13.0)
-    add_box("Carport_EV_Body", (-27.32, 13.00, 1.32), (0.14, 0.34, 0.48), mat=mats["black_matte"], collection="Roads_Parking", bevel=0.02)
-    add_box("Carport_EV_StatusLED", (-27.24, 13.00, 1.42), (0.02, 0.22, 0.04), mat=mats["ev_glow"], collection="Roads_Parking")
-    add_cylinder("Carport_EV_CableCoil", (-27.28, 12.76, 1.18), 0.14, 0.04, mat=mats["black_matte"], collection="Roads_Parking", segments=14, rot_euler=(0.0, math.radians(90.0), 0.0))
+    # Matte-Black Wallbox EV Charger mounted on Carport Middle-West Column (X=-28.84, Y=13.0)
+    add_box("Carport_EV_Body", (-28.76, 13.00, 1.32), (0.14, 0.34, 0.48), mat=mats["black_matte"], collection="Roads_Parking", bevel=0.02)
+    add_box("Carport_EV_StatusLED", (-28.68, 13.00, 1.42), (0.02, 0.22, 0.04), mat=mats["ev_glow"], collection="Roads_Parking")
+    add_cylinder("Carport_EV_CableCoil", (-28.72, 12.76, 1.18), 0.14, 0.04, mat=mats["black_matte"], collection="Roads_Parking", segments=14, rot_euler=(0.0, math.radians(90.0), 0.0))
 
-    # Rain-proof Covered Entry Walkway linking Carport East edge (X=-19.55) to Entry_Canopy (X=-14.25)!
-    add_box_bounds("EntryWalk_Canopy", -19.60, -14.25, 11.45, 13.95, 2.86, 3.04, mat=mats["bronze_frame"], collection="Roads_Parking")
-    add_box_bounds("EntryWalk_CanopySoffit", -19.50, -14.30, 11.55, 13.85, 2.84, 2.87, mat=mats["wood_cedar"], collection="Roads_Parking")
-    add_box_bounds("EntryWalk_CanopyCove", -19.20, -14.60, 12.66, 12.74, 2.81, 2.84, mat=mats["warm_cove"], collection="Roads_Parking")
-    for py_w in (11.50, 13.90):
-        add_box_bounds(f"EntryWalk_Post_{py_w:.1f}", -16.95, -16.83, py_w - 0.06, py_w + 0.06, 0.03, 2.86, mat=mats["bronze_frame"], collection="Roads_Parking")
-
-    # 10. East Woodland Bamboo Creek Water Pools, Riffle Cascades & Mossy Bank Boulders
-    def _build_creek_ribbon(name: str, y0: float, y1: float, z_surf: float, half_w: float):
-        bm_rk = bmesh.new()
-        segs_y = 22
-        rows = []
-        for si in range(segs_y + 1):
-            yy = y0 + (y1 - y0) * (si / segs_y)
-            cx = east_creek_x(yy)
-            rows.append((bm_rk.verts.new((cx - half_w, yy, z_surf)), bm_rk.verts.new((cx + half_w, yy, z_surf))))
-        for si in range(segs_y):
-            v00, v10 = rows[si]
-            v01, v11 = rows[si + 1]
-            bm_rk.faces.new((v00, v10, v11, v01))
-        create_mesh_obj(name, bm_rk, mat=mats["water_artificial"], collection="Water", smooth=True, uv_scale=0.35)
-
-    _build_creek_ribbon("Water_EastCreek_Upper", 9.6, 22.4, -0.14, 1.32)
-    _build_creek_ribbon("Water_EastCreek_Mid", -3.0, 9.6, -0.46, 1.36)
-    _build_creek_ribbon("Water_EastCreek_Lower", -16.6, -3.0, -0.82, 1.42)
-
-    # Two Natural Stone Riffle Cascades (at Y=9.5 and Y=-3.0) with foaming whitewater ribbons
-    for cidx, (cy_w, z_hi, z_lo) in enumerate(((9.5, -0.14, -0.46), (-3.0, -0.46, -0.82))):
-        cx_w = east_creek_x(cy_w)
-        add_box(f"EastCreek_WeirRock_{cidx}", (cx_w, cy_w, 0.5 * (z_hi + z_lo) - 0.14), (2.55, 0.55, 0.36), mat=mats["boulder_rock"], collection="Water", rot_z_deg=-6.0 if cidx == 0 else 8.0, bevel=0.05)
-        for s_off in (-0.48, 0.0, 0.48):
-            casc = add_box(f"EastCreek_Cascade_{cidx}_{s_off:.2f}", (cx_w + s_off, cy_w - 0.36, 0.5 * (z_hi + z_lo) + 0.02), (0.46, 0.92, 0.05), mat=mats["water_foam"], collection="Water")
-            casc.rotation_euler = (math.radians(-22.0), 0.0, 0.0)
-        add_box(f"EastCreek_Foam_{cidx}", (cx_w, cy_w - 0.85, z_lo + 0.02), (2.05, 0.55, 0.04), mat=mats["water_foam"], collection="Water", bevel=0.02)
-
-    # Line both banks of the East Creek with sculpted boulders & reeds (leaving bridge X=18.1..23.1, Y=0.6..2.6 clear!)
-    for bi in range(44):
-        yy = -15.5 + (21.5 - (-15.5)) * (bi / 43.0)
-        if 0.65 <= yy <= 2.55 or (22.6 <= east_creek_x(yy) <= 26.5 and -0.4 <= yy <= 3.4):
-            continue
-        side_s = -1.0 if bi % 2 == 0 else 1.0
-        cx_b = east_creek_x(yy) + side_s * rng.uniform(1.18, 1.62)
-        if cx_b >= 22.8 and -0.5 <= yy <= 3.5:
-            continue
-        bz = terrain_height_at(cx_b, yy) - 0.04
-        sc_b = rng.uniform(0.45, 1.05)
-        instantiate_mesh(f"EastCreek_Rock_{bi}", src_rock, (cx_b, yy, bz), rot_z_deg=rng.uniform(0, 360), scale=(sc_b, sc_b * 0.9, sc_b * 0.72), collection="Terrain")
-        if bi % 3 == 0:
-            z_water = -0.14 if yy > 9.5 else (-0.46 if yy > -3.0 else -0.82)
-            rx_r = east_creek_x(yy) + side_s * rng.uniform(0.95, 1.25)
-            instantiate_mesh(f"EastCreek_Reed_{bi}", src_reed, (rx_r, yy, z_water - 0.08), rot_z_deg=rng.uniform(0, 360), scale=(0.9, 0.9, rng.uniform(0.8, 1.15)), collection="Terrain")
+    # Clear-Span High Entry Walkway Canopy (Z=3.16m clear headroom for SUVs, ZERO posts in Road_Driveway!)
+    add_box_bounds("EntryWalk_Canopy", -21.05, -14.25, 11.45, 13.95, 3.16, 3.34, mat=mats["bronze_frame"], collection="Roads_Parking")
+    add_box_bounds("EntryWalk_CanopySoffit", -20.95, -14.30, 11.55, 13.85, 3.14, 3.17, mat=mats["wood_cedar"], collection="Roads_Parking")
+    add_box_bounds("EntryWalk_CanopyCove", -20.60, -14.60, 12.66, 12.74, 3.11, 3.14, mat=mats["warm_cove"], collection="Roads_Parking")
+    # Slim twin columns strictly on the East sidewalk edge (X=-14.32), leaving driveway 100% open!
+    for py_w in (11.52, 13.88):
+        add_box_bounds(f"EntryWalk_SidewalkPost_{py_w:.2f}", -14.38, -14.26, py_w - 0.06, py_w + 0.06, 0.03, 3.16, mat=mats["bronze_frame"], collection="Roads_Parking")

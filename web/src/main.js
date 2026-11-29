@@ -8,6 +8,7 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { Octree } from 'three/examples/jsm/math/Octree.js';
 import { Capsule } from 'three/examples/jsm/math/Capsule.js';
 import { Water } from 'three/examples/jsm/objects/Water.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -47,12 +48,18 @@ const bookmarkBtns = Array.from(document.querySelectorAll('[data-cam]'));
 // Renderer, Scene, Post-Processing (Bloom) & Camera
 // ---------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.02;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+
+function refreshShadows() {
+  renderer.shadowMap.needsUpdate = true;
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#b9d4ea');
@@ -136,28 +143,15 @@ sunLight.shadow.camera.bottom = -42;
 sunLight.shadow.bias = -0.0004;
 scene.add(sunLight);
 
-// Practical warm point lights (Three.js Y-up: X, Z_blender, -Y_blender)
+// 7 Key Practical Warm Point Lights (balanced GPU cost; emissive + Bloom carry distant fixtures!)
 const practicalLightSpecs = [
-  [-1.6, 2.8, -10.1, 7.5, 18, '#ffba66', false],   // Sunken Living Room
-  [-4.55, 1.05, -10.15, 12.0, 14, '#ff7d29', true], // Living Room Hearth Fireplace!
-  [-10.2, 3.1, -1.5, 6.5, 16, '#ffba66', false],   // Kitchen & Dining
-  [-10.2, 3.1, -12.6, 5.5, 14, '#ffba66', false],  // Entry Foyer
-  [10.2, 3.1, -1.2, 6.0, 16, '#ffba66', false],    // Study & Gym
-  [-1.2, 6.6, -10.2, 7.0, 16, '#ffba66', false],   // 2F Master Suite
-  [4.4, 6.5, -11.0, 6.0, 15, '#ffba66', false],    // 2F Tea Corner
-  [0, 3.3, -6.0, 4.5, 14, '#ffba66', false],       // Veranda
-  [-22.0, 2.5, 6.8, 9.5, 20, '#ffba66', false],    // Red Pavilion
-  [11.2, 5.85, -21.8, 9.5, 20, '#ffba66', false],  // NE Treehouse Study
-  [0, 1.4, 23.5, 5.5, 14, '#ffba66', false],       // Wooden Pier
-  [4.35, 2.25, -1.15, 5.5, 14, '#ffba66', false],  // Courtyard Swing
-  [-10.8, 1.1, 12.6, 4.5, 12, '#ffba66', false],   // SW Lakeside Viewing Bench
-  [24.6, 1.5, -1.5, 6.0, 14, '#ffba66', false],    // East Woodland Creek Tea Deck
-  [8.8, 6.45, -10.4, 6.0, 14, '#ffba66', false],   // 2F East Pergola
-  [-23.5, 2.75, -13.0, 7.0, 16, '#ffba66', false], // NW Slatted Carport
-  [10.5, 0.95, 12.6, 11.5, 16, '#ff802a', true],   // SE Lakeside Starlight Fire Pit!
-  [-10.75, 5.15, -12.55, 6.5, 14, '#ffd28a', false], // 2F Outdoor Onsen
-  [11.2, 5.05, -15.7, 5.5, 12, '#ffba66', false],  // Canopy Skybridge
-  [5.05, -0.25, 27.0, 5.0, 12, '#ffbe6b', false],  // Lake Boat Bow Lantern
+  [-4.55, 1.05, -10.15, 13.0, 15, '#ff7d29', true], // Living Room Hearth Fireplace
+  [10.5, 0.95, 12.6, 12.0, 16, '#ff802a', true],    // SE Lakeside Starlight Fire Pit
+  [-2.2, 3.1, -9.5, 8.5, 24, '#ffba66', false],     // 1F Living / Kitchen / Foyer Warm Core
+  [-1.5, 6.4, -10.8, 8.0, 22, '#ffba66', false],    // 2F Master Suite & Onsen
+  [0.5, 3.0, -2.5, 6.5, 22, '#ffba66', false],      // Courtyard Swing & Veranda
+  [-22.0, 2.5, 6.8, 10.0, 22, '#ffba66', false],    // West Red Pavilion
+  [14.5, 4.4, -15.5, 9.0, 26, '#ffba66', false],    // Treehouse Study, Skybridge & East Garden
 ];
 
 const practicalLights = practicalLightSpecs.map(([x, y, z, baseIntensity, distance, color, fireFlicker]) => {
@@ -251,6 +245,7 @@ const MOOD_PRESETS = {
 let activeMood = 'afternoon';
 const emissiveMaterials = [];
 const threeWaterObjects = [];
+const fastWaterMaterials = []; // Zero-extra-render-pass HDRI + scrolling normal water
 const snowTintMaterials = new Map(); // mat -> baseColor
 
 // Procedural Starfield Dome + Snowfall + Fireflies + Chimney Smoke / Onsen Steam
@@ -387,9 +382,8 @@ function applySnowRoofAndGroundTint(enableSnow) {
   snowTintMaterials.forEach((baseColor, mat) => {
     if (!baseColor || swClay.checked) return;
     if (enableSnow) {
-      const target = mat.name.includes('RoofSlate') || mat.name.includes('PavilionRed') ? snowWhite : snowWhite;
       const ratio = mat.name.includes('Roof') || mat.name.includes('Grass') ? 0.62 : 0.34;
-      mat.color.copy(baseColor).lerp(target, ratio);
+      mat.color.copy(baseColor).lerp(snowWhite, ratio);
     } else {
       mat.color.copy(baseColor);
     }
@@ -441,6 +435,12 @@ function applyMood(moodKey) {
       w.material.uniforms.waterColor.value.setHex(w.userData?.fixedColor ?? cfg.waterColor);
     }
   });
+  fastWaterMaterials.forEach((fw) => {
+    if (!fw.fixedColor) {
+      fw.mat.color.setHex(moodKey === 'night' ? 0x062028 : 0x0e4d57);
+    }
+  });
+  refreshShadows();
 
   moodBtns.forEach((btn) => {
     const active = btn.dataset.mood === moodKey;
@@ -568,22 +568,28 @@ function toggleSwingRide() {
 }
 
 function updateDoors(dt) {
+  let anyMoved = false;
   for (let i = 0; i < interactiveDoors.length; i++) {
     const d = interactiveDoors[i];
     const target = d.isOpen ? 1 : 0;
     if (Math.abs(d.progress - target) > 0.002) {
       d.progress += (target - d.progress) * Math.min(1, dt * 8.5);
-      if (Math.abs(d.progress - target) < 0.004) d.progress = target;
+      if (Math.abs(d.progress - target) < 0.004) {
+        d.progress = target;
+        refreshShadows();
+      }
       if (d.kind === 'slide') {
         d.root.position.copy(d.basePos).addScaledVector(d.slideVec, d.progress);
       } else {
         d.root.rotation.y = d.baseRotY + d.openAngleRad * d.progress;
       }
       d.root.updateMatrixWorld(true);
+      anyMoved = true;
     }
     d.box.setFromObject(d.root);
     d.box.expandByScalar(0.06);
   }
+  return anyMoved;
 }
 
 function checkWalkPrompts() {
@@ -662,7 +668,18 @@ function isInsideInteractiveDoor(obj) {
   return false;
 }
 
-function registerMesh(mesh, colliderGroup) {
+function isDynamicSubtree(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData?.interactive_door || cur.name === 'Swing_Pivot' || cur.name === 'Lake_Boat_Root') {
+      return true;
+    }
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function registerMesh(mesh, colliderGroup, mergeCandidates) {
   let colName = resolveCollection(mesh);
   if (colName === 'Interior_Furniture') {
     mesh.updateMatrixWorld(true);
@@ -698,72 +715,65 @@ function registerMesh(mesh, colliderGroup) {
     bbox.getCenter(center);
 
     const isArtLake = mesh.name.includes('Artificial');
-    const isEastCreek = mesh.name.includes('EastCreek');
     const isMirrorPool = mesh.name.includes('MirrorPool');
     const isOnsen = mesh.name.includes('Onsen2F_Water');
     const isFountain = mesh.name.includes('BambooFountain_Water');
 
-    let waterGeom;
-    if (isEastCreek) {
-      const srcPos = mesh.geometry.attributes.position;
-      const srcIdx = mesh.geometry.index;
-      const tmp = new THREE.Vector3();
-      const verts = [];
-      const uvs = [];
-      const pushVert = (vi) => {
-        tmp.fromBufferAttribute(srcPos, vi).applyMatrix4(mesh.matrixWorld);
-        verts.push(tmp.x - center.x, -(tmp.z - center.z), 0);
-        uvs.push((tmp.x - center.x) * 0.25, -(tmp.z - center.z) * 0.25);
-      };
-      if (srcIdx) {
-        for (let k = 0; k < srcIdx.count; k += 3) {
-          const i0 = srcIdx.getX(k), i1 = srcIdx.getX(k + 1), i2 = srcIdx.getX(k + 2);
-          const p0 = new THREE.Vector3().fromBufferAttribute(srcPos, i0).applyMatrix4(mesh.matrixWorld);
-          const p1 = new THREE.Vector3().fromBufferAttribute(srcPos, i1).applyMatrix4(mesh.matrixWorld);
-          const p2 = new THREE.Vector3().fromBufferAttribute(srcPos, i2).applyMatrix4(mesh.matrixWorld);
-          const crossZ = (p1.x - p0.x) * (-(p2.z - p0.z)) - (-(p1.z - p0.z)) * (p2.x - p0.x);
-          if (crossZ >= 0) { pushVert(i0); pushVert(i1); pushVert(i2); }
-          else { pushVert(i0); pushVert(i2); pushVert(i1); }
-        }
-      } else {
-        for (let k = 0; k < srcPos.count; k += 3) {
-          pushVert(k); pushVert(k + 1); pushVert(k + 2);
-        }
+    if (mesh.name === 'Water_Natural') {
+      const waterGeom = new THREE.PlaneGeometry(size.x, size.z);
+      const water = new Water(waterGeom, {
+        textureWidth: 512,
+        textureHeight: 512,
+        waterNormals: waterNormalTex,
+        sunDirection: sunLight.position.clone().normalize(),
+        sunColor: 0xfff5e2,
+        waterColor: 0x0a3c48,
+        distortionScale: 2.6,
+        fog: true,
+      });
+      if (water.material?.uniforms?.size) {
+        water.material.uniforms.size.value = 1.65;
       }
-      waterGeom = new THREE.BufferGeometry();
-      waterGeom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-      waterGeom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      waterGeom.computeVertexNormals();
-    } else if (isArtLake || isFountain) {
-      waterGeom = new THREE.CircleGeometry(Math.max(size.x, size.z) * 0.52, isFountain ? 24 : 48);
-    } else {
-      waterGeom = new THREE.PlaneGeometry(size.x, size.z);
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(center.x, center.y, center.z);
+      scene.add(water);
+      threeWaterObjects.push(water);
+      mesh.visible = false;
+      return;
     }
 
-    const water = new Water(waterGeom, {
-      textureWidth: isArtLake || isEastCreek || isMirrorPool || isOnsen ? 512 : 1024,
-      textureHeight: isArtLake || isEastCreek || isMirrorPool || isOnsen ? 512 : 1024,
-      waterNormals: waterNormalTex,
-      sunDirection: sunLight.position.clone().normalize(),
-      sunColor: 0xfff5e2,
-      waterColor: isMirrorPool ? 0x061f26 : isOnsen ? 0x0f4c52 : isArtLake || isEastCreek ? 0x105560 : 0x0a3c48,
-      distortionScale: isMirrorPool || isOnsen ? 0.42 : isEastCreek ? 1.4 : isArtLake ? 1.8 : 2.8,
-      fog: true,
+    // Zero-extra-render-pass animated HDRI water for ponds, mirror pool, onsen & bamboo fountain
+    const normCopy = waterNormalTex.clone();
+    normCopy.wrapS = THREE.RepeatWrapping;
+    normCopy.wrapT = THREE.RepeatWrapping;
+    normCopy.repeat.set(Math.max(2, size.x * 0.6), Math.max(2, size.z * 0.6));
+    normCopy.needsUpdate = true;
+    const fixedColor = isMirrorPool ? 0x06232a : isOnsen ? 0x0f4c52 : isFountain ? 0x105560 : null;
+    const fastMat = new THREE.MeshStandardMaterial({
+      color: fixedColor ?? 0x0e4d57,
+      roughness: isMirrorPool ? 0.04 : 0.08,
+      metalness: 0.16,
+      envMapIntensity: 1.85,
+      normalMap: normCopy,
+      normalScale: new THREE.Vector2(isMirrorPool ? 0.18 : 0.34, isMirrorPool ? 0.18 : 0.34),
+      transparent: true,
+      opacity: isMirrorPool ? 0.90 : 0.86,
     });
-    if (isMirrorPool) water.userData.fixedColor = 0x061f26;
-    if (isOnsen) water.userData.fixedColor = 0x0f4c52;
-    if (!isArtLake && !isEastCreek && !isMirrorPool && !isOnsen && water.material?.uniforms?.size) {
-      water.material.uniforms.size.value = 1.65;
-    }
-    water.rotation.x = -Math.PI / 2;
-    water.position.set(center.x, center.y, center.z);
-    scene.add(water);
-    threeWaterObjects.push(water);
-    mesh.visible = false;
+    mesh.material = fastMat;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    fastWaterMaterials.push({
+      mat: fastMat,
+      speedX: isOnsen || isFountain ? 0.18 : 0.045,
+      speedY: isOnsen || isFountain ? -0.14 : 0.032,
+      fixedColor,
+    });
+    originalMaterials.set(mesh, { mat: fastMat, isGlass: false, isWater: true });
     return;
   }
 
-  if (mesh.name.includes('Fireplace_Flame') || mesh.name.includes('FirePit_Flame')) {
+  const isFlame = mesh.name.includes('Fireplace_Flame') || mesh.name.includes('FirePit_Flame');
+  if (isFlame) {
     animatedFlameMeshes.push({ mesh, baseY: mesh.position.y, baseScaleY: mesh.scale.y, seed: Math.random() * 10 });
   }
 
@@ -785,7 +795,7 @@ function registerMesh(mesh, colliderGroup) {
       emissiveMaterials.push(mat);
     }
     if (mat && mat.color && (
-      matName.includes('RoofSlate') ||
+      matName.includes('Roof') ||
       matName.includes('Grass') ||
       matName.includes('Leaf') ||
       matName.includes('PavilionRed')
@@ -806,7 +816,6 @@ function registerMesh(mesh, colliderGroup) {
     mesh.name.includes('Stair_Handrail') ||
     mesh.name.includes('Floor2_Landing_N') ||
     mesh.name.includes('Pit_Step_') ||
-    mesh.name.includes('Treehouse_StairTread') ||
     mesh.name.includes('Treehouse_AncientTree') ||
     mesh.name.includes('Bridge_Plank_') ||
     mesh.name.includes('SteppingStone_') ||
@@ -828,6 +837,76 @@ function registerMesh(mesh, colliderGroup) {
     cMesh.applyMatrix4(mesh.matrixWorld);
     colliderGroup.add(cMesh);
   }
+
+  // Queue single-material static meshes for draw-call batch merging
+  if (mergeCandidates && mat && !Array.isArray(mat) && !isFlame && !isDynamicSubtree(mesh) && mesh.geometry?.attributes?.position) {
+    const key = `${colName}::${mat.uuid}::${isGlass ? 1 : 0}`;
+    if (!mergeCandidates.has(key)) {
+      mergeCandidates.set(key, { colName, mat, isGlass, meshes: [] });
+    }
+    mergeCandidates.get(key).meshes.push(mesh);
+  }
+}
+
+function optimizeStaticBatches(mergeCandidates) {
+  const mergedRoot = new THREE.Group();
+  mergedRoot.name = 'MergedStaticBatches';
+  scene.add(mergedRoot);
+
+  let mergedOldCount = 0;
+  let mergedBatchCount = 0;
+
+  mergeCandidates.forEach(({ colName, mat, isGlass, meshes }) => {
+    if (meshes.length < 2) return;
+    const normGeoms = [];
+    for (let i = 0; i < meshes.length; i++) {
+      const m = meshes[i];
+      m.updateMatrixWorld(true);
+      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.applyMatrix4(m.matrixWorld);
+      if (!g.attributes.normal) {
+        g.computeVertexNormals();
+      }
+      if (!g.attributes.uv) {
+        const count = g.attributes.position.count;
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
+      }
+      Object.keys(g.attributes).forEach((attrName) => {
+        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+          g.deleteAttribute(attrName);
+        }
+      });
+      normGeoms.push(g);
+    }
+
+    const mergedGeom = mergeGeometries(normGeoms, false);
+    normGeoms.forEach((g) => g.dispose());
+    if (!mergedGeom) return;
+
+    const mergedMesh = new THREE.Mesh(mergedGeom, mat);
+    mergedMesh.name = `Merged_${colName}_${mergedBatchCount}`;
+    mergedMesh.castShadow = !isGlass;
+    mergedMesh.receiveShadow = !isGlass;
+    mergedRoot.add(mergedMesh);
+
+    const bucket = collectionBuckets.get(colName) || [];
+    const dropSet = new Set(meshes);
+    const nextBucket = bucket.filter((item) => !dropSet.has(item));
+    nextBucket.push(mergedMesh);
+    collectionBuckets.set(colName, nextBucket);
+
+    originalMaterials.set(mergedMesh, { mat, isGlass, isWater: false });
+    meshes.forEach((m) => {
+      originalMaterials.delete(m);
+      if (m.parent) m.parent.remove(m);
+      m.geometry.dispose();
+    });
+
+    mergedOldCount += meshes.length;
+    mergedBatchCount += 1;
+  });
+
+  console.log(`[v6 Perf] Merged ${mergedOldCount} static meshes into ${mergedBatchCount} GPU batches`);
 }
 
 function setCollectionVisible(colName, visible) {
@@ -835,6 +914,7 @@ function setCollectionVisible(colName, visible) {
   list.forEach((obj) => {
     if (!obj.userData?.collider_only) obj.visible = visible;
   });
+  refreshShadows();
 }
 
 function setClayMode(enabled) {
@@ -860,6 +940,7 @@ loader.load(
     root.updateMatrixWorld(true);
 
     const colliderGroup = new THREE.Group();
+    const mergeCandidates = new Map();
     root.traverse((child) => {
       if (child.name === 'Swing_Pivot') swingPivot = child;
       if (child.name === 'Lake_Boat_Root') boatRoot = child;
@@ -867,17 +948,19 @@ loader.load(
         registerInteractiveDoor(child);
       }
       if (child.isMesh) {
-        registerMesh(child, colliderGroup);
+        registerMesh(child, colliderGroup, mergeCandidates);
       }
     });
+    optimizeStaticBatches(mergeCandidates);
 
     loadPercent.textContent = '正在构建游戏级物理碰撞网格…';
     setTimeout(() => {
       worldOctree.fromGraphNode(colliderGroup);
       octreeReady = true;
       applyMood('afternoon');
+      refreshShadows();
       loadingOverlay.hidden = true;
-      statusAnnounce.textContent = '加载完成 · 支持第一人称漫游、树梢空中吊桥、按 E 荡秋千与星夜初雪模式';
+      statusAnnounce.textContent = '加载完成 · v6 安缦立边顶 + 东林苔石枯山水 + 树屋 2F 私密安防 + 60 FPS 流畅优化';
     }, 60);
   },
   (xhr) => {
@@ -1152,7 +1235,7 @@ function updateLivingWorld(dt, elapsed) {
     k.tail.rotation.y = Math.sin(elapsed * 9.0 + k.phase) * 0.35;
   }
 
-  // 5. Chimney Smoke Puffs (-5.12, 10.75, -10.125)
+  // 5. Chimney Smoke Puffs (-5.12, 10.12, -10.125)
   const smokeVisibility = activeMood === 'snow' ? 0.52 : activeMood === 'sunset' || activeMood === 'night' ? 0.40 : 0.24;
   for (let i = 0; i < smokeSprites.length; i++) {
     const item = smokeSprites[i];
@@ -1160,7 +1243,7 @@ function updateLivingWorld(dt, elapsed) {
     const p = item.t;
     item.sp.position.set(
       -5.12 + p * 1.45 + Math.sin(p * 5 + i) * 0.18 + item.drift * p,
-      10.82 + p * 5.2,
+      10.12 + p * 5.2,
       -10.125 - p * 1.15
     );
     const sc = 0.32 + p * 1.85;
@@ -1282,7 +1365,6 @@ class SpatialAudioEngine {
 
     this._addLoop('wind', 'bandpass', 320, 0.7);
     this._addLoop('waterfall', 'lowpass', 720, 0.5);
-    this._addLoop('creek', 'bandpass', 1180, 1.1);
     this._addLoop('fire', 'bandpass', 520, 1.4);
   }
 
@@ -1331,9 +1413,6 @@ class SpatialAudioEngine {
     // West Red Pavilion Waterfall
     const wfGain = distAtt(-20.4, 0, 14.2, 32) * 0.26;
     this.channels.waterfall.gain.setTargetAtTime(wfGain, now, 0.15);
-    // East Woodland Bamboo Creek
-    const ckGain = distAtt(20.0, 0, -2.0, 30) * 0.20;
-    this.channels.creek.gain.setTargetAtTime(ckGain, now, 0.15);
     // Fireplace + Fire Pit warmth crackle
     const fireGain = Math.max(distAtt(-4.8, 1.0, -10.1, 14), distAtt(10.5, 0.4, 12.6, 18)) * 0.24;
     this.channels.fire.gain.setTargetAtTime(fireGain, now, 0.15);
@@ -1341,7 +1420,7 @@ class SpatialAudioEngine {
     // Periodic Bamboo Fountain *shishi-odoshi* knock (`惊鹿`)
     if (elapsed > this.nextKnockAt) {
       this.nextKnockAt = elapsed + 7.5 + Math.random() * 4.0;
-      this._playHollowKnock(distAtt(16.15, 0.5, -2.75, 28));
+      this._playHollowKnock(distAtt(16.15, 0.5, -2.55, 28));
     }
     // Gentle distant mountain birds during sunlit moods
     if (activeMood !== 'night' && elapsed > this.nextBirdAt) {
@@ -1461,6 +1540,13 @@ function animate() {
       const w = threeWaterObjects[i];
       if (w.material?.uniforms?.time) {
         w.material.uniforms.time.value += dt * 0.55;
+      }
+    }
+    for (let i = 0; i < fastWaterMaterials.length; i++) {
+      const fw = fastWaterMaterials[i];
+      if (fw.mat.normalMap) {
+        fw.mat.normalMap.offset.x = (fw.mat.normalMap.offset.x + dt * fw.speedX) % 1.0;
+        fw.mat.normalMap.offset.y = (fw.mat.normalMap.offset.y + dt * fw.speedY) % 1.0;
       }
     }
   }
