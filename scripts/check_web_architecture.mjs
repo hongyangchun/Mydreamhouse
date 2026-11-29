@@ -1,0 +1,177 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BOOKMARKS, MOOD_PRESETS, NAV_MODES } from '../web/src/config/presets.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const WEB_SRC = path.join(ROOT, 'web', 'src');
+const WEB_HTML = path.join(ROOT, 'web', 'index.html');
+const PUBLIC_HDRI_DIR = path.join(ROOT, 'web', 'public', 'hdri');
+
+const MAX_LINES_PER_MODULE = 450;
+const FORBIDDEN_LEGACY_TOKENS = ['[v6 Perf]', 'Pit_Step_', 'HerbTuft'];
+
+function collectJsFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectJsFiles(full));
+    } else if (entry.isFile() && entry.name.endsWith('.js')) {
+      out.push(full);
+    }
+  }
+  return out.sort();
+}
+
+function getLayer(relPath) {
+  const parts = relPath.split('/');
+  if (parts.length === 1) return 'root';
+  return parts[0];
+}
+
+function extractImports(source) {
+  const specs = [];
+  const staticRe = /import\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
+  const dynamicRe = /import\(\s*['"]([^'"]+)['"]\s*\)/g;
+  let m;
+  while ((m = staticRe.exec(source)) !== null) specs.push(m[1]);
+  while ((m = dynamicRe.exec(source)) !== null) specs.push(m[1]);
+  return specs;
+}
+
+function extractDataAttrs(html, attrName) {
+  const re = new RegExp(`${attrName}="([^"]+)"`, 'g');
+  const values = new Set();
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    values.add(m[1]);
+  }
+  return values;
+}
+
+function assertSetsEqual(actualSet, expectedKeys, label, errors) {
+  const expectedSet = new Set(expectedKeys);
+  for (const v of actualSet) {
+    if (!expectedSet.has(v)) {
+      errors.push(`HTML attribute ${label}="${v}" has no matching definition in presets.js`);
+    }
+  }
+  for (const v of expectedSet) {
+    if (!actualSet.has(v)) {
+      errors.push(`presets.js key ${label}="${v}" is missing from web/index.html`);
+    }
+  }
+}
+
+function main() {
+  const errors = [];
+  const jsFiles = collectJsFiles(WEB_SRC);
+  const graph = new Map();
+
+  for (const file of jsFiles) {
+    const rel = path.relative(WEB_SRC, file).replace(/\\/g, '/');
+    const layer = getLayer(rel);
+    const source = fs.readFileSync(file, 'utf8');
+    const lineCount = source.split('\n').length;
+
+    if (lineCount > MAX_LINES_PER_MODULE) {
+      errors.push(`${rel}: ${lineCount} lines exceeds module cap of ${MAX_LINES_PER_MODULE} lines`);
+    }
+
+    for (const token of FORBIDDEN_LEGACY_TOKENS) {
+      if (source.includes(token)) {
+        errors.push(`${rel}: forbidden obsolete token \`${token}\` found`);
+      }
+    }
+
+    if (layer === 'ui' && /from\s+['"]three/.test(source)) {
+      errors.push(`${rel}: UI layer must not import \`three\``);
+    }
+
+    if (['config', 'state'].includes(layer)) {
+      if (/from\s+['"]three/.test(source)) {
+        errors.push(`${rel}: ${layer}/ layer must not import \`three\``);
+      }
+      if (/\bdocument\.(getElementById|querySelector|querySelectorAll)\b/.test(source)) {
+        errors.push(`${rel}: ${layer}/ layer must not access DOM`);
+      }
+    }
+
+    if (['world', 'physics', 'audio', 'scene'].includes(layer)) {
+      if (/\bdocument\.(getElementById|querySelector|querySelectorAll)\b/.test(source)) {
+        errors.push(`${rel}: ${layer}/ layer must not query HUD DOM elements directly`);
+      }
+    }
+
+    const deps = new Set();
+    for (const spec of extractImports(source)) {
+      if (spec.startsWith('.')) {
+        const resolved = path.resolve(path.dirname(file), spec);
+        const relDep = path.relative(WEB_SRC, resolved).replace(/\\/g, '/');
+        if (!relDep.startsWith('..')) {
+          deps.add(relDep);
+          const depLayer = getLayer(relDep);
+          if (layer === 'config' && depLayer !== 'config') {
+            errors.push(`${rel}: config/ cannot depend on ${relDep}`);
+          }
+          if (layer === 'state' && !['config', 'state'].includes(depLayer)) {
+            errors.push(`${rel}: state/ cannot depend on ${relDep}`);
+          }
+        }
+      }
+    }
+    graph.set(rel, deps);
+  }
+
+  // Cycle detection in web/src ESM graph
+  const visiting = new Set();
+  const visited = new Set();
+  function dfs(node, stack) {
+    visiting.add(node);
+    stack.push(node);
+    for (const dep of graph.get(node) || []) {
+      if (visiting.has(dep)) {
+        const cycle = stack.slice(stack.indexOf(dep)).concat(dep).join(' -> ');
+        errors.push(`Circular ESM import detected: ${cycle}`);
+      } else if (!visited.has(dep) && graph.has(dep)) {
+        dfs(dep, stack);
+      }
+    }
+    stack.pop();
+    visiting.delete(node);
+    visited.add(node);
+  }
+  for (const node of graph.keys()) {
+    if (!visited.has(node)) dfs(node, []);
+  }
+
+  // HTML <-> JS contract parity
+  const html = fs.readFileSync(WEB_HTML, 'utf8');
+  assertSetsEqual(extractDataAttrs(html, 'data-nav-mode'), NAV_MODES, 'data-nav-mode', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-mood'), Object.keys(MOOD_PRESETS), 'data-mood', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', errors);
+
+  // Mood HDRI assets exist
+  for (const [mood, cfg] of Object.entries(MOOD_PRESETS)) {
+    const hdrPath = path.join(PUBLIC_HDRI_DIR, `${cfg.hdriFile}.hdr`);
+    if (!fs.existsSync(hdrPath)) {
+      errors.push(`Mood "${mood}" references missing HDRI file: ${hdrPath}`);
+    }
+  }
+
+  if (errors.length > 0) {
+    console.error('Web architecture check FAILED:');
+    for (const err of errors) {
+      console.error(`  - ${err}`);
+    }
+    process.exit(1);
+  }
+
+  console.log(
+    `[ARCH OK] Web modules verified (${jsFiles.length} JS modules, 0 cycles, max ${MAX_LINES_PER_MODULE} lines/file, HTML/HDRI parity intact)`
+  );
+}
+
+main();

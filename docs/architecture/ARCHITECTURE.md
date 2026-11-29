@@ -62,35 +62,30 @@ flowchart TD
   CONTRACT --> PRESETS["web/src/config/presets.js (No Three/DOM)"]
   PRESETS --> STORE["web/src/state/viewerStore.js (No Three/DOM)"]
 
-  PRESETS --> RENDERER["web/src/engine/rendererContext.js"]
   CONTRACT --> MAT["web/src/scene/materialEffects.js"]
-  PRESETS --> MAT
-  CONTRACT --> BATCHER["web/src/scene/staticBatcher.js"]
   CONTRACT --> LOADER["web/src/scene/sceneLoader.js"]
-  MAT --> LOADER
-  BATCHER --> LOADER
+  BATCHER["web/src/scene/staticBatcher.js"] --> LOADER
 
   PROC_TEX["web/src/scene/proceduralTextures.js"] --> ENV["web/src/world/environmentSystem.js"]
+  CONTRACT --> ENV
   PRESETS --> ENV
-  MAT --> ENV
   PRESETS --> LIVING["web/src/world/livingWorld.js"]
   CONTRACT --> DOOR["web/src/world/doorSystem.js"]
   PRESETS --> WALK["web/src/physics/walkController.js"]
-  DOOR --> WALK
   PRESETS --> AUDIO["web/src/audio/spatialAudio.js"]
 
-  STORE --> HUD["web/src/ui/hudController.js (No Three)"]
-  PRESETS --> HUD
-
   STORE --> MAIN["web/src/main.js (Composition Root)"]
-  RENDERER --> MAIN
+  CONTRACT --> MAIN
+  PRESETS --> MAIN
+  RENDERER["web/src/engine/rendererContext.js"] --> MAIN
+  MAT --> MAIN
   LOADER --> MAIN
   ENV --> MAIN
   LIVING --> MAIN
   WALK --> MAIN
   DOOR --> MAIN
   AUDIO --> MAIN
-  HUD --> MAIN
+  HUD["web/src/ui/hudController.js (No Three)"] --> MAIN
 ```
 
 ---
