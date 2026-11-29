@@ -8,7 +8,6 @@ v3 Architecture: Optimal 4-Bed / 4-Bath Neo-Chinese + Modern Glass Courtyard Vil
 - Zero-Lip 2F Stairwell: North Corridor wall opens full-height with ZERO lintel beam, Slab2_Stair_N notched back +0.40m, flush Collider_Stair2F_Ramp + horizontal Collider_Stair2F_TopBridge for guaranteed silky-smooth climb onto 2F!
 """
 import math
-import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
@@ -30,7 +29,23 @@ from mesh_utils import (
     add_cylinder,
     add_wall_with_openings,
     add_interactive_door,
+    add_walkable_collider_box,
 )
+
+
+def _add_gable_triangle(name: str, p0: tuple, p1: tuple, p_peak: tuple, offset_vec: tuple, mat, collection: str):
+    """Build a solid extruded gable triangle prism from 3 base vertices and an extrusion offset."""
+    bm_g = bmesh.new()
+    ox, oy, oz = offset_vec
+    v0 = bm_g.verts.new((p0[0] - ox, p0[1] - oy, p0[2] - oz))
+    v1 = bm_g.verts.new((p1[0] - ox, p1[1] - oy, p1[2] - oz))
+    v2 = bm_g.verts.new((p_peak[0] - ox, p_peak[1] - oy, p_peak[2] - oz))
+    v3 = bm_g.verts.new((p0[0] + ox, p0[1] + oy, p0[2] + oz))
+    v4 = bm_g.verts.new((p1[0] + ox, p1[1] + oy, p1[2] + oz))
+    v5 = bm_g.verts.new((p_peak[0] + ox, p_peak[1] + oy, p_peak[2] + oz))
+    for fv in ((v0, v1, v2), (v5, v4, v3), (v0, v3, v4, v1), (v1, v4, v5, v2), (v2, v5, v3, v0)):
+        bm_g.faces.new(fv)
+    create_mesh_obj(name, bm_g, mat=mat, collection=collection, uv_scale=0.45)
 
 
 def _add_aman_metal_roof(
@@ -100,12 +115,7 @@ def _add_aman_metal_roof(
 
         # Gable infill triangles
         for gx, gname in ((x0 + 0.07, "GableW"), (x1 - 0.07, "GableE")):
-            bm_g = bmesh.new()
-            v0, v1, v2 = bm_g.verts.new((gx - 0.11, y0, z_eave)), bm_g.verts.new((gx - 0.11, y1, z_eave)), bm_g.verts.new((gx - 0.11, ym, z_ridge))
-            v3, v4, v5 = bm_g.verts.new((gx + 0.11, y0, z_eave)), bm_g.verts.new((gx + 0.11, y1, z_eave)), bm_g.verts.new((gx + 0.11, ym, z_ridge))
-            for fv in ((v0, v1, v2), (v5, v4, v3), (v0, v3, v4, v1), (v1, v4, v5, v2), (v2, v5, v3, v0)):
-                bm_g.faces.new(fv)
-            create_mesh_obj(f"{name}_{gname}", bm_g, mat=gable_mat, collection=collection, uv_scale=0.45)
+            _add_gable_triangle(f"{name}_{gname}", (gx, y0, z_eave), (gx, y1, z_eave), (gx, ym, z_ridge), (0.11, 0.0, 0.0), gable_mat, collection)
 
         # Slim crisp architectural vertical standing-seam metal ribs spaced 0.55m
         span_x = ox1 - ox0
@@ -164,12 +174,7 @@ def _add_aman_metal_roof(
         add_box_bounds(f"{name}_RidgeCap", xm - 0.09, xm + 0.09, oy0 - 0.02, oy1 + 0.02, z_ridge + roof_thick - 0.01, z_ridge + roof_thick + 0.045, mat=fascia_mat, collection=collection)
 
         for gy, gname in ((y0 + 0.07, "GableS"), (y1 - 0.07, "GableN")):
-            bm_g = bmesh.new()
-            v0, v1, v2 = bm_g.verts.new((x0, gy - 0.11, z_eave)), bm_g.verts.new((x1, gy - 0.11, z_eave)), bm_g.verts.new((xm, gy - 0.11, z_ridge))
-            v3, v4, v5 = bm_g.verts.new((x0, gy + 0.11, z_eave)), bm_g.verts.new((x1, gy + 0.11, z_eave)), bm_g.verts.new((xm, gy + 0.11, z_ridge))
-            for fv in ((v0, v1, v2), (v5, v4, v3), (v0, v3, v4, v1), (v1, v4, v5, v2), (v2, v5, v3, v0)):
-                bm_g.faces.new(fv)
-            create_mesh_obj(f"{name}_{gname}", bm_g, mat=gable_mat, collection=collection, uv_scale=0.45)
+            _add_gable_triangle(f"{name}_{gname}", (x0, gy, z_eave), (x1, gy, z_eave), (xm, gy, z_ridge), (0.0, 0.11, 0.0), gable_mat, collection)
 
         span_y = oy1 - oy0
         num_ribs = max(6, int(span_y / 0.55))
@@ -188,56 +193,37 @@ def _add_aman_metal_roof(
         create_mesh_obj(f"{name}_StandingSeams", bm_seams, mat=fascia_mat, collection=collection, smooth=False)
 
 
-def build_architecture(mats: dict):
-    plaster = mats["plaster_white"]
+def _build_ground_slabs_and_veranda(mats: dict):
+    """Build 1F plinths, slabs, entry porch, threshold ramps, veranda posts and beauty benches."""
     plinth = mats["plinth_granite"]
     oak = mats["wood_oak_floor"]
     teak = mats["wood_teak"]
-    cedar = mats["wood_cedar"]
     walnut = mats["wood_walnut"]
     bronze = mats["bronze_frame"]
-    brass = mats["brass_handle"]
-    glass = mats["glass"]
-    glass_rail = mats["glass_railing"]
     tile_bath = mats["tile_bath"]
     travertine = mats["travertine"]
-    roof_slate = mats["roof_slate"]
-    roof_ridge = mats["roof_ridge"]
 
-    # =========================================================================
-    # 1. GROUND FLOOR PLINTH & FLOOR SLABS (v3 4-BED / 4-BATH ALL-INDOOR PLAN)
-    # =========================================================================
-    # Continuous flat North Plinth & Oak Floor (v9: eliminated sunken conversation pit -> flush FLOOR1_Z = 0.36m)
     add_box_bounds("Plinth_North", -13.15, 13.15, 6.90, 14.65, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
     add_box_bounds("Floor_North_Oak", -7.4, 13.0, 7.0, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
 
-    # Entry Foyer + Dedicated Foyer-to-Kitchen Hallway Travertine Stone
     add_box_bounds("Floor_Foyer_Stone", -13.0, -7.4, 10.4, 14.5, PLINTH_H - 0.04, FLOOR1_Z, mat=travertine, collection="Ground_Floor")
     add_box_bounds("Floor_WestHall_Stone", -9.8, -7.4, 7.4, 10.4, PLINTH_H - 0.04, FLOOR1_Z, mat=travertine, collection="Ground_Floor")
-    # Entry porch & steps outside West Entry Door (X in [-14.2, -13.0], Y in [11.6, 13.8])
     add_box_bounds("Entry_Porch_Step1", -14.1, -13.0, 11.5, 13.9, 0.0, 0.18, mat=plinth, collection="Ground_Floor")
     add_box_bounds("Entry_Porch_Step2", -13.65, -13.0, 11.7, 13.7, 0.18, FLOOR1_Z - 0.01, mat=travertine, collection="Ground_Floor")
     add_box_bounds("Entry_Canopy", -14.3, -13.0, 11.3, 14.1, FLOOR1_Z + 2.75, FLOOR1_Z + 2.95, mat=bronze, collection="Ground_Floor")
 
-    # West Wing Plinth & Floors: Side Laundry + Kitchen + 8-Seat Dining
     add_box_bounds("Plinth_West", -13.15, -7.30, -4.65, 7.0, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
     add_box_bounds("Floor_West_Laundry", -13.0, -9.8, 7.4, 10.4, PLINTH_H - 0.04, FLOOR1_Z, mat=tile_bath, collection="Ground_Floor")
     add_box_bounds("Floor_West_Kitchen", -13.0, -7.4, 2.2, 7.4, PLINTH_H - 0.04, FLOOR1_Z, mat=tile_bath, collection="Ground_Floor")
     add_box_bounds("Floor_West_Dining", -13.0, -7.4, -4.5, 2.2, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
 
-    # East Wing Plinth & Floors: Continuous Oak across East Corridor, Bed 3, Study & Gym
     add_box_bounds("Plinth_East", 7.30, 13.15, -4.65, 7.0, 0.0, PLINTH_H - 0.04, mat=plinth, collection="Ground_Floor")
     add_box_bounds("Floor_East_Oak", 7.4, 13.0, -4.5, 7.0, PLINTH_H - 0.04, FLOOR1_Z, mat=oak, collection="Ground_Floor")
 
-    # Wet-Area Bathroom Tiles (flush +5mm accents)
-    # Bath 1: Public Guest Powder/Full Bath (X in [-7.4, -5.4], Y in [9.6, 12.9])
     add_box_bounds("Floor_PublicBath1", -7.35, -5.42, 9.62, 12.88, FLOOR1_Z - 0.02, FLOOR1_Z + 0.005, mat=tile_bath, collection="Ground_Floor")
-    # Bath 2: Elder Suite En-Suite Bath (X in [3.2, 5.3], Y in [10.6, 12.9])
     add_box_bounds("Floor_ElderBath2", 3.22, 5.28, 10.62, 12.88, FLOOR1_Z - 0.02, FLOOR1_Z + 0.005, mat=tile_bath, collection="Ground_Floor")
-    # Bath 3: Shared East Full Bath between Bed 2 & Bed 3 (X in [9.0, 13.0], Y in [7.0, 9.0])
     add_box_bounds("Floor_EastBath3", 9.02, 12.95, 7.02, 8.98, FLOOR1_Z - 0.02, FLOOR1_Z + 0.005, mat=tile_bath, collection="Ground_Floor")
 
-    # South Veranda (回廊): X in [-7.4, 7.4], Y in [5.0, 7.0]
     add_box_bounds("Plinth_Veranda", -7.4, 7.4, 4.9, 7.0, 0.0, PLINTH_H - 0.05, mat=plinth, collection="Ground_Floor")
     add_box_bounds("Floor_Veranda_Teak", -7.4, 7.4, 5.0, 7.0, PLINTH_H - 0.05, FLOOR1_Z - 0.02, mat=teak, collection="Ground_Floor")
     add_box_bounds("Veranda_Step_1", -3.4, 3.4, 4.55, 5.0, 0.0, 0.18, mat=plinth, collection="Ground_Floor")
@@ -246,7 +232,6 @@ def build_architecture(mats: dict):
     add_box_bounds("WestSouth_Step", -8.85, -7.55, -5.05, -4.50, 0.0, 0.18, mat=plinth, collection="Ground_Floor")
     add_box_bounds("NE_Garden_Step", 9.6, 11.4, 14.6, 15.10, 0.0, 0.18, mat=plinth, collection="Ground_Floor")
 
-    # Smooth invisible walkable ramp colliders across ALL exterior thresholds
     for rname, loc, dims, rot in (
         ("Collider_EntryPorch_Ramp", (-13.65, 12.7, 0.16), (1.35, 2.25, 0.10), (0.0, math.radians(-16.0), 0.0)),
         ("Collider_Veranda_Ramp", (0.0, 4.72, 0.16), (6.80, 1.05, 0.10), (math.radians(17.0), 0.0, 0.0)),
@@ -255,18 +240,25 @@ def build_architecture(mats: dict):
         ("Collider_WestSouth_Ramp", (-8.20, -4.78, 0.16), (1.25, 1.05, 0.10), (math.radians(17.0), 0.0, 0.0)),
         ("Collider_NEGarden_Ramp", (10.50, 14.85, 0.16), (1.75, 1.05, 0.10), (math.radians(-17.0), 0.0, 0.0)),
     ):
-        rc = add_box(rname, loc, dims, mat=plinth, collection="Colliders_Walkable")
-        rc.rotation_euler = rot
-        rc["collider_only"] = True
+        add_walkable_collider_box(rname, loc, dims, plinth, rot)
 
-    # Veranda Columns + Warm Cove Strip
     for vx in (-7.1, -3.5, 3.5, 7.1):
         add_box_bounds(f"Veranda_Post_{vx:.1f}", vx - 0.08, vx + 0.08, 5.08, 5.24, FLOOR1_Z - 0.02, SLAB2_Z, mat=bronze, collection="Ground_Floor")
     add_box_bounds("Veranda_CoveLight", -7.0, 7.0, 5.28, 5.42, SLAB2_Z - 0.06, SLAB2_Z - 0.01, mat=mats["warm_cove"], collection="Ground_Floor")
 
-    # =========================================================================
-    # 2. GROUND FLOOR WALLS (v3 OPTIMAL 4-BED / 4-BATH + L-SHAPED INDOOR GALLERY)
-    # =========================================================================
+    for bside, bx0, bx1 in (("W", -6.45, -3.95), ("E", 3.95, 6.45)):
+        add_box_bounds(f"Veranda_BenchSeat_{bside}", bx0, bx1, 5.14, 5.56, FLOOR1_Z + 0.38, FLOOR1_Z + 0.44, mat=walnut, collection="Ground_Floor")
+        add_box_bounds(f"Veranda_BenchBack_{bside}", bx0, bx1, 5.10, 5.16, FLOOR1_Z + 0.44, FLOOR1_Z + 0.86, mat=walnut, collection="Ground_Floor")
+        add_box(f"Veranda_BenchLegL_{bside}", (bx0 + 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
+        add_box(f"Veranda_BenchLegR_{bside}", (bx1 - 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
+
+
+def _build_ground_walls(mats: dict):
+    """Build all 1F exterior and interior partition walls with flush window/door openings."""
+    plaster = mats["plaster_white"]
+    walnut = mats["wood_walnut"]
+    bronze = mats["bronze_frame"]
+    glass = mats["glass"]
     # Outer North Wall: (-13.0, 14.5) -> (13.0, 14.5) (length 26.0 m), unified window head z1=2.85m
     add_wall_with_openings(
         "Wall_NorthExt", (-13.0, 14.5), (13.0, 14.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
@@ -427,9 +419,12 @@ def build_architecture(mats: dict):
     # Partial acoustic fin separating Study (Y=0.2..3.6) & Gym (Y=-4.5..0.2)
     add_wall_with_openings("Part_Study_Gym", (11.2, 0.2), (13.0, 0.2), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster, walnut, glass, "Ground_Floor")
 
-    # =========================================================================
-    # 3. INTERACTIVE DOORS (Collection: Doors_Interactive — press E / click in Web!)
-    # =========================================================================
+def _build_interactive_doors(mats: dict):
+    """Build all 18 interactive hinged and sliding doors tagged for Three.js interaction."""
+    walnut = mats["wood_walnut"]
+    bronze = mats["bronze_frame"]
+    brass = mats["brass_handle"]
+    glass = mats["glass"]
     add_interactive_door("Door_Entry_L", (-13.0, 12.0, FLOOR1_Z), 0.70, 2.50, 0.06, 90.0, walnut, brass, "swing", 95.0)
     add_interactive_door("Door_Entry_R", (-13.0, 13.4, FLOOR1_Z), 0.70, 2.50, 0.06, -90.0, walnut, brass, "swing", -95.0)
     add_interactive_door("Door_Laundry", (-9.8, 8.4, FLOOR1_Z), 0.95, 2.30, 0.05, 90.0, walnut, brass, "swing", 85.0)
@@ -462,11 +457,11 @@ def build_architecture(mats: dict):
     sky_gate = add_interactive_door("Door_Skybridge_2F", (10.58, 14.0, FLOOR2_Z + 0.04), 1.24, 1.14, 0.045, 0.0, glass, brass, "swing", -92.0, is_glass=True, frame_mat=bronze)
     sky_gate["door_label"] = "树梢空中吊桥安全门"
 
-    # =========================================================================
-    # 4. ZERO-LIP WALKABLE OAK STAIRCASE (Living Room East -> 2F Open Landing)
-    # =========================================================================
-    # Generous 1.30m clear width at X in [1.85, 3.15], climbing from Y=8.35 to Y=13.05
-    # leaving a 1.34m deep top landing (Y=13.05..14.39) with ZERO lintel beam and ZERO slab lip!
+def _build_staircase(mats: dict) -> float:
+    """Build 1F->2F zero-lip oak staircase, handrail and continuous walkable ramp collider."""
+    walnut = mats["wood_walnut"]
+    bronze = mats["bronze_frame"]
+
     num_steps = 18
     st_x = 2.50
     st_y0, st_y1 = 8.35, 13.05
@@ -476,46 +471,49 @@ def build_architecture(mats: dict):
         sy = st_y0 + (st_y1 - st_y0) * t
         sz = FLOOR1_Z + (top_z - FLOOR1_Z) * ((s + 1) / num_steps) - 0.03
         add_box(f"Stair_Tread_{s+1}", (st_x, sy, sz), (1.26, 0.28, 0.06), mat=walnut, collection="Ground_Floor", bevel=0.008)
-    # Sleek bronze stair handrail positioned cleanly along West stairwell edge (X=1.86)
     stair_len = math.hypot(st_y1 - st_y0, top_z - FLOOR1_Z)
     stair_ang = math.atan2(top_z - FLOOR1_Z, st_y1 - st_y0)
     rail = add_box("Stair_Handrail", (1.86, 0.5 * (st_y0 + 0.35 + st_y1), 0.5 * (FLOOR1_Z + 0.25 + top_z) + 0.92), (0.045, stair_len - 0.35, 0.045), mat=bronze, collection="Ground_Floor")
     rail.rotation_euler = (stair_ang, 0.0, 0.0)
 
-    # Continuous 3-segment single-sided walkable stair surface (Ramp -> 17.7° Crest Rollover -> Flat 2F Landing)
-    # ZERO vertical front/crest face anywhere so the Three.js capsule rolls seamlessly onto 2F without ever snagging!
     bm_st = bmesh.new()
     rx0, rx1 = 1.82, 3.18
     pts_y_z = [
-        (st_y0 - 0.15, FLOOR1_Z),          # Bottom flush with 1F oak floor
-        (st_y1 - 0.30, top_z - 0.16),      # End of main 38° slope (Y = 12.75)
-        (st_y1 + 0.20, top_z),             # Smooth 17.7° crest rollover to exact 2F oak height (Y = 13.25, Z = 4.08)
-        (14.38,        top_z),             # Continuous flat 2F top landing straight to North Wall!
+        (st_y0 - 0.15, FLOOR1_Z),
+        (st_y1 - 0.30, top_z - 0.16),
+        (st_y1 + 0.20, top_z),
+        (14.38, top_z),
     ]
-    rows = []
-    for py, pz in pts_y_z:
-        rows.append((bm_st.verts.new((rx0, py, pz)), bm_st.verts.new((rx1, py, pz))))
+    rows = [(bm_st.verts.new((rx0, py, pz)), bm_st.verts.new((rx1, py, pz))) for py, pz in pts_y_z]
     for i in range(len(rows) - 1):
         v00, v10 = rows[i]
         v01, v11 = rows[i + 1]
-        bm_st.faces.new((v00, v10, v11, v01))  # Upward-facing normal (+Z)
+        bm_st.faces.new((v00, v10, v11, v01))
     stair_surf = create_mesh_obj("Collider_Stair2F_Surface", bm_st, mat=walnut, collection="Colliders_Walkable")
     stair_surf["collider_only"] = True
+    return top_z
 
-    # =========================================================================
-    # 5. SECOND FLOOR MASTER SUITE + PRIVATE ENTRY PARTITION + ~255m2 U-SHAPED SKY TERRACES
-    # =========================================================================
-    # Structural 2nd Floor Slab with wide stairwell opening at X in [1.82, 3.18], Y in [8.20, 13.80]
+
+def _build_second_floor_structure(mats: dict, top_z: float):
+    """Build 2F structural slabs, sky-terrace decking, exterior walls, chimney and privacy partitions."""
+    plaster = mats["plaster_white"]
+    plinth = mats["plinth_granite"]
+    oak = mats["wood_oak_floor"]
+    teak = mats["wood_teak"]
+    walnut = mats["wood_walnut"]
+    bronze = mats["bronze_frame"]
+    glass = mats["glass"]
+    tile_bath = mats["tile_bath"]
+    travertine = mats["travertine"]
+
     add_box_bounds("Slab2_Main_W", -13.1, 1.82, 6.9, 14.6, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_Main_E", 3.18, 13.1, 6.9, 14.6, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_Stair_N", 1.82, 3.18, 13.80, 14.6, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_Stair_S", 1.82, 3.18, 6.9, 8.20, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
-    # Extended 2F Roof-Terrace Cover Slab & Full Walkable West/East Wing Flat Roof Slabs (in Second_Floor!)
     add_box_bounds("Slab2_Veranda_Cover", -13.10, 13.10, 5.0, 6.95, SLAB2_Z, FLOOR2_Z - 0.01, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_WestWing", -13.10, -7.30, -4.60, 5.05, SLAB2_Z, FLOOR2_Z - 0.01, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_EastWing", 7.30, 13.10, -4.60, 5.05, SLAB2_Z, FLOOR2_Z - 0.01, mat=plaster, collection="Second_Floor")
 
-    # Crisp dark-bronze perimeter coping fascia & under-eave courtyard cove lighting wrapping full U-shaped Sky Terrace
     add_box_bounds("Terrace2_Fascia_W", -13.14, -12.96, -4.64, 14.64, SLAB2_Z - 0.02, FLOOR2_Z + 0.05, mat=bronze, collection="Second_Floor")
     add_box_bounds("Terrace2_Fascia_E", 12.96, 13.14, -4.64, 14.64, SLAB2_Z - 0.02, FLOOR2_Z + 0.05, mat=bronze, collection="Second_Floor")
     add_box_bounds("Terrace2_Fascia_WestWing_S", -13.14, -7.26, -4.64, -4.48, SLAB2_Z - 0.02, FLOOR2_Z + 0.05, mat=bronze, collection="Second_Floor")
@@ -526,14 +524,6 @@ def build_architecture(mats: dict):
     add_box_bounds("WingEave_Cove_W", -7.39, -7.33, -4.20, 4.80, SLAB2_Z - 0.05, SLAB2_Z, mat=mats["warm_cove"], collection="Second_Floor")
     add_box_bounds("WingEave_Cove_E", 7.33, 7.39, -4.20, 4.80, SLAB2_Z - 0.05, SLAB2_Z, mat=mats["warm_cove"], collection="Second_Floor")
 
-    # South Veranda Neo-Chinese Beauty Benches (`美人靠`) along Y=5.12..5.56 (flanking central veranda steps cleanly!)
-    for bside, bx0, bx1 in (("W", -6.45, -3.95), ("E", 3.95, 6.45)):
-        add_box_bounds(f"Veranda_BenchSeat_{bside}", bx0, bx1, 5.14, 5.56, FLOOR1_Z + 0.38, FLOOR1_Z + 0.44, mat=walnut, collection="Ground_Floor")
-        add_box_bounds(f"Veranda_BenchBack_{bside}", bx0, bx1, 5.10, 5.16, FLOOR1_Z + 0.44, FLOOR1_Z + 0.86, mat=walnut, collection="Ground_Floor")
-        add_box(f"Veranda_BenchLegL_{bside}", (bx0 + 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
-        add_box(f"Veranda_BenchLegR_{bside}", (bx1 - 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
-
-    # 2nd-Floor U-Shaped ~255m2 Continuous Teak Sky Terrace (North Wrap + Full West & East Wing Flat Roof Decks!)
     add_box_bounds("Terrace2_Teak_W", -12.96, -5.4, 5.05, 14.0, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_E", 5.4, 12.96, 5.05, 14.0, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_Front", -5.4, 5.4, 5.05, 7.25, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
@@ -546,7 +536,6 @@ def build_architecture(mats: dict):
     add_box_bounds("Floor2_Landing_S", 1.82, 3.18, 7.2, 8.20, FLOOR2_Z - 0.01, top_z, mat=oak, collection="Second_Floor")
     add_box_bounds("Floor2_MasterBath4", -5.4, -0.5, 12.2, 14.4, FLOOR2_Z - 0.01, top_z + 0.005, mat=tile_bath, collection="Second_Floor")
 
-    # 2F Master Volume Outer Walls: X in [-5.4, 5.4], Y in [7.2, 14.5] — unified z1 = 2.75m, solid piers at X=1.72!
     add_wall_with_openings(
         "Wall2_Master_South", (-5.4, 7.2), (5.4, 7.2), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
@@ -559,32 +548,30 @@ def build_architecture(mats: dict):
     add_wall_with_openings(
         "Wall2_Master_North", (-5.4, 14.5), (5.4, 14.5), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
-            {"u0": 0.8, "u1": 4.4, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3},  # Soaking Tub Forest Window
-            {"u0": 5.4, "u1": 6.5, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},  # Private Master Hallway Window
-            {"u0": 7.5, "u1": 10.1, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 2}, # Public Stair Hall & Tea Lounge Forest Window
+            {"u0": 0.8, "u1": 4.4, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3},
+            {"u0": 5.4, "u1": 6.5, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},
+            {"u0": 7.5, "u1": 10.1, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 2},
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
-    # West Wall keeps door south (Y=7.6..9.4), Closet window (Y=10.9..12.0), AND direct Master Bath 4 access door to Onsen (Y=12.4..13.3)!
     add_wall_with_openings(
         "Wall2_Master_West", (-5.4, 7.2), (-5.4, 14.5), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
-            {"u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True}, # To West Terrace (Y=7.6..9.4)
-            {"u0": 3.7, "u1": 4.8, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},                   # Closet window (Y=10.9..12.0)
-            {"u0": 5.2, "u1": 6.1, "z0": 0.0, "z1": 2.38, "type": "open"},                                    # Bath 4 -> Outdoor Onsen door (Y=12.4..13.3)!
+            {"u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
+            {"u0": 3.7, "u1": 4.8, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},
+            {"u0": 5.2, "u1": 6.1, "z0": 0.0, "z1": 2.38, "type": "open"},
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
     add_wall_with_openings(
         "Wall2_Master_East", (5.4, 7.2), (5.4, 14.5), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
-            {"u0": 0.8, "u1": 2.8, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True}, # To East Terrace (Treehouse view!)
+            {"u0": 0.8, "u1": 2.8, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
             {"u0": 3.2, "u1": 6.2, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3},
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
 
-    # Code-Compliant Full-Height Through-Roof Stone Chimney (flush inside 2F exterior wall below ceiling; pierces Roof_Master_2F above!)
     add_box_bounds("Fireplace_Chimney2F_Interior", -5.29, -4.70, 9.62, 10.62, FLOOR2_Z, TOP2_Z + 0.35, mat=travertine, collection="Second_Floor")
     add_box_bounds("Fireplace_ChimneyStack", -5.50, -4.72, 9.65, 10.60, TOP2_Z + 0.10, 9.75, mat=travertine, collection="Second_Floor")
     add_box_bounds("Fireplace_ChimneyFlashing", -5.64, -4.60, 9.54, 10.72, 8.35, 8.68, mat=bronze, collection="Second_Floor")
@@ -595,7 +582,6 @@ def build_architecture(mats: dict):
         for cy_p in (9.68, 10.56):
             add_box(f"Fireplace_CapPost_{cx_p:.2f}_{cy_p:.2f}", (cx_p, cy_p, 9.96), (0.045, 0.045, 0.24), mat=bronze, collection="Second_Floor")
 
-    # 2F Interior Partitions (including full acoustic Master Suite privacy wall along X=1.72!)
     add_wall_with_openings("Part2_MasterBath_S", (-5.4, 12.2), (-0.5, 12.2), FLOOR2_Z, WALL2_H, INT_WALL_T,
                            [{"u0": 1.0, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_MasterBath_E", (-0.5, 12.2), (-0.5, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster, walnut, glass, "Second_Floor")
@@ -603,6 +589,16 @@ def build_architecture(mats: dict):
                            [{"u0": 0.2, "u1": 1.6, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_MasterEntry_E", (1.72, 7.2), (1.72, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
                            [{"u0": 5.85, "u1": 6.85, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+
+
+def _build_second_floor_features(mats: dict):
+    """Build 2F privacy screens, pergola, outdoor onsen, canopy skybridge and sky-terrace railings."""
+    plinth = mats["plinth_granite"]
+    teak = mats["wood_teak"]
+    cedar = mats["wood_cedar"]
+    walnut = mats["wood_walnut"]
+    bronze = mats["bronze_frame"]
+    glass_rail = mats["glass_railing"]
 
     # South Balcony Partial Cedar Slatted Privacy Screen at X=1.72 (keeps Y=5.10..6.28 wide open promenade!)
     add_box_bounds("Balcony2_PrivacyFrame", 1.68, 1.76, 6.28, 7.16, FLOOR2_Z + 2.26, FLOOR2_Z + 2.34, mat=bronze, collection="Second_Floor")
@@ -700,7 +696,6 @@ def build_architecture(mats: dict):
     sb_col = create_mesh_obj("Collider_Canopy_Skybridge", bm_sb, mat=teak, collection="Colliders_Walkable")
     sb_col["collider_only"] = True
 
-    # Continuous U-Shaped Frameless Glass Railings enclosing the ~255m2 Wing+2F Sky Terrace (split at Canopy Skybridge!)
     rail_h = 1.10
     rail_segments = [
         ((-12.96, -4.48), (-12.96, 14.0)),
@@ -722,14 +717,18 @@ def build_architecture(mats: dict):
         add_box(f"Rail2_Glass_{idx}", (mid.x, mid.y, FLOOR2_Z + 0.5 * rail_h), (seg.length, 0.025, rail_h - 0.04), mat=glass_rail, collection="Second_Floor", rot_z_deg=ang)
         add_box(f"Rail2_Top_{idx}", (mid.x, mid.y, FLOOR2_Z + rail_h), (seg.length + 0.04, 0.055, 0.048), mat=bronze, collection="Second_Floor", rot_z_deg=ang)
 
-    # =========================================================================
-    # 6. SCHEME A: AMAN KNIFE-EDGE STANDING-SEAM ROOF OVER 2F MASTER + FLAT WING SKY TERRACES
-    # =========================================================================
+
+def _build_roof_and_drainage(mats: dict):
+    """Build Scheme A Aman standing-seam metal roof, solar shingles and lotus rain chains."""
+    plaster = mats["plaster_white"]
+    plinth = mats["plinth_granite"]
+    cedar = mats["wood_cedar"]
+    bronze = mats["bronze_frame"]
     roof_metal = mats["roof_metal_dark"]
+
     _add_aman_metal_roof("Roof_Master_2F", -5.5, 5.5, 7.1, 14.6, TOP2_Z, 1.38, "X", 1.25, roof_metal, bronze, plaster, cedar, mats["warm_cove"], "Roof_Main")
 
-    # Integrated Flush Dark-Titanium Solar Shingles on 15.4° South Slope of Roof_Master_2F
-    slope_ang_m = math.atan2(1.38, 5.00)  # Exact south slope run = 10.85 - 5.85 = 5.00m (~15.4 deg)
+    slope_ang_m = math.atan2(1.38, 5.00)
     for row_s, ry_s in enumerate((8.05, 9.35)):
         frac_s = (ry_s - 5.85) / 5.00
         rz_exact = TOP2_Z + 0.135 + 1.38 * frac_s
@@ -738,7 +737,6 @@ def build_architecture(mats: dict):
             sh = add_box(f"SolarShingle_{row_s}_{col_s}", (rx_s, ry_s, rz_exact), (1.18, 1.05, 0.025), mat=mats["solar_tile"], collection="Roof_Main")
             sh.rotation_euler = (slope_ang_m, 0.0, 0.0)
 
-    # Bronze flat-terrace scupper spouts + 4 Sculpted Copper Lotus Rain Chains (`锁樋`)!
     add_box_bounds("Scupper_TerraceW", -13.26, -13.10, -4.74, -4.62, SLAB2_Z + 0.02, SLAB2_Z + 0.14, mat=bronze, collection="Second_Floor")
     add_box_bounds("Scupper_TerraceE", 13.10, 13.26, -4.74, -4.62, SLAB2_Z + 0.02, SLAB2_Z + 0.14, mat=bronze, collection="Second_Floor")
     for rci, (rcx, rcy, rz_top, rz_bot) in enumerate((
@@ -756,3 +754,13 @@ def build_architecture(mats: dict):
         rc_obj = create_mesh_obj(f"RainChain_{rci}", bm_rc, mat=mats["copper_chain"], collection="Roof_Main", smooth=True)
         rc_obj.location = Vector((rcx, rcy, 0.0))
         add_cylinder(f"RainBasin_{rci}", (rcx, rcy, rz_bot - 0.06), 0.28, 0.14, mat=plinth, collection="Ground_Floor" if rz_bot < 1.0 else "Second_Floor", segments=14)
+
+
+def build_architecture(mats: dict):
+    _build_ground_slabs_and_veranda(mats)
+    _build_ground_walls(mats)
+    _build_interactive_doors(mats)
+    top_z = _build_staircase(mats)
+    _build_second_floor_structure(mats, top_z)
+    _build_second_floor_features(mats)
+    _build_roof_and_drainage(mats)

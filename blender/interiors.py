@@ -14,7 +14,6 @@ v3 Detailed Grounded Interior Furniture & Architectural Fireplace for Optimal 4-
 - 2F Panoramic Master Suite (Bed 4, walk-in closet, forest-view soaking tub Master Bath 4, tea corner, terraces)
 """
 import math
-import bpy
 import bmesh
 from mathutils import Vector
 
@@ -129,7 +128,6 @@ def _add_living_fireplace(wx: float, cy: float, z: float, z_ceil: float, mats: d
     walnut = mats["wood_walnut"]
     black = mats["black_matte"]
     bronze = mats["bronze_frame"]
-    glass = mats["glass"]
     flame = mats["fireplace_flame"]
     ember = mats["fireplace_ember"]
     ceramic = mats["ceramic_white"]
@@ -211,59 +209,43 @@ def _add_living_fireplace(wx: float, cy: float, z: float, z_ceil: float, mats: d
     add_box("Fireplace_ArtFrame", (wx + 0.55, cy, z + 2.08), (0.03, 1.56, 1.06), mat=walnut, collection=col)
 
 
-def build_interiors(mats: dict):
-    col = "Interior_Furniture"
-    z1 = FLOOR1_Z
-    z2 = FLOOR2_Z
-
+def _build_foyer_and_public_bath(mats: dict, col: str, z1: float):
     walnut = mats["wood_walnut"]
-    teak = mats["wood_teak"]
     linen = mats["fabric_linen"]
-    charcoal = mats["fabric_charcoal"]
-    sage = mats["fabric_sage"]
-    terra = mats["fabric_terracotta"]
-    travertine = mats["travertine"]
-    marble = mats["marble_white"]
     ceramic = mats["ceramic_white"]
-    steel = mats["stainless"]
-    black = mats["black_matte"]
-    bronze = mats["bronze_frame"]
-    brass = mats["brass_handle"]
     glass = mats["glass"]
-    lantern = mats["warm_lantern"]
 
-    # =========================================================================
     # 1. NW ENTRY FOYER (X in [-13.0, -7.4], Y in [10.4, 14.5])
-    # Doors: West Entry (Y=12.0..13.4), East Gallery (Y=13.0..14.3), South Hallway (X=-9.6..-7.6)
-    # =========================================================================
     add_box("Foyer_CoatCabinet", (-12.05, 10.75, z1 + 1.25), (1.45, 0.50, 2.50), mat=walnut, collection=col, bevel=0.015)
     add_box("Foyer_ShoeBench", (-10.55, 10.75, z1 + 0.24), (1.35, 0.46, 0.44), mat=walnut, collection=col, bevel=0.015)
     add_box("Foyer_BenchCushion", (-10.55, 10.75, z1 + 0.49), (1.28, 0.42, 0.07), mat=linen, collection=col, bevel=0.02)
     add_box("Foyer_Console", (-7.75, 11.70, z1 + 0.42), (0.38, 1.20, 0.82), mat=walnut, collection=col, bevel=0.01)
     add_cylinder("Foyer_Vase", (-7.75, 11.70, z1 + 0.98), 0.11, 0.30, mat=ceramic, collection=col, segments=16)
 
-    # =========================================================================
     # 2. PUBLIC GUEST BATH 1 (X in [-7.4, -5.4], Y in [9.6, 12.9])
-    # Door off North Gallery (X=-6.9..-5.9, Y=12.9) — guests NEVER walk into bedrooms!
-    # =========================================================================
     _add_bathroom_fixtures("Bath1_Public", -6.96, 11.45, z1, 0.0, mats, with_tub=False)
     add_box("Bath1_WC", (-6.82, 10.10, z1 + 0.34), (0.42, 0.62, 0.42), mat=ceramic, collection=col, bevel=0.04)
     add_box("Bath1_ShowerGlass", (-6.08, 10.35, z1 + 1.10), (0.03, 1.05, 2.15), mat=glass, collection=col)
 
-    # =========================================================================
-    # 3. GRAND 50m² LIVING ROOM W/ ARCHITECTURAL FIREPLACE & FLUSH FLAT LOUNGE (z1 = 0.36m)
-    # Fireplace centered on solid West Wall at Y=10.15; flush oak floor throughout!
-    # =========================================================================
+
+def _build_living_room(mats: dict, col: str, z1: float):
+    walnut = mats["wood_walnut"]
+    linen = mats["fabric_linen"]
+    sage = mats["fabric_sage"]
+    terra = mats["fabric_terracotta"]
+    travertine = mats["travertine"]
+    ceramic = mats["ceramic_white"]
+    bronze = mats["bronze_frame"]
+    lantern = mats["warm_lantern"]
+
     _add_living_fireplace(-5.33, 10.15, z1, SLAB2_Z, mats, col=col)
 
     zp = z1  # Flush flat oak floor height (v9: zero step-down)
     add_box("Living_Rug", (-1.75, 10.30, zp + 0.015), (3.30, 2.90, 0.025), mat=linen, collection=col)
-    # Main 3-Seat Sofa along North side of sunken pit (faces South toward 5x Lake & West Fireplace)
     add_box("Living_Sofa_Base", (-1.65, 11.45, zp + 0.20), (2.76, 0.90, 0.34), mat=walnut, collection=col, bevel=0.015)
     for si, sx in enumerate((-2.50, -1.65, -0.80)):
         add_box(f"Living_Sofa_Seat_{si}", (sx, 11.40, zp + 0.44), (0.84, 0.80, 0.16), mat=linen, collection=col, bevel=0.04)
         add_box(f"Living_Sofa_Back_{si}", (sx, 11.80, zp + 0.72), (0.84, 0.18, 0.52), mat=linen, collection=col, bevel=0.04)
-    # East Lounge Chaise facing directly WEST at the glowing Fireplace
     add_box("Living_Sofa_EastBase", (-0.62, 10.22, zp + 0.20), (0.90, 1.66, 0.34), mat=walnut, collection=col, bevel=0.015)
     add_box("Living_Sofa_EastSeat", (-0.66, 10.22, zp + 0.44), (0.80, 1.58, 0.16), mat=linen, collection=col, bevel=0.04)
     add_box("Living_Sofa_EastBack", (-0.26, 10.22, zp + 0.72), (0.18, 1.62, 0.52), mat=linen, collection=col, bevel=0.04)
@@ -271,7 +253,6 @@ def build_interiors(mats: dict):
         add_box(f"Living_Cushion_{cx:.2f}", (cx, 11.58, zp + 0.64), (0.40, 0.16, 0.34), mat=cmat, collection=col, rot_z_deg=8.0, bevel=0.04)
     add_box("Living_Cushion_Fire", (-0.44, 10.22, zp + 0.64), (0.16, 0.42, 0.34), mat=sage, collection=col, rot_z_deg=-6.0, bevel=0.04)
 
-    # Travertine Tea Table + Ceramic Tea Service
     add_box("Living_CoffeeTable_Top", (-2.05, 10.12, zp + 0.38), (1.36, 0.86, 0.07), mat=travertine, collection=col, bevel=0.018)
     add_box("Living_CoffeeTable_Base", (-2.05, 10.12, zp + 0.18), (0.88, 0.50, 0.34), mat=walnut, collection=col)
     add_box("Living_TeaTray", (-2.05, 10.12, zp + 0.43), (0.46, 0.28, 0.03), mat=walnut, collection=col)
@@ -279,10 +260,8 @@ def build_interiors(mats: dict):
     for ty in (10.05, 10.19):
         add_cylinder(f"Living_Cup_{ty:.2f}", (-1.92, ty, zp + 0.47), 0.035, 0.05, mat=ceramic, collection=col, segments=12)
 
-    # Fireside Reading Armchair + Sleeping Ginger Hearth Cat on Warm Rug + Sunbathing Veranda Shiba!
     _add_chair("Living_FiresideChair", -2.95, 9.48, zp, 35.0, walnut, terra, collection=col)
 
-    # Sleeping Ginger Hearth Cat curled visibly on warm sunken pit rug facing the glowing fire (-3.15, 10.45)
     cat_m = mats["pet_cat"]
     add_cylinder("Pet_HearthCat_Body", (-3.15, 10.45, zp + 0.11), 0.20, 0.14, mat=cat_m, collection=col, segments=14)
     add_cylinder("Pet_HearthCat_Head", (-3.00, 10.36, zp + 0.17), 0.105, 0.11, mat=cat_m, collection=col, segments=12)
@@ -293,7 +272,6 @@ def build_interiors(mats: dict):
         ce.location = Vector((cex, cey, zp + 0.25))
     add_box("Pet_HearthCat_Tail", (-3.33, 10.52, zp + 0.07), (0.22, 0.05, 0.05), mat=cat_m, collection=col, rot_z_deg=-28.0, bevel=0.015)
 
-    # Sunbathing Shiba Dog on South Veranda beside West Beauty Bench (-3.45, 5.65, z1)
     dog_m = mats["pet_shiba"]
     add_box("Pet_GardenDog_Body", (-3.45, 5.65, z1 + 0.14), (0.56, 0.28, 0.24), mat=dog_m, collection=col, rot_z_deg=-25.0, bevel=0.06)
     add_box("Pet_GardenDog_Head", (-3.24, 5.53, z1 + 0.30), (0.22, 0.20, 0.20), mat=dog_m, collection=col, rot_z_deg=-25.0, bevel=0.05)
@@ -305,51 +283,51 @@ def build_interiors(mats: dict):
         de.location = Vector((dex, dey, z1 + 0.43))
     add_cylinder("Pet_GardenDog_Tail", (-3.72, 5.79, z1 + 0.26), 0.045, 0.18, mat=dog_m, collection=col, segments=10, rot_euler=(math.radians(35.0), 0.0, math.radians(-25.0)))
 
-    # Warm Central Pendant Lamp
     add_cylinder("Living_PendantCord", (-2.05, 10.12, z1 + 2.85), 0.012, 1.05, mat=bronze, collection=col, segments=8)
     add_cylinder("Living_PendantShade", (-2.05, 10.12, z1 + 2.28), 0.28, 0.22, mat=lantern, collection=col, segments=20)
 
-    # =========================================================================
-    # 4. GROUND-FLOOR BEDROOMS (BED 1 ELDER EN-SUITE, BED 2 NE TREEHOUSE, BED 3 EAST GARDEN)
-    # ALL headboards grounded flush against solid walls, ZERO blocked doorways!
-    # =========================================================================
-    # Bedroom 1: Ground-Floor Elder En-Suite (X in [3.2, 7.4], Y in [7.0, 12.9])
-    # North Gallery Door (X=5.7..6.8, Y=12.9) & Bath 2 Door (X=4.1..5.0, Y=10.6) completely clear!
+
+def _build_ground_bedrooms(mats: dict, col: str, z1: float):
+    walnut = mats["wood_walnut"]
+    sage = mats["fabric_sage"]
+    terra = mats["fabric_terracotta"]
+    ceramic = mats["ceramic_white"]
+    glass = mats["glass"]
+
     _add_bed_detailed("Bed1_Elder", 6.16, 8.85, z1, 1.60, 2.00, "W", mats, blanket_mat=sage)
     add_box("Elder_Wardrobe", (3.55, 8.75, z1 + 1.15), (0.48, 2.10, 2.30), mat=walnut, collection=col, bevel=0.015)
-    # Elder En-Suite Bath 2 (X in [3.2, 5.3], Y in [10.6, 12.9])
     _add_bathroom_fixtures("Bath2_Elder", 3.60, 11.45, z1, 0.0, mats, with_tub=False)
     add_box("Bath2_ShowerGlass", (4.55, 12.25, z1 + 1.10), (0.03, 1.05, 2.15), mat=glass, collection=col)
     add_box("Bath2_WC", (3.78, 12.50, z1 + 0.34), (0.42, 0.62, 0.42), mat=ceramic, collection=col, bevel=0.04)
 
-    # Bedroom 2: NE Treehouse-View Bedroom (X in [9.0, 13.0], Y in [9.0, 12.9])
-    # Door from East Corridor (X=9.0, Y=9.4..10.4) completely clear! Headboard flush on solid North Wall Y=12.75!
     _add_bed_detailed("Bed2_Treehouse", 11.45, 11.68, z1, 1.50, 2.00, "S", mats, blanket_mat=terra)
     add_box("Bed2_Wardrobe", (9.35, 11.75, z1 + 1.15), (0.46, 1.75, 2.30), mat=walnut, collection=col, bevel=0.015)
 
-    # Shared Full Bath 3 (X in [9.0, 13.0], Y in [7.0, 9.0]) — centrally between Bed 2 & Bed 3!
-    # Door from East Corridor (X=9.0, Y=7.5..8.5) 100% open!
     _add_bathroom_fixtures("Bath3_Shared", 10.65, 8.62, z1, 90.0, mats, with_tub=False)
     add_box("Bath3_WC", (11.55, 7.38, z1 + 0.34), (0.42, 0.62, 0.42), mat=ceramic, collection=col, bevel=0.04)
     add_box("Bath3_ShowerGlass", (11.98, 8.15, z1 + 1.10), (0.03, 1.25, 2.15), mat=glass, collection=col)
 
-    # Bedroom 3: East Garden Guest Room (X in [9.0, 13.0], Y in [3.6, 7.0])
-    # Door from East Corridor (X=9.0, Y=5.6..6.6) 100% open! Headboard flush on solid South Wall Y=3.75, facing North + East Window!
     _add_bed_detailed("Bed3_Garden", 11.35, 4.82, z1, 1.50, 2.00, "N", mats, blanket_mat=sage)
     add_box("Bed3_Wardrobe", (9.35, 4.55, z1 + 1.15), (0.46, 1.45, 2.30), mat=walnut, collection=col, bevel=0.015)
 
-    # =========================================================================
-    # 5. WEST WING: SIDE ENCLOSED LAUNDRY + CHEF'S L-KITCHEN + 8-SEAT DINING
-    # =========================================================================
-    # Enclosed Laundry Room (X in [-13.0, -9.8], Y in [7.4, 10.4]) — Door on East Wall (X=-9.8, Y=8.4..9.4)!
+
+def _build_west_wing_interiors(mats: dict, col: str, z1: float):
+    walnut = mats["wood_walnut"]
+    charcoal = mats["fabric_charcoal"]
+    marble = mats["marble_white"]
+    ceramic = mats["ceramic_white"]
+    steel = mats["stainless"]
+    black = mats["black_matte"]
+    bronze = mats["bronze_frame"]
+    brass = mats["brass_handle"]
+    lantern = mats["warm_lantern"]
+
     add_box("Laundry_Washer", (-12.42, 8.10, z1 + 0.43), (0.64, 0.64, 0.85), mat=ceramic, collection=col, bevel=0.025)
     add_box("Laundry_Dryer", (-12.42, 8.90, z1 + 0.43), (0.64, 0.64, 0.85), mat=ceramic, collection=col, bevel=0.025)
     add_box_bounds("Laundry_SinkCab", -12.75, -12.05, 9.35, 10.20, z1, z1 + 0.86, mat=walnut, collection=col)
     add_box_bounds("Laundry_CounterTop", -12.77, -12.02, 7.70, 10.22, z1 + 0.87, z1 + 0.93, mat=marble, collection=col)
     add_box("Laundry_UpperCab", (-12.55, 8.95, z1 + 1.95), (0.36, 2.25, 0.72), mat=walnut, collection=col)
 
-    # Chef's L-Kitchen (X in [-13.0, -7.4], Y in [2.2, 7.4])
-    # North counter stops cleanly at X=-9.95 so 2.4m Hallway (X=-9.8..-7.4) flows straight in!
     add_box("Kitchen_Fridge", (-12.38, 6.82, z1 + 1.08), (0.76, 0.76, 2.15), mat=steel, collection=col, bevel=0.02)
     add_box_bounds("Kitchen_Counter_N", -11.95, -9.95, 6.55, 7.25, z1, z1 + 0.90, mat=walnut, collection=col)
     add_box_bounds("Kitchen_Top_N", -11.96, -9.93, 6.52, 7.26, z1 + 0.90, z1 + 0.96, mat=marble, collection=col)
@@ -358,13 +336,11 @@ def build_interiors(mats: dict):
     add_box_bounds("Kitchen_Counter_W", -12.75, -12.05, 2.60, 6.38, z1, z1 + 0.90, mat=walnut, collection=col)
     add_box_bounds("Kitchen_Top_W", -12.77, -12.02, 2.58, 6.40, z1 + 0.90, z1 + 0.96, mat=marble, collection=col)
     add_cylinder("Kitchen_Faucet", (-12.50, 4.55, z1 + 1.12), 0.02, 0.34, mat=brass, collection=col, segments=10)
-    # Marble Breakfast Island + 3 Bar Stools (>1.15m wide aisles on all 4 sides)
     add_box("Kitchen_Island_Base", (-10.25, 4.35, z1 + 0.44), (1.95, 0.88, 0.88), mat=walnut, collection=col, bevel=0.015)
     add_box("Kitchen_Island_Top", (-10.25, 4.35, z1 + 0.91), (2.10, 1.00, 0.06), mat=marble, collection=col, bevel=0.012)
     for bx in (-10.90, -10.25, -9.60):
         _add_bar_stool(f"Kitchen_Stool_{bx:.1f}", bx, 3.62, z1, bronze, charcoal, collection=col)
 
-    # 8-Seat Panoramic Dining Room (Y in [-4.5, 2.2])
     add_box("Dining_Table_Top", (-10.50, -0.85, z1 + 0.76), (1.20, 2.80, 0.065), mat=walnut, collection=col, bevel=0.018)
     add_box("Dining_Leg_N", (-10.50, 0.15, z1 + 0.37), (0.84, 0.09, 0.74), mat=bronze, collection=col)
     add_box("Dining_Leg_S", (-10.50, -1.85, z1 + 0.37), (0.84, 0.09, 0.74), mat=bronze, collection=col)
@@ -373,11 +349,16 @@ def build_interiors(mats: dict):
         _add_chair(f"Dining_Chair_E_{dy:.2f}", -9.68, dy, z1, -90.0, walnut, charcoal, collection=col)
     add_box("Dining_PendantBar", (-10.50, -0.85, z1 + 2.22), (0.10, 1.85, 0.07), mat=lantern, collection=col)
 
-    # =========================================================================
-    # 6. EAST WING SOUTH: LAKESIDE STUDY & PANORAMIC HOME GYM (X in [7.4, 13.0], Y in [-4.5, 3.6])
-    # Realigned v9: North-wall bookshelf frees East Bamboo-Fountain window (Y=0.8..3.0); Gym gear clear of windows!
-    # =========================================================================
-    # Quiet Courtyard & Bamboo-Fountain Study (Y in [0.2, 3.6])
+
+def _build_east_wing_interiors(mats: dict, col: str, z1: float):
+    walnut = mats["wood_walnut"]
+    charcoal = mats["fabric_charcoal"]
+    sage = mats["fabric_sage"]
+    terra = mats["fabric_terracotta"]
+    steel = mats["stainless"]
+    black = mats["black_matte"]
+    bronze = mats["bronze_frame"]
+
     add_box_bounds("Study_Bookshelf", 9.35, 12.35, 3.05, 3.50, z1, z1 + 2.55, mat=walnut, collection=col)
     book_mats = (mats["book_red"], mats["book_blue"], mats["book_ochre"])
     for bi, bx_bk in enumerate([9.65, 10.25, 10.85, 11.45, 12.02]):
@@ -389,7 +370,6 @@ def build_interiors(mats: dict):
     add_box("Study_Monitor", (10.95, 1.70, z1 + 1.05), (0.04, 0.76, 0.44), mat=mats["tv_screen"], collection=col)
     _add_chair("Study_Chair", 9.85, 1.70, z1, 90.0, walnut, charcoal, collection=col)
 
-    # Panoramic Lakeside Home Gym (Y in [-4.5, 0.2]) — Equipment clear of South & East windows and Courtyard Slider (Y=-3.3..-1.7)!
     add_box("Gym_Rack_PL", (11.55, -0.05, z1 + 1.15), (0.08, 0.08, 2.30), mat=black, collection=col)
     add_box("Gym_Rack_PR", (12.65, -0.05, z1 + 1.15), (0.08, 0.08, 2.30), mat=black, collection=col)
     add_box("Gym_Rack_Top", (12.10, -0.05, z1 + 2.25), (1.18, 0.08, 0.08), mat=black, collection=col)
@@ -404,22 +384,27 @@ def build_interiors(mats: dict):
     add_box("Gym_YogaMat_1", (8.95, -1.35, z1 + 0.015), (1.75, 0.66, 0.02), mat=sage, collection=col)
     add_box("Gym_YogaMat_2", (8.95, -2.25, z1 + 0.015), (1.75, 0.66, 0.02), mat=terra, collection=col)
 
-    # =========================================================================
-    # 7. SECOND FLOOR MASTER SUITE (BEDROOM 4) + CLOSET + MASTER BATH 4 + TEA CORNER + TERRACES
-    # =========================================================================
+
+def _build_second_floor_interiors(mats: dict, z2: float):
     col2 = "Second_Floor"
+    walnut = mats["wood_walnut"]
+    teak = mats["wood_teak"]
+    linen = mats["fabric_linen"]
+    sage = mats["fabric_sage"]
+    terra = mats["fabric_terracotta"]
+    ceramic = mats["ceramic_white"]
+    glass = mats["glass"]
+    lantern = mats["warm_lantern"]
+
     _add_bed_detailed("Bed4_Master2F", -1.25, 10.95, z2 + 0.03, 1.95, 2.10, "S", mats, blanket_mat=linen, col=col2)
     add_box("Master2F_Rug", (-1.25, 10.35, z2 + 0.045), (3.2, 2.8, 0.02), mat=sage, collection=col2)
     add_box("Master2F_Bench", (-1.25, 9.40, z2 + 0.26), (1.60, 0.42, 0.42), mat=walnut, collection=col2, bevel=0.02)
 
-    # 2F Walk-in Closet Dressing Vestibule (X in [-5.4, -3.1], Y in [10.75, 12.05], cleanly north of 2F chimney breast!)
     add_box_bounds("Master2F_ClosetW", -5.22, -4.68, 10.75, 12.05, z2 + 0.03, z2 + 2.45, mat=walnut, collection=col2)
 
-    # 2F Master En-suite Bath 4 w/ Forest-View Freestanding Soaking Tub (X in [-5.4, -0.5], Y in [12.2, 14.5])
     _add_bathroom_fixtures("Bath4_Master2F", -0.92, 13.35, z2 + 0.035, 180.0, mats, with_tub=True, col=col2)
     add_box("Bath4_ShowerGlass", (-4.42, 13.85, z2 + 1.15), (0.03, 1.15, 2.20), mat=glass, collection=col2)
 
-    # 2F East Tea Lounge (X in [3.2, 5.4], Y in [7.2, 14.4]) — East Terrace Door (Y=8.0..10.0) 100% OPEN!
     add_box("Tea2_LowTable", (4.35, 11.45, z2 + 0.22), (0.85, 1.15, 0.34), mat=walnut, collection=col2, bevel=0.018)
     add_cylinder("Tea2_Teapot", (4.35, 11.45, z2 + 0.45), 0.08, 0.11, mat=ceramic, collection=col2, segments=14)
     for cy in (10.65, 12.25):
@@ -427,7 +412,6 @@ def build_interiors(mats: dict):
     add_cylinder("Tea2_Lantern", (4.35, 11.45, z2 + 2.55), 0.24, 0.34, mat=lantern, collection=col2, segments=16)
     add_cylinder("Master2F_Lantern", (-1.25, 10.2, z2 + 2.65), 0.28, 0.24, mat=lantern, collection=col2, segments=18)
 
-    # 2F U-Shaped ~255m2 Sky Deck Loungers, Wing Roof Sunset/Zen Decks & Corner Planters
     _add_lounger("Terrace2_Lounger_W1", -8.05, 8.75, z2 + 0.04, 15.0, teak, linen, collection=col2)
     _add_lounger("Terrace2_Lounger_W2", -6.55, 8.75, z2 + 0.04, 15.0, teak, linen, collection=col2)
     _add_lounger("Terrace2_Lounger_E1", 8.0, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
@@ -435,7 +419,6 @@ def build_interiors(mats: dict):
     add_cylinder("Terrace2_Table_W", (-7.30, 7.55, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
     add_cylinder("Terrace2_Table_E", (8.8, 9.15, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
 
-    # West Wing Flat-Roof Sunset & Pavilion View Lounge (X in [-12.5, -7.9], Y in [-4.2, 3.6])
     add_box_bounds("WingDeckW_PlanterS", -12.55, -7.85, -4.28, -3.72, z2 + 0.04, z2 + 0.52, mat=mats["plinth_granite"], collection=col2)
     for bi in range(5):
         bx_p = -12.05 + bi * 0.95
@@ -448,7 +431,6 @@ def build_interiors(mats: dict):
     _add_chair("WingDeckW_ChairS", -10.35, -1.10, z2 + 0.04, 15.0, teak, terra, collection=col2)
     _add_chair("WingDeckW_ChairN", -10.35, 1.60, z2 + 0.04, 165.0, teak, sage, collection=col2)
 
-    # East Wing Flat-Roof Starlight Zen & Yoga Deck (X in [7.9, 12.5], Y in [-4.2, 3.6])
     add_box_bounds("WingDeckE_PlanterS", 7.85, 12.55, -4.28, -3.72, z2 + 0.04, z2 + 0.52, mat=mats["plinth_granite"], collection=col2)
     for bi in range(5):
         bx_p = 8.35 + bi * 0.95
@@ -470,3 +452,15 @@ def build_interiors(mats: dict):
         add_box(f"{pname}_Pot", (px, py, z2 + 0.28), (0.56, 0.56, 0.48), mat=mats["plinth_granite"], collection=col2, bevel=0.02)
         for sx, sy, h in ((0, 0, 1.35), (0.12, 0.08, 1.15), (-0.11, -0.09, 1.25)):
             add_cylinder(f"{pname}_Stalk_{sx:.2f}", (px + sx, py + sy, z2 + 0.50 + h * 0.5), 0.022, h, mat=mats["bamboo_green"], collection=col2, segments=6)
+
+
+def build_interiors(mats: dict):
+    col = "Interior_Furniture"
+    z1 = FLOOR1_Z
+    z2 = FLOOR2_Z
+    _build_foyer_and_public_bath(mats, col, z1)
+    _build_living_room(mats, col, z1)
+    _build_ground_bedrooms(mats, col, z1)
+    _build_west_wing_interiors(mats, col, z1)
+    _build_east_wing_interiors(mats, col, z1)
+    _build_second_floor_interiors(mats, z2)

@@ -13,8 +13,9 @@ import bmesh
 from mathutils import Vector, Matrix
 
 from config import TREEHOUSE_POS, TREEHOUSE_DECK_Z, link_obj
+from scene_spec import ENTRANCE_STELE_POS
 from terrain_water import terrain_height_at
-from mesh_utils import create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
+from mesh_utils import apply_box_uv, create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
 
 
 def _finalize_tree_mesh(
@@ -26,22 +27,9 @@ def _finalize_tree_mesh(
 ) -> bpy.types.Object:
     """Apply Box UV ONLY to bark faces (`material_index == 0`), preserve exact [0,1] UVs on foliage cards (`material_index >= 1`)."""
     mesh = bpy.data.meshes.new(name)
-    uv_layer = bm.loops.layers.uv.verify()
-    bm.normal_update()
     for face in bm.faces:
         face.smooth = True
-        if face.material_index == 0:
-            n = face.normal
-            ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
-            for loop in face.loops:
-                co = loop.vert.co
-                if az >= ax and az >= ay:
-                    u, v = co.x * bark_uv_scale, co.y * bark_uv_scale
-                elif ax >= ay:
-                    u, v = co.y * bark_uv_scale, co.z * bark_uv_scale
-                else:
-                    u, v = co.x * bark_uv_scale, co.z * bark_uv_scale
-                loop[uv_layer].uv = (u, v)
+    apply_box_uv(bm, uv_scale=bark_uv_scale, material_indices={0})
     bm.to_mesh(mesh)
     bm.free()
     obj = bpy.data.objects.new(name, mesh)
@@ -531,7 +519,8 @@ def _is_clear_zone(x: float, y: float) -> bool:
     if -21.0 <= x <= -12.8 and 20.0 <= y <= 81.8:
         return False
     # Road Junction Signature Stone Monolith & Entrance Piers breathing ring
-    if math.hypot(x - (-12.6), y - 79.4) < 4.2 or math.hypot(x - (-20.1), y - 80.5) < 2.6:
+    ex_st, ey_st, _ = ENTRANCE_STELE_POS
+    if math.hypot(x - ex_st, y - ey_st) < 4.2 or math.hypot(x - (-20.1), y - 80.5) < 2.6:
         return False
     # Artificial lake, octagonal pavilion & waterfall overlook loop
     if -29.2 <= x <= -13.8 and -15.5 <= y <= 1.5:

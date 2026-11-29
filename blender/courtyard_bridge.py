@@ -8,9 +8,24 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
-from config import NAT_LAKE_Z, ART_LAKE_Z, PAVILION_POS, link_obj
+from config import NAT_LAKE_Z, PAVILION_POS, link_obj
+from scene_spec import (
+    BAMBOO_FOUNTAIN_POS,
+    ENTRANCE_STELE_POS,
+    LAKE_BOAT_POS,
+    SE_FIREPIT_POS,
+    SWING_POS,
+    art_lake_point,
+)
 from terrain_water import terrain_height_at
-from mesh_utils import create_mesh_obj, add_box, add_box_bounds, add_cylinder
+from mesh_utils import (
+    add_box,
+    add_box_bounds,
+    add_cylinder,
+    add_walkable_collider_bounds,
+    add_walkable_collider_box,
+    create_mesh_obj,
+)
 
 
 def _add_stone_lantern(name: str, x: float, y: float, z: float, stone_mat, glow_mat, collection: str):
@@ -181,12 +196,8 @@ def _add_hex_pavilion(mats: dict):
     add_box_bounds("PavBridgeE_GlassN", -19.68, -16.10, -6.19, -6.17, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     add_box_bounds("PavBridgeE_GlassS", -19.68, -16.10, -7.43, -7.41, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     # Smooth step-up colliders at both ends of East Bridge (rises toward -X West)
-    ramp_e_in = add_box("Collider_PavRamp_E_In", (-19.92, -6.8, 0.21), (0.85, 1.24, 0.10), mat=walnut, collection="Colliders_Walkable")
-    ramp_e_in.rotation_euler = (0.0, math.radians(16.0), 0.0)
-    ramp_e_in["collider_only"] = True
-    ramp_e_out = add_box("Collider_PavRamp_E_Out", (-15.92, -6.8, 0.07), (0.65, 1.24, 0.08), mat=walnut, collection="Colliders_Walkable")
-    ramp_e_out.rotation_euler = (0.0, math.radians(10.0), 0.0)
-    ramp_e_out["collider_only"] = True
+    add_walkable_collider_box("Collider_PavRamp_E_In", (-19.92, -6.8, 0.21), (0.85, 1.24, 0.10), walnut, (0.0, math.radians(16.0), 0.0))
+    add_walkable_collider_box("Collider_PavRamp_E_Out", (-15.92, -6.8, 0.07), (0.65, 1.24, 0.08), walnut, (0.0, math.radians(10.0), 0.0))
 
     # --- South Footbridge (Y from -13.6 to -8.95, X = -22.0, deck Z = 0.14m) ---
     # Enters dead-center through open South bay (i=5) with zero pillar obstruction!
@@ -203,9 +214,7 @@ def _add_hex_pavilion(mats: dict):
     add_box_bounds("PavBridgeS_BotE", -21.41, -21.35, -13.19, -9.05, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
     add_box_bounds("PavBridgeS_GlassW", -22.63, -22.61, -14.38, -9.08, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     add_box_bounds("PavBridgeS_GlassE", -21.39, -21.37, -13.15, -9.08, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
-    ramp_s_in = add_box("Collider_PavRamp_S_In", (-22.0, -8.92, 0.21), (1.24, 0.85, 0.10), mat=walnut, collection="Colliders_Walkable")
-    ramp_s_in.rotation_euler = (math.radians(16.0), 0.0, 0.0)
-    ramp_s_in["collider_only"] = True
+    add_walkable_collider_box("Collider_PavRamp_S_In", (-22.0, -8.92, 0.21), (1.24, 0.85, 0.10), walnut, (math.radians(16.0), 0.0, 0.0))
 
     # --- Waterfall Overlook Timber Bridge (X from -22.66 to -18.55, Y in [-14.45, -13.15], Z = 0.14m) ---
     # Connects Pavilion South Bridge landing right across the top of the stepped waterfall onto the South Lakeside Path!
@@ -222,9 +231,7 @@ def _add_hex_pavilion(mats: dict):
     add_box_bounds("WfBridge_BotN", -21.34, -18.60, -13.22, -13.16, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
     add_box_bounds("WfBridge_GlassS", -22.60, -18.62, -14.42, -14.40, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     add_box_bounds("WfBridge_GlassN", -21.32, -18.62, -13.20, -13.18, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
-    ramp_wf_out = add_box("Collider_WfBridge_Out", (-18.42, -13.80, 0.07), (0.65, 1.24, 0.08), mat=walnut, collection="Colliders_Walkable")
-    ramp_wf_out.rotation_euler = (0.0, math.radians(10.0), 0.0)
-    ramp_wf_out["collider_only"] = True
+    add_walkable_collider_box("Collider_WfBridge_Out", (-18.42, -13.80, 0.07), (0.65, 1.24, 0.08), walnut, (0.0, math.radians(10.0), 0.0))
 
     # Merged <=10cm child-safe vertical pickets across all 3 Pavilion Bridges
     bm_bpick = bmesh.new()
@@ -252,9 +259,7 @@ def _add_hex_pavilion(mats: dict):
     bm_fglow = bmesh.new()
 
     def _pond_pt(ang_rad: float):
-        wob = 1.0 + 0.10 * math.sin(3 * ang_rad + 0.6) + 0.06 * math.cos(5 * ang_rad)
-        fx = -22.0 + math.cos(ang_rad) * 6.22 * wob
-        fy = -6.8 + math.sin(ang_rad) * 7.56 * wob
+        fx, fy = art_lake_point(ang_rad, 6.22, 7.56)
         if fx > -16.12:
             fx = -16.12  # Keep Path_West_Garden (X >= -16.0) 100% open!
         fz = max(0.0, terrain_height_at(fx, fy))
@@ -299,13 +304,10 @@ def _add_hex_pavilion(mats: dict):
     create_mesh_obj("ArtLake_SafetyFence_CapsGlow", bm_fglow, mat=mats["warm_lantern"], collection=col)
 
 
-def build_courtyard_and_bridge(mats: dict):
-    col = "Courtyard_Bridge"
+def _build_courtyard_paths(mats: dict, col: str):
+    """Build courtyard lawn, bluestone walkway network, rockery islands and stone lanterns."""
     lawn = mats["grass_lawn"]
     stone = mats["bluestone"]
-    teak = mats["wood_teak"]
-    walnut = mats["wood_walnut"]
-    cedar = mats["wood_cedar"]
     rock = mats["boulder_rock"]
     lantern = mats["warm_lantern"]
 
@@ -362,7 +364,14 @@ def build_courtyard_and_bridge(mats: dict):
     )):
         _add_stone_lantern(f"StoneLantern_{idx}", lx, ly, 0.02, mats["plinth_granite"], lantern, col)
 
-    # 3. South Wooden Bridge & Lakeside Viewing Pier (木桥)
+
+def _build_south_bridge_and_boat(mats: dict, col: str):
+    """Build the south wooden bridge, walkable collider, lakeside pier, boat dock and skiff."""
+    teak = mats["wood_teak"]
+    walnut = mats["wood_walnut"]
+    cedar = mats["wood_cedar"]
+    lantern = mats["warm_lantern"]
+
     bridge_z = 0.08
     y_cursor = -15.2
     p_idx = 0
@@ -372,8 +381,7 @@ def build_courtyard_and_bridge(mats: dict):
         p_idx += 1
 
     # Continuous smooth invisible bridge collider deck (zero micro-bouncing across 4cm plank gaps in FPS!)
-    br_col = add_box_bounds("Collider_SouthBridge_Deck", -1.48, 1.48, -23.45, -15.05, 0.03, bridge_z + 0.03, mat=teak, collection="Colliders_Walkable")
-    br_col["collider_only"] = True
+    add_walkable_collider_bounds("Collider_SouthBridge_Deck", -1.48, 1.48, -23.45, -15.05, 0.03, bridge_z + 0.03, teak)
 
     for sx in (-1.40, 1.40):
         add_box_bounds(f"Bridge_Stringer_{sx:.1f}", sx - 0.08, sx + 0.08, -26.8, -15.1, bridge_z - 0.22, bridge_z - 0.02, mat=walnut, collection=col)
@@ -397,7 +405,6 @@ def build_courtyard_and_bridge(mats: dict):
     add_box("Pier_Chair_R", (1.25, -25.2, bridge_z + 0.28), (0.76, 1.55, 0.36), mat=mats["fabric_linen"], collection=col, rot_z_deg=-12.0, bevel=0.04)
     add_cylinder("Pier_SideTable", (0.0, -25.2, bridge_z + 0.28), 0.30, 0.44, mat=cedar, collection=col, segments=16)
 
-    # Low stepped boat mooring dock on East edge of Pier_Deck + angled support stringers + Handcrafted Concave Wooden Skiff (`Lake_Boat_Root`)
     add_box_bounds("Pier_BoatStep0", 2.55, 2.95, -25.85, -24.55, -0.22, -0.14, mat=teak, collection=col)
     add_box_bounds("Pier_BoatStep1", 2.85, 3.25, -25.85, -24.55, -0.52, -0.44, mat=teak, collection=col)
     add_box_bounds("Pier_BoatDock", 3.15, 4.05, -25.95, -24.45, -0.84, -0.74, mat=teak, collection=col)
@@ -409,10 +416,9 @@ def build_courtyard_and_bridge(mats: dict):
 
     boat_root = bpy.data.objects.new("Lake_Boat_Root", None)
     link_obj(boat_root, col)
-    boat_root.location = Vector((5.15, -25.20, NAT_LAKE_Z + 0.04))
+    boat_root.location = Vector((LAKE_BOAT_POS[0], LAKE_BOAT_POS[1], NAT_LAKE_Z + 0.04))
     boat_root.rotation_euler = (0.0, 0.0, math.radians(-8.0))
 
-    # Sculpted curved wooden boat hull w/ true hollowed concave cockpit!
     bm_bh = bmesh.new()
     bmesh.ops.create_cube(bm_bh, size=1.0)
     bmesh.ops.subdivide_edges(bm_bh, edges=bm_bh.edges[:], cuts=5, use_grid_fill=True)
@@ -441,20 +447,21 @@ def build_courtyard_and_bridge(mats: dict):
     for bp in boat_parts[1:]:
         bp.parent = boat_root
 
-    # =========================================================================
-    # 4. ARTIFICIAL LAKE OCTAGONAL RED PAVILION & WATERFALL LOOP BRIDGES
-    # =========================================================================
-    _add_hex_pavilion(mats)
 
-    # =========================================================================
-    # 5. V4 COURTYARD SWING + OUTDOOR DINING DECK & MIRROR POOL
-    # =========================================================================
-    # 5a. Sculptural Walnut & Cedar Timber Garden Swing (X=4.35, Y=1.15, angled -22° toward Pavilion & 5x Lake!)
-    sw_x, sw_y, sw_rot = 4.35, 1.15, -22.0
+def _build_courtyard_swing_and_pool(mats: dict, col: str):
+    """Build the interactive courtyard swing (`Swing_Pivot`), outdoor dining deck and mirror pool."""
+    stone = mats["bluestone"]
+    teak = mats["wood_teak"]
+    walnut = mats["wood_walnut"]
+    cedar = mats["wood_cedar"]
+    rock = mats["boulder_rock"]
+    lantern = mats["warm_lantern"]
+
+    sw_x, sw_y, _ = SWING_POS
+    sw_rot = -22.0
     ang_sw = math.radians(sw_rot)
     ca_s, sa_s = math.cos(ang_sw), math.sin(ang_sw)
     add_box("Courtyard_Swing_Pad", (sw_x, sw_y, 0.025), (2.95, 2.35, 0.04), mat=stone, collection=col, rot_z_deg=sw_rot, bevel=0.01)
-    # Approach stepping stones from Path_EW_Cross_E (Y=-1.7)
     for sy_step in (-1.15, -0.45):
         add_box(f"SteppingStone_Swing_{sy_step:.2f}", (sw_x - 0.15, sy_step, 0.045), (1.05, 0.48, 0.03), mat=mats["travertine"], collection=col, bevel=0.008)
     for side_s, sx_l in (("L", -1.12), ("R", 1.12)):
@@ -462,23 +469,18 @@ def build_courtyard_and_bridge(mats: dict):
             px_w = sw_x + sx_l * ca_s - fy * sa_s
             py_w = sw_y + sx_l * sa_s + fy * ca_s
             tilt_x = math.radians(13.0 if fy < 0 else -13.0)
-            p_obj = add_box(f"Swing_Post_{side_s}_{fy:.1f}", (px_w * 1.0, py_w * 1.0, 1.28), (0.10, 0.10, 2.58), mat=walnut, collection=col, bevel=0.01)
-            # Tilt legs inward toward top header bar along swing's local frame
-            dx_in = (0.28 if fy > 0 else -0.28)
+            p_obj = add_box(f"Swing_Post_{side_s}_{fy:.1f}", (px_w, py_w, 1.28), (0.10, 0.10, 2.58), mat=walnut, collection=col, bevel=0.01)
             p_obj.location = Vector((
                 sw_x + sx_l * ca_s - (fy * 0.52) * sa_s,
                 sw_y + sx_l * sa_s + (fy * 0.52) * ca_s,
                 1.28,
             ))
             p_obj.rotation_euler = (tilt_x, 0.0, ang_sw)
-        # Granite post footings
         add_box(f"Swing_Plinth_{side_s}", (sw_x + sx_l * ca_s, sw_y + sx_l * sa_s, 0.07), (0.24, 1.48, 0.08), mat=mats["plinth_granite"], collection=col, rot_z_deg=sw_rot)
         add_cylinder(f"Swing_Lantern_{side_s}", (sw_x + sx_l * 0.88 * ca_s, sw_y + sx_l * 0.88 * sa_s, 2.38), 0.09, 0.16, mat=lantern, collection=col, segments=12)
-    # Top Beam + Pergola Trellis Slats
     add_box("Swing_TopBeam", (sw_x, sw_y, 2.54), (2.72, 0.14, 0.15), mat=walnut, collection=col, rot_z_deg=sw_rot, bevel=0.012)
     for ts_o in (-0.34, 0.0, 0.34):
         add_box(f"Swing_Trellis_{ts_o:.2f}", (sw_x - ts_o * sa_s, sw_y + ts_o * ca_s, 2.66), (2.90, 0.06, 0.08), mat=cedar, collection=col, rot_z_deg=sw_rot)
-    # 4 Suspension Ropes & Hanging Contoured Teak Swing Seat parented to `Swing_Pivot` for live Three.js swinging!
     swing_pivot = bpy.data.objects.new("Swing_Pivot", None)
     link_obj(swing_pivot, col)
     swing_pivot.location = Vector((sw_x, sw_y, 2.54))
@@ -501,7 +503,7 @@ def build_courtyard_and_bridge(mats: dict):
         )
         pil.parent = swing_pivot
 
-    # 5b. Courtyard West Floating Outdoor Dining Deck & Shallow Mirror Pool (X in [-6.5, -2.5], Y in [-1.25, 3.8])
+    # Courtyard West Floating Outdoor Dining Deck & Shallow Mirror Pool
     add_box_bounds("Courtyard_DiningDeck", -6.50, -2.50, 0.55, 3.80, 0.02, 0.11, mat=teak, collection=col)
     add_box_bounds("Courtyard_DiningStep", -6.10, -2.90, 0.35, 0.55, 0.02, 0.07, mat=stone, collection=col)
     add_cylinder("Courtyard_OutTable_Top", (-4.50, 2.20, 0.85), 0.72, 0.055, mat=mats["travertine"], collection=col, segments=28)
@@ -511,7 +513,6 @@ def build_courtyard_and_bridge(mats: dict):
         rad_c = math.radians(c_ang)
         _add_outdoor_chair(f"Courtyard_OutChair_{ci}", -4.50 + 1.05 * math.cos(rad_c), 2.20 + 1.05 * math.sin(rad_c), 0.11, c_ang + 90.0, teak, mats["fabric_linen"], col)
 
-    # Shallow Granite Mirror Reflecting Pool (Y in [-1.25, 0.35], clear of Path_EW_Cross_W at Y=-1.7!)
     add_box_bounds("Courtyard_MirrorPool_CurbS", -6.30, -2.60, -1.28, -1.14, 0.01, 0.15, mat=mats["plinth_granite"], collection=col)
     add_box_bounds("Courtyard_MirrorPool_CurbN", -6.30, -2.60, 0.24, 0.38, 0.01, 0.15, mat=mats["plinth_granite"], collection=col)
     add_box_bounds("Courtyard_MirrorPool_CurbW", -6.30, -6.16, -1.28, 0.38, 0.01, 0.15, mat=mats["plinth_granite"], collection=col)
@@ -526,9 +527,13 @@ def build_courtyard_and_bridge(mats: dict):
         m_obj = create_mesh_obj(f"Courtyard_MirrorRock_{mi}", bm_mp, mat=rock, collection=col, smooth=True)
         m_obj.location = Vector((mx, my, 0.10))
 
-    # =========================================================================
-    # 6. SW LAKESIDE PANORAMIC VIEWING BENCH (X=-10.8, Y=-12.6 facing 262m Lake)
-    # =========================================================================
+
+def _build_lakeside_bench(mats: dict, col: str):
+    """Build SW lakeside panoramic viewing bench."""
+    stone = mats["bluestone"]
+    teak = mats["wood_teak"]
+    lantern = mats["warm_lantern"]
+
     add_box_bounds("Lakeside_Bench_Pad", -12.6, -9.0, -13.6, -11.5, 0.01, 0.05, mat=stone, collection=col)
     for sy_b in (-11.10, -10.50):
         add_box(f"SteppingStone_Bench_{sy_b:.2f}", (-10.8, sy_b, 0.045), (1.15, 0.46, 0.028), mat=mats["travertine"], collection=col, bevel=0.008)
@@ -540,10 +545,16 @@ def build_courtyard_and_bridge(mats: dict):
     b_back = add_box("Lakeside_Bench_Back", (-10.8, -11.92, 0.74), (2.72, 0.07, 0.48), mat=teak, collection=col, bevel=0.015)
     b_back.rotation_euler = (math.radians(-14.0), 0.0, 0.0)
 
-    # =========================================================================
-    # 7. EAST ORIENTAL MOSS-STONE ZEN GARDEN, WOODLAND TRAIL & FOREST TEA DECK
-    # =========================================================================
-    # 7a. Zen Dry-Landscape Moss & Boulder Court (`枯山水苔石微景`, X in [16.0, 20.8], Y in [4.2, 11.4])
+
+def _build_east_zen_garden(mats: dict, col: str):
+    """Build East Zen dry-landscape moss garden, woodland stroll steps, tea deck and bamboo fountain."""
+    stone = mats["bluestone"]
+    teak = mats["wood_teak"]
+    walnut = mats["wood_walnut"]
+    cedar = mats["wood_cedar"]
+    rock = mats["boulder_rock"]
+    lantern = mats["warm_lantern"]
+
     add_box_bounds("EastZen_Gravel", 16.0, 20.8, 4.2, 11.4, 0.005, 0.042, mat=mats["raked_gravel"], collection=col, bevel=0.008)
     add_box_bounds("EastZen_Curb_W", 15.88, 16.0, 4.10, 11.50, 0.01, 0.10, mat=mats["plinth_granite"], collection=col)
     add_box_bounds("EastZen_Curb_E", 20.8, 20.92, 4.10, 11.50, 0.01, 0.10, mat=mats["plinth_granite"], collection=col)
@@ -589,20 +600,17 @@ def build_courtyard_and_bridge(mats: dict):
         zr_obj.location = Vector((rx_r, ry_r, sz_r * 0.28 + 0.04))
         zr_obj.rotation_euler = (0.0, 0.0, math.radians(rot_r))
 
-    # 7b. Meandering Natural Bluestone Woodland Stroll Loop (zero ditch — effortless woodland walking!)
     woodland_steps = [
-        (15.55, 1.35), (16.45, 1.25), (17.40, 1.25), (18.35, 1.25), (19.30, 1.30),  # East Garden Path -> Forest Tea Deck Step
-        (16.65, 0.15), (17.15, -1.55), (16.95, -3.45), (16.40, -5.35), (15.85, -7.20), (15.40, -8.75),  # South Woodland Loop
-        (15.55, 3.70), (15.50, 11.95), (16.85, 12.60), (18.60, 12.55), (19.95, 11.80),  # North Zen Court Frame Loop
+        (15.55, 1.35), (16.45, 1.25), (17.40, 1.25), (18.35, 1.25), (19.30, 1.30),
+        (16.65, 0.15), (17.15, -1.55), (16.95, -3.45), (16.40, -5.35), (15.85, -7.20), (15.40, -8.75),
+        (15.55, 3.70), (15.50, 11.95), (16.85, 12.60), (18.60, 12.55), (19.95, 11.80),
     ]
     for si, (sx_t, sy_t) in enumerate(woodland_steps):
         add_box(f"SteppingStone_EastGarden_{si}", (sx_t, sy_t, 0.028), (0.78, 0.62, 0.042), mat=stone, collection=col, rot_z_deg=(si * 29.0) % 40.0 - 20.0, bevel=0.012)
 
-    # 7c. Expanded Forest Shade Tea & Yoga Pavilion Deck (X=20.4..24.8, Y=-0.8..3.4, nestled directly on mossy woodland floor)
     eb_z = 0.14
     add_box_bounds("EastForest_Deck_Step", 19.85, 20.40, 0.40, 2.20, 0.01, 0.08, mat=mats["plinth_granite"], collection=col)
     add_box_bounds("EastForest_Deck_Platform", 20.40, 24.80, -0.80, 3.40, 0.02, eb_z, mat=teak, collection=col)
-    # Architectural L-Shaped Bronze & Cedar Overhead Arbor Frame covering the East seating half
     arbor_z = 2.68
     for ax_p, ay_p in ((24.65, -0.65), (24.65, 3.25), (20.55, 3.25), (22.40, -0.65)):
         add_box_bounds(f"EastForest_ArborPost_{ax_p:.2f}_{ay_p:.2f}", ax_p - 0.045, ax_p + 0.045, ay_p - 0.045, ay_p + 0.045, eb_z, arbor_z, mat=mats["bronze_frame"], collection=col)
@@ -626,8 +634,7 @@ def build_courtyard_and_bridge(mats: dict):
     for st_i, (sx_s, sy_s) in enumerate(((21.25, -1.75), (22.65, -1.95))):
         add_cylinder(f"EastForest_StoneStool_{st_i}", (sx_s, sy_s, 0.20), 0.34, 0.36, mat=rock, collection=col, segments=12)
 
-    # 7d. Zen Bamboo Fountain Outside Study East Window (Study_BambooFountain at X=16.15, Y=2.55!)
-    fx_b, fy_b = 16.15, 2.55
+    fx_b, fy_b, _ = BAMBOO_FOUNTAIN_POS
     add_cylinder("Study_BambooFountain_Pad", (fx_b, fy_b, 0.025), 0.68, 0.04, mat=mats["plinth_granite"], collection=col, segments=18)
     add_cylinder("Study_BambooFountain_Basin", (fx_b, fy_b, 0.22), 0.42, 0.36, mat=rock, collection=col, segments=18)
     add_cylinder("Study_BambooFountain_Water", (fx_b, fy_b, 0.39), 0.33, 0.02, mat=mats["water_artificial"], collection="Water", segments=18)
@@ -636,26 +643,28 @@ def build_courtyard_and_bridge(mats: dict):
     sp.rotation_euler = (0.0, math.radians(78.0), 0.0)
     add_cylinder("Study_BambooFountain_Stream", (fx_b - 0.10, fy_b, 0.48), 0.016, 0.18, mat=mats["water_foam"], collection="Water", segments=8)
 
-    # =========================================================================
-    # 8. ESTATE ROAD-JUNCTION SIGNATURE STONE STELE & SE LAKESIDE STARLIGHT FIRE PIT
-    # =========================================================================
-    # Signature Granite Monolith relocated to North Rural Road <-> Driveway Junction (`X=-12.6, Y=79.4`)
-    # angled -32° to welcome arrivals cleanly! (NW herb garden completely removed per owner request.)
-    add_box("Entry_StonePad", (-12.60, 79.40, 0.025), (2.85, 3.25, 0.05), mat=stone, collection=col, rot_z_deg=-32.0, bevel=0.012)
-    add_box("Entry_StoneBase", (-12.60, 79.40, 0.18), (1.05, 2.35, 0.32), mat=rock, collection=col, rot_z_deg=-32.0, bevel=0.05)
-    add_box("Entry_StoneStele", (-12.60, 79.40, 1.18), (0.38, 1.65, 1.85), mat=mats["plinth_granite"], collection=col, rot_z_deg=-32.0, bevel=0.03)
-    add_box("Entry_StoneInlay", (-12.42, 79.52, 1.26), (0.04, 0.28, 1.22), mat=mats["brass_handle"], collection=col, rot_z_deg=-32.0)
-    add_box("Entry_StoneLight", (-12.22, 79.64, 0.06), (0.18, 0.65, 0.06), mat=lantern, collection=col, rot_z_deg=-32.0)
 
-    # Twin Low Granite & Bronze Entrance Gate Piers framing the Driveway Mouth (Y=80.5)
+def _build_entrance_and_firepit(mats: dict, col: str):
+    """Build north road-junction stele, entrance gate piers, SE lakeside fire pit and garden bollards."""
+    stone = mats["bluestone"]
+    teak = mats["wood_teak"]
+    rock = mats["boulder_rock"]
+    lantern = mats["warm_lantern"]
+
+    ex_s, ey_s, _ = ENTRANCE_STELE_POS
+    add_box("Entry_StonePad", (ex_s, ey_s, 0.025), (2.85, 3.25, 0.05), mat=stone, collection=col, rot_z_deg=-32.0, bevel=0.012)
+    add_box("Entry_StoneBase", (ex_s, ey_s, 0.18), (1.05, 2.35, 0.32), mat=rock, collection=col, rot_z_deg=-32.0, bevel=0.05)
+    add_box("Entry_StoneStele", (ex_s, ey_s, 1.18), (0.38, 1.65, 1.85), mat=mats["plinth_granite"], collection=col, rot_z_deg=-32.0, bevel=0.03)
+    add_box("Entry_StoneInlay", (ex_s + 0.18, ey_s + 0.12, 1.26), (0.04, 0.28, 1.22), mat=mats["brass_handle"], collection=col, rot_z_deg=-32.0)
+    add_box("Entry_StoneLight", (ex_s + 0.38, ey_s + 0.24, 0.06), (0.18, 0.65, 0.06), mat=lantern, collection=col, rot_z_deg=-32.0)
+
     for gp_side, gp_x in (("W", -20.10), ("E", -13.70)):
         add_box(f"EntryGate_PierBase_{gp_side}", (gp_x, 80.50, 0.14), (0.58, 0.58, 0.28), mat=rock, collection=col, bevel=0.03)
         add_box(f"EntryGate_PierCol_{gp_side}", (gp_x, 80.50, 0.72), (0.44, 0.44, 0.90), mat=mats["plinth_granite"], collection=col, bevel=0.02)
         add_box(f"EntryGate_PierGlow_{gp_side}", (gp_x, 80.50, 1.24), (0.28, 0.28, 0.16), mat=lantern, collection=col)
         add_box(f"EntryGate_PierCap_{gp_side}", (gp_x, 80.50, 1.35), (0.50, 0.50, 0.06), mat=mats["bronze_frame"], collection=col, bevel=0.01)
 
-    # SE Lakeside Peninsula Sunken Starlight Fire Pit (`X=10.5, Y=-12.6`)
-    fpx, fpy = 10.5, -12.6
+    fpx, fpy, _ = SE_FIREPIT_POS
     add_cylinder("SE_FirePit_Pad", (fpx, fpy, 0.03), 2.45, 0.05, mat=stone, collection=col, segments=28)
     for sy_fp in (-10.65, -9.95):
         add_box(f"SteppingStone_FirePit_{sy_fp:.2f}", (fpx, sy_fp, 0.045), (1.05, 0.46, 0.028), mat=mats["travertine"], collection=col, bevel=0.008)
@@ -673,12 +682,20 @@ def build_courtyard_and_bridge(mats: dict):
         bx_b, by_b = fpx + 1.72 * math.cos(rad_b), fpy + 1.72 * math.sin(rad_b)
         add_box(f"SE_FirePit_Bench_{b_idx}", (bx_b, by_b, 0.24), (0.48, 1.18, 0.38), mat=teak, collection=col, rot_z_deg=ang_fp, bevel=0.02)
 
-    # =========================================================================
-    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG ZEN GARDEN, ENTRANCE & FIRE PIT
-    # =========================================================================
     for bi, (bx_l, by_l) in enumerate((
         (16.95, 0.45), (15.65, 4.10), (15.65, 11.45), (21.15, 11.45),
         (15.75, -4.10), (20.15, 3.30), (20.15, -0.70), (-14.10, 77.50),
         (-19.70, 77.50), (2.75, -0.15), (-2.30, -0.45), (8.35, -12.6), (12.65, -12.6),
     )):
         _add_aman_bollard(f"GardenBollard_{bi}", bx_l, by_l, 0.02, mats["bronze_frame"], lantern, col)
+
+
+def build_courtyard_and_bridge(mats: dict):
+    col = "Courtyard_Bridge"
+    _build_courtyard_paths(mats, col)
+    _build_south_bridge_and_boat(mats, col)
+    _add_hex_pavilion(mats)
+    _build_courtyard_swing_and_pool(mats, col)
+    _build_lakeside_bench(mats, col)
+    _build_east_zen_garden(mats, col)
+    _build_entrance_and_firepit(mats, col)

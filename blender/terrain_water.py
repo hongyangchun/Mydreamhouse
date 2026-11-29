@@ -1,57 +1,53 @@
 """
-v2 Sculpted Terrain, Realistic Natural & Artificial Lakes, Multi-Stream Waterfall,
+Sculpted Terrain, Realistic Natural & Artificial Lakes, Multi-Stream Waterfall,
 Notched Lotus Pads & Multi-Petal Lotus Flowers, Lakeside Reeds, Pebble Shorelines,
 Rural Road, Driveway & Detailed Modern Parked Vehicles.
 """
 import math
 import random
-import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
-from config import GROUND_Z, NAT_LAKE_Z, ART_LAKE_Z
+from config import GROUND_Z, NAT_LAKE_Z, ART_LAKE_Z, PAVILION_POS
+from scene_spec import smoothstep, natural_shore_y, art_lake_wobble, art_lake_point
 from mesh_utils import create_mesh_obj, add_box_bounds, add_box, add_cylinder, instantiate_mesh
-
-
-def _smoothstep(edge0: float, edge1: float, x: float) -> float:
-    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
-    return t * t * (3.0 - 2.0 * t)
 
 
 def terrain_height_at(x: float, y: float) -> float:
     z = GROUND_Z
 
     # Natural lake shoreline south of Y ≈ -16.2
-    shore_y = -16.4 + 1.3 * math.sin(x * 0.085) + 0.6 * math.cos(x * 0.21)
+    shore_y = natural_shore_y(x)
     bridge_protect = math.exp(-((x / 4.2) ** 2))
     shore_y = shore_y * (1.0 - 0.55 * bridge_protect) + (-16.2) * (0.55 * bridge_protect)
     if y < shore_y + 1.8:
-        t_nat = _smoothstep(shore_y + 1.8, shore_y - 3.6, y)
+        t_nat = smoothstep(shore_y + 1.8, shore_y - 3.6, y)
         z = min(z, -2.55 * t_nat)
 
-    # Artificial lake basin centered around (-22.0, -6.8)
-    dx = (x - (-22.0)) / 5.5
-    dy = (y - (-6.8)) / 6.9
+    # Artificial lake basin centered around PAVILION_POS
+    px, py, _ = PAVILION_POS
+    dx = (x - px) / 5.5
+    dy = (y - py) / 6.9
     ang = math.atan2(dy, dx)
-    rad = math.hypot(dx, dy) / (1.0 + 0.10 * math.sin(3 * ang + 0.6) + 0.06 * math.cos(5 * ang))
-    islet_dist = math.hypot(x - (-22.0), y - (-6.8))
+    rad = math.hypot(dx, dy) / art_lake_wobble(ang)
+    islet_dist = math.hypot(x - px, y - py)
     if rad < 1.25:
-        t_art = _smoothstep(1.25, 0.72, rad)
+        t_art = smoothstep(1.25, 0.72, rad)
         basin_z = -1.35 * t_art
         if islet_dist < 2.6:
-            t_islet = _smoothstep(2.6, 1.7, islet_dist)
+            t_islet = smoothstep(2.6, 1.7, islet_dist)
             basin_z = basin_z * (1.0 - t_islet) + 0.05 * t_islet
         z = min(z, basin_z) if islet_dist >= 2.2 else max(basin_z, -0.05)
 
     # Waterfall spillway channel connecting artificial lake to natural lake
     if -18.5 <= y <= -12.0 and -22.5 <= x <= -18.5:
-        t_chan = _smoothstep(2.0, 0.8, abs(x - (-20.4)))
-        t_drop = _smoothstep(-12.2, -17.0, y)
+        t_chan = smoothstep(2.0, 0.8, abs(x - (-20.4)))
+        t_drop = smoothstep(-12.2, -17.0, y)
         chan_z = -0.85 * (1.0 - t_drop) + (-1.85) * t_drop
         z = min(z, chan_z * t_chan + z * (1.0 - t_chan))
 
     # Gentle natural hills outside flat residential zone & rising wooded hillside north of distant rural road (Y > 89.0)
-    compound_mask = min(1.0, _smoothstep(24.5, 34.0, abs(x)) + _smoothstep(24.0, 33.0, max(0.0, y - 6.0)))
+    compound_mask = min(1.0, smoothstep(24.5, 34.0, abs(x)) + smoothstep(24.0, 33.0, max(0.0, y - 6.0)))
     in_flat_feature = (
         (-23.0 <= x <= -10.0 and 76.5 <= y <= 82.0) or  # Road Junction Signature Stone Plinth & Entrance Piers
         (14.8 <= x <= 26.5 and -8.5 <= y <= 14.5) or    # East Zen Dry-Landscape Moss Garden + Woodland Tea Deck
@@ -61,7 +57,7 @@ def terrain_height_at(x: float, y: float) -> float:
         hill = 0.55 * math.sin(x * 0.11 + 0.4) * math.cos(y * 0.13) + 0.35 * math.sin(x * 0.23 - y * 0.19)
         z += max(0.0, hill) * 0.80 * compound_mask
     elif y > 89.0:
-        t_back = _smoothstep(89.0, 112.0, y)
+        t_back = smoothstep(89.0, 112.0, y)
         z += t_back * (5.8 + 1.5 * math.sin(x * 0.085) + 0.9 * math.cos(x * 0.15))
 
     return z
@@ -123,7 +119,7 @@ def build_terrain_and_water(mats: dict):
     for v in bm_far.verts:
         v.co.x *= 340.0
         v.co.y = -305.0 + v.co.y * 28.0
-        edge_t = _smoothstep(-277.0, -298.0, v.co.y)
+        edge_t = smoothstep(-277.0, -298.0, v.co.y)
         v.co.z = -2.2 + edge_t * (11.5 + 3.8 * math.sin(v.co.x * 0.025) + 2.4 * math.cos(v.co.x * 0.055))
     create_mesh_obj("Terrain_FarShore", bm_far, mat=mats["grass_wild"], collection="Terrain", smooth=True, uv_scale=0.16)
 
@@ -131,16 +127,15 @@ def build_terrain_and_water(mats: dict):
     bm_art = bmesh.new()
     segs_a = 56
     rings_a = 3
-    v_center = bm_art.verts.new((-22.0, -6.8, ART_LAKE_Z))
+    px_art, py_art, _ = PAVILION_POS
+    v_center = bm_art.verts.new((px_art, py_art, ART_LAKE_Z))
     ring_verts = []
     for ri in range(1, rings_a + 1):
         frac_r = ri / rings_a
         row = []
         for si in range(segs_a):
             ang = (si / segs_a) * 2.0 * math.pi
-            wobble = 1.0 + 0.10 * math.sin(3 * ang + 0.6) + 0.06 * math.cos(5 * ang)
-            px_a = -22.0 + math.cos(ang) * 5.7 * wobble * frac_r
-            py_a = -6.8 + math.sin(ang) * 7.1 * wobble * frac_r
+            px_a, py_a = art_lake_point(ang, 5.7 * frac_r, 7.1 * frac_r)
             row.append(bm_art.verts.new((px_a, py_a, ART_LAKE_Z)))
         ring_verts.append(row)
     for si in range(segs_a):
@@ -182,7 +177,7 @@ def build_terrain_and_water(mats: dict):
         rx = rng.uniform(-60.0, 60.0)
         if -3.0 < rx < 3.0:
             continue
-        sy = -16.4 + 1.3 * math.sin(rx * 0.085) + 0.6 * math.cos(rx * 0.21)
+        sy = natural_shore_y(rx)
         ry = sy + rng.uniform(-0.9, 0.7)
         # Keep Pavilion South Bridge & Waterfall Overlook Promenade clear!
         if -23.6 <= rx <= -14.0 and -15.0 <= ry <= -12.4:
@@ -195,9 +190,7 @@ def build_terrain_and_water(mats: dict):
         ang = (i / 32.0) * 2.0 * math.pi
         if -1.95 < ang < -1.15 or -0.32 < ang < 0.32:
             continue
-        wobble = 1.0 + 0.10 * math.sin(3 * ang + 0.6) + 0.06 * math.cos(5 * ang)
-        rx = -22.0 + math.cos(ang) * 5.75 * wobble
-        ry = -6.8 + math.sin(ang) * 7.15 * wobble
+        rx, ry = art_lake_point(ang, 5.75, 7.15)
         if -23.4 <= rx <= -14.0 and -14.8 <= ry <= -12.6:
             continue
         rz = max(ART_LAKE_Z - 0.06, terrain_height_at(rx, ry))
@@ -223,7 +216,7 @@ def build_terrain_and_water(mats: dict):
         rx = rng.uniform(-30.0, 26.0)
         if -3.6 < rx < 3.6:
             continue
-        sy = -16.4 + 1.3 * math.sin(rx * 0.085) + 0.6 * math.cos(rx * 0.21)
+        sy = natural_shore_y(rx)
         ry = sy - rng.uniform(0.2, 1.1)
         instantiate_mesh(f"Lake_Reed_{i}", src_reed, (rx, ry, NAT_LAKE_Z - 0.10), rot_z_deg=rng.uniform(0, 360), scale=(1.0, 1.0, rng.uniform(0.85, 1.25)), collection="Terrain")
 

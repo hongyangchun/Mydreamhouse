@@ -1,23 +1,44 @@
 """
-v7 Architectural CAD Construction Blueprint Generator (`施工图总图`).
-Produces crisp multi-panel technical vector drawings directly from exact building coordinates:
-  - Panel A: 一层建筑施工平面图 (1F Floor Plan, 1:100) w/ axes, mm dimensions, doors, stairs, pit & rooms
-  - Panel B: 二层及树屋施工平面图 (2F & Treehouse Plan, 1:100) w/ 270° terrace, onsen, skybridge & security gate
+Architectural CAD Construction Blueprint Generator (`施工图总图`).
+Produces crisp multi-panel technical vector drawings directly from `scene_spec` SSOT:
+  - Panel A: 一层建筑施工平面图 (1F Floor Plan, 1:100) w/ axes, mm dimensions, doors, stairs & rooms
+  - Panel B: 二层及树屋施工平面图 (2F & Treehouse Plan, 1:100) w/ 254.6m² terrace, onsen, skybridge & security gate
   - Panel C: 总平面及安全景观布置图 (Site & Landscape Master Plan, 1:350)
   - Panel D: 南向立面及安缦立边屋顶剖面标高图 (South Elevation & Roof Section)
   - Panel E: 面积汇总表、防坠安全及施工技术说明、标准图签 (Area Schedule & Title Block)
-Exports SVG (`renders/construction_blueprint.svg` & `web/public/blueprint.svg`) and converts PNG (`renders/construction_blueprint.png`) via macOS `qlmanage`.
+Exports SVG (`renders/construction_blueprint.svg` & `web/public/blueprint.svg`) and converts PNG (`renders/construction_blueprint.png`).
 """
-import os
 import math
+import os
 import shutil
 import subprocess
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-OUT_SVG = os.path.join(PROJECT_DIR, "renders", "construction_blueprint.svg")
-OUT_PNG = os.path.join(PROJECT_DIR, "renders", "construction_blueprint.png")
-WEB_SVG = os.path.join(PROJECT_DIR, "web", "public", "blueprint.svg")
+from scene_spec import (
+    BAMBOO_FOUNTAIN_POS,
+    BLUEPRINT_PNG,
+    BLUEPRINT_SVG,
+    CHIMNEY_TOP_Z,
+    FLOOR1_Z,
+    FLOOR2_Z,
+    MAIN_RIDGE_Z,
+    NAT_LAKE_Z,
+    PAVILION_POS,
+    PROJECT_META,
+    SE_FIREPIT_POS,
+    SWING_POS,
+    TOP2_Z,
+    TREEHOUSE_DECK_Z,
+    TREEHOUSE_POS,
+    WEB_BLUEPRINT_SVG,
+    WINDOW_HEAD_1F_Z,
+    art_lake_point,
+    ensure_script_dir,
+)
+
+ensure_script_dir()
+OUT_SVG = BLUEPRINT_SVG
+OUT_PNG = BLUEPRINT_PNG
+WEB_SVG = WEB_BLUEPRINT_SVG
 
 FONT_SANS = "'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif"
 FONT_MONO = "'Menlo', 'SF Mono', 'Monaco', monospace"
@@ -129,15 +150,20 @@ class BlueprintBuilder:
         return header + "\n".join(self.els) + "\n</svg>\n"
 
 
-def generate():
+def build_blueprint_svg() -> str:
+    """Build the complete CAD construction blueprint SVG string from `scene_spec` SSOT."""
     b = BlueprintBuilder(3200, 2200)
+    proj_name = PROJECT_META["name"]
+    proj_sub = PROJECT_META["subtitle"]
+    proj_ver = PROJECT_META["version"]
+    proj_scheme = PROJECT_META["scheme"]
 
     # Outer architectural drawing border & header banner
     b.rect(24, 24, 3152, 2152, stroke="#6eb3e8", sw=3)
     b.rect(34, 34, 3132, 2132, stroke="#3c6b96", sw=1.5)
     b.rect(34, 34, 3132, 74, fill="#10253f", stroke="#4d82b0", sw=1.5)
-    b.text(72, 71, "山水幽居 v9 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（方案A · 上坡下平）", size=28, fill="#ffffff", anchor="west", weight="bold")
-    b.text(3120, 71, "比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 阶段: v9 施工详图", size=18, fill="#9bd0ff", anchor="east", mono=True)
+    b.text(72, 71, f"{proj_name} {proj_ver} · 4室4卫现代东方山居合院 建筑与园林全套施工总图（{proj_scheme}）", size=28, fill="#ffffff", anchor="west", weight="bold")
+    b.text(3120, 71, f"比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 阶段: {proj_ver} 施工详图", size=18, fill="#9bd0ff", anchor="east", mono=True)
 
     # Panel dividers
     b.rect(52, 128, 1730, 1180, fill="#0d2038", stroke="#38648c", sw=1.6)   # Panel A: 1F Floor Plan
@@ -157,7 +183,7 @@ def generate():
         return (ox1 + x * s1, oy1 - y * s1)
 
     b.text(80, 162, "A · 一层建筑施工平面图  1F CONSTRUCTION FLOOR PLAN  (1:100)", size=21, fill="#8ad4ff", anchor="west", weight="bold")
-    b.text(1748, 162, "室内地坪 ±0.000 = +0.360m", size=15, fill="#a3c3e0", anchor="east", mono=True)
+    b.text(1748, 162, f"室内地坪 ±0.000 = +{FLOOR1_Z:.3f}m", size=15, fill="#a3c3e0", anchor="east", mono=True)
 
     # Structural Axis Grid Bubbles
     x_axes = [("1", -13.0), ("2", -9.8), ("3", -7.4), ("4", -5.4), ("5", 3.2), ("6", 7.4), ("7", 9.0), ("8", 13.0)]
@@ -217,7 +243,7 @@ def generate():
     room_box(-6.16, -2.74, -1.14, 0.24, fill="#0b3c54", stroke="#3fb8e8", sw=1.4)
     b.text(*p1(-4.45, -0.45), "镜面锦鲤池", size=12, fill="#6ee0ff")
     b.rect(p1(2.9, 2.3)[0], p1(2.9, 2.3)[1], 2.9 * s1, 2.35 * s1, fill="none", stroke="#f0be7a", sw=1.4, dash="4,3")
-    b.text(*p1(4.35, 1.15), "中庭秋千", size=13, fill="#f0be7a")
+    b.text(*p1(SWING_POS[0], SWING_POS[1]), "中庭秋千", size=13, fill="#f0be7a")
 
     # Flat Flush 50m² Living Lounge + North-Wall Study Bookshelf + Architectural Fireplace & Chimney Flue
     room_box(-3.65, 0.25, 8.55, 12.10, fill="#112b49", stroke="#4d82b0", sw=1.2, dash="5,4")
@@ -292,7 +318,7 @@ def generate():
         (-10.2, -1.2, "8人观湖餐厅", "37.5 m²"),
         (-6.4, 11.2, "公共客卫1", "6.6 m²"),
         (-1.1, 11.2, "围炉大客厅", "50.7 m²"),
-        (0.0, 13.7, "北向采光长廊 (+0.360)", "32.6 m²"),
+        (0.0, 13.7, f"北向采光长廊 (+{FLOOR1_Z:.3f})", "32.6 m²"),
         (5.6, 9.0, "长辈套房(卧1)", "19.9 m²"),
         (4.25, 11.75, "套卫2", "4.8 m²"),
         (8.2, 8.2, "东厢采光廊", "14.9 m²"),
@@ -318,7 +344,7 @@ def generate():
         return (ox2 + x * s2, oy2 - y * s2)
 
     b.text(1826, 158, "B · 二层全通屋顶露台、主卧隐私隔墙及树屋图  2F & TREEHOUSE  (1:100)", size=20, fill="#8ad4ff", anchor="west", weight="bold")
-    b.text(1826, 192, "二层标高 +4.050m  |  东西厢屋顶拉平全通 254.6m² U型空中花园  |  树屋 +3.850m", size=14, fill="#a3c3e0", anchor="west", mono=True)
+    b.text(1826, 192, f"二层标高 +{FLOOR2_Z:.3f}m  |  东西厢屋顶拉平全通 254.6m² U型空中花园  |  树屋 +{TREEHOUSE_DECK_Z:.3f}m", size=14, fill="#a3c3e0", anchor="west", mono=True)
 
     # U-Shaped Continuous Teak Sky Terrace (~255m2 connecting 2F + West Wing + East Wing flat roofs!)
     def room2(x0, x1, y0, y1, fill="#15324e", stroke="#5e9ad4", sw=1.4, dash=None):
@@ -365,13 +391,13 @@ def generate():
     room2(10.55, 11.85, 14.00, 17.42, fill="#1a4168", stroke="#ffda75", sw=2.0)
     b.text(*p2(11.2, 15.7), "空中安全吊桥", size=11, fill="#ffda75", rot=-90, weight="bold")
     room2(10.30, 12.10, 17.40, 19.05, fill="#1a4168", stroke="#ffda75", sw=1.8)
-    tx, ty = 11.2, 21.8
+    tx, ty, _ = TREEHOUSE_POS
     deck_pts = [p2(tx + 3.15 * math.cos(math.radians(i * 45 + 22.5)), ty + 3.15 * math.sin(math.radians(i * 45 + 22.5))) for i in range(8)]
     cab_pts = [p2(tx + 2.10 * math.cos(math.radians(i * 45 + 22.5)), ty + 2.10 * math.sin(math.radians(i * 45 + 22.5))) for i in range(8)]
     b.polygon(deck_pts, fill="#143252", stroke="#7dc8ff", sw=1.8)
     b.polygon(cab_pts, fill="#19456b", stroke="#ffffff", sw=2.2)
     b.circle(*p2(tx + 0.50, ty + 0.45), 0.50 * s2, fill="#3b2c20", stroke="#e8b878", sw=1.6)
-    b.text(*p2(tx, ty + 3.85), "东北树屋书房 (+3.850m) · 2F独享入口", size=13, fill="#7ee8ff", weight="bold")
+    b.text(*p2(tx, ty + 3.85), f"东北树屋书房 (+{TREEHOUSE_DECK_Z:.3f}m) · 2F独享入口", size=13, fill="#7ee8ff", weight="bold")
 
     # 2F & Wing-Roof Sky Terrace Labels
     for rx, ry, rname, rarea in (
@@ -405,7 +431,7 @@ def generate():
 
     # Natural Lake south of Y=-16.4
     b.rect(75, p3(0, -16.4)[1], 1095, 2120 - p3(0, -16.4)[1], fill="#0b354d", stroke="#3898c8", sw=1.5)
-    b.text(*p3(15.5, -21.2), "南侧 262m 天然大湖 WATER_NATURAL (-1.150m)", size=13, fill="#6ee0ff", weight="bold")
+    b.text(*p3(15.5, -21.2), f"南侧 262m 天然大湖 WATER_NATURAL ({NAT_LAKE_Z:.3f}m)", size=13, fill="#6ee0ff", weight="bold")
 
     # Rural road (67m north buffer) + long branch driveway + widened 6.6m turnaround & rear-cantilevered carport
     b.rect(p3(-19.2, 24.5)[0], p3(-19.2, 24.5)[1], 4.6 * s3, 23.5 * s3, fill="#1a2636", stroke="#7d8ea3", sw=1.2)
@@ -421,15 +447,16 @@ def generate():
     fence_pts = []
     for si in range(48):
         ang = (si / 48.0) * 2.0 * math.pi
-        wob = 1.0 + 0.10 * math.sin(3 * ang + 0.6) + 0.06 * math.cos(5 * ang)
-        art_pts.append(p3(-22.0 + math.cos(ang) * 5.7 * wob, -6.8 + math.sin(ang) * 7.1 * wob))
-        fx = max(-29.0, min(-16.12, -22.0 + math.cos(ang) * 6.22 * wob))
-        fence_pts.append(p3(fx, -6.8 + math.sin(ang) * 7.56 * wob))
+        art_pts.append(p3(*art_lake_point(ang, 5.7, 7.1)))
+        fx_raw, fy_f = art_lake_point(ang, 6.22, 7.56)
+        fx = max(-29.0, min(-16.12, fx_raw))
+        fence_pts.append(p3(fx, fy_f))
     b.polygon(art_pts, fill="#0e4f66", stroke="#52d6ff", sw=2.0)
     b.polygon(fence_pts, fill="none", stroke="#ff8f5e", sw=2.0, dash="6,3")
-    b.circle(*p3(-22.0, -6.8), 2.8 * s3, fill="#70231e", stroke="#ff826e", sw=1.8)
-    b.text(*p3(-22.0, -6.8), "飞檐红亭", size=12, fill="#ffd6ce", weight="bold")
-    b.text(*p3(-22.0, -15.4), "滨水防坠安全围栏 H=1.05m", size=12, fill="#ff9f76", weight="bold")
+    px_pav, py_pav, _ = PAVILION_POS
+    b.circle(*p3(px_pav, py_pav), 2.8 * s3, fill="#70231e", stroke="#ff826e", sw=1.8)
+    b.text(*p3(px_pav, py_pav), "飞檐红亭", size=12, fill="#ffd6ce", weight="bold")
+    b.text(*p3(px_pav, -15.4), "滨水防坠安全围栏 H=1.05m", size=12, fill="#ff9f76", weight="bold")
 
     # House footprint outline in Site Plan
     house_poly = [
@@ -445,16 +472,18 @@ def generate():
     b.rect(p3(-2.6, -23.4)[0], p3(-2.6, -23.4)[1], 5.2 * s3, 3.6 * s3, fill="#4f3926", stroke="#e8be86", sw=1.4)
     b.text(*p3(0.0, -25.2), "亲水栈台 + 小舟", size=11, fill="#ffdca8")
     b.text(*p3(-10.8, -12.6), "西南观景长椅", size=11, fill="#cce8ff")
-    b.circle(*p3(10.5, -12.6), 2.3 * s3, fill="#24313f", stroke="#ff964f", sw=1.6)
-    b.text(*p3(10.5, -12.6), "星空篝火坑", size=11, fill="#ffb37a")
+    fpx, fpy, _ = SE_FIREPIT_POS
+    b.circle(*p3(fpx, fpy), 2.3 * s3, fill="#24313f", stroke="#ff964f", sw=1.6)
+    b.text(*p3(fpx, fpy), "星空篝火坑", size=11, fill="#ffb37a")
 
     # East Zen Dry-Landscape Garden & Forest Tea Deck (ZERO ditch!)
     b.rect(p3(16.0, 11.4)[0], p3(16.0, 11.4)[1], 4.8 * s3, 7.2 * s3, fill="#253b45", stroke="#cce6e2", sw=1.6)
     b.text(*p3(18.4, 7.8), "东林苔石\n枯山水", size=12, fill="#e6fffa", weight="bold")
     b.rect(p3(20.4, 3.4)[0], p3(20.4, 3.4)[1], 4.4 * s3, 4.2 * s3, fill="#3e3325", stroke="#f0c38e", sw=1.6)
     b.text(*p3(22.6, 1.3), "东林茶歇平台", size=11, fill="#f0c38e")
-    b.circle(*p3(16.15, 2.55), 0.7 * s3, fill="#195c68", stroke="#7ce8ff", sw=1.5)
-    b.text(*p3(16.15, 3.6), "惊鹿竹泉", size=10, fill="#7ce8ff")
+    bfx, bfy, _ = BAMBOO_FOUNTAIN_POS
+    b.circle(*p3(bfx, bfy), 0.7 * s3, fill="#195c68", stroke="#7ce8ff", sw=1.5)
+    b.text(*p3(bfx, 3.6), "惊鹿竹泉", size=10, fill="#7ce8ff")
 
     # North Arrow
     b.circle(1125, 1410, 32, fill="#112945", stroke="#7dc8ff", sw=1.8)
@@ -473,12 +502,13 @@ def generate():
     b.text(1236, 1358, "D · 南向建筑立面及方案A「上坡下平」屋顶剖面标高图  SOUTH ELEVATION", size=19, fill="#8ad4ff", anchor="west", weight="bold")
 
     # Ground datum & water datum lines
+    win_head_1f_world = FLOOR1_Z + WINDOW_HEAD_1F_Z
     b.line(*p4(-15.5, 0.0), *p4(15.5, 0.0), stroke="#62b578", sw=2.2)
-    b.line(*p4(-15.5, 0.36), *p4(15.5, 0.36), stroke="#3c6b96", sw=1.0, dash="6,4")
-    b.line(*p4(-15.5, 3.21), *p4(15.5, 3.21), stroke="#45d6ff", sw=1.0, dash="4,4")
-    b.line(*p4(-15.5, 4.05), *p4(15.5, 4.05), stroke="#3c6b96", sw=1.0, dash="6,4")
-    b.line(*p4(-15.5, 7.25), *p4(15.5, 7.25), stroke="#3c6b96", sw=1.0, dash="6,4")
-    b.line(*p4(-15.5, 8.74), *p4(15.5, 8.74), stroke="#3c6b96", sw=1.0, dash="6,4")
+    b.line(*p4(-15.5, FLOOR1_Z), *p4(15.5, FLOOR1_Z), stroke="#3c6b96", sw=1.0, dash="6,4")
+    b.line(*p4(-15.5, win_head_1f_world), *p4(15.5, win_head_1f_world), stroke="#45d6ff", sw=1.0, dash="4,4")
+    b.line(*p4(-15.5, FLOOR2_Z), *p4(15.5, FLOOR2_Z), stroke="#3c6b96", sw=1.0, dash="6,4")
+    b.line(*p4(-15.5, TOP2_Z), *p4(15.5, TOP2_Z), stroke="#3c6b96", sw=1.0, dash="6,4")
+    b.line(*p4(-15.5, MAIN_RIDGE_Z), *p4(15.5, MAIN_RIDGE_Z), stroke="#3c6b96", sw=1.0, dash="6,4")
 
     # 1F West/East Wings + 2F Master Box + Unified 2.85m/2.75m South Glazing Lines
     for wx0, wx1, hz0, hz1 in (
@@ -513,12 +543,12 @@ def generate():
     # Elevation labels on right (clean vertical spacing)
     for zv, dy_off, zlbl in (
         (0.0, 11, "±0.000 地坪"),
-        (0.36, -11, "+0.360 一层"),
-        (3.21, 0, "+3.210 1F窗顶"),
-        (4.05, 0, "+4.050 平顶露台"),
-        (7.25, 0, "+7.250 主檐口"),
-        (8.74, 0, "+8.740 主屋脊"),
-        (10.15, 0, "+10.150 烟囱顶"),
+        (FLOOR1_Z, -11, f"+{FLOOR1_Z:.3f} 一层"),
+        (win_head_1f_world, 0, f"+{win_head_1f_world:.3f} 1F窗顶"),
+        (FLOOR2_Z, 0, f"+{FLOOR2_Z:.3f} 平顶露台"),
+        (TOP2_Z, 0, f"+{TOP2_Z:.3f} 主檐口"),
+        (MAIN_RIDGE_Z, 0, f"+{MAIN_RIDGE_Z:.3f} 主屋脊"),
+        (CHIMNEY_TOP_Z, 0, f"+{CHIMNEY_TOP_Z:.3f} 烟囱顶"),
     ):
         b.text(2030, p4(0, zv)[1] + dy_off, zlbl, size=13, fill="#9bd0ff", anchor="west", mono=True)
 
@@ -567,12 +597,16 @@ def generate():
     b.rect(2248, 1986, 874, 140, fill="#10253f", stroke="#6eb3e8", sw=1.8)
     b.line(2660, 1986, 2660, 2126, stroke="#4d82b0", sw=1.4)
     b.line(2248, 2056, 3122, 2056, stroke="#4d82b0", sw=1.4)
-    b.text(2268, 2021, "项目名称：山水幽居 · Dream House v9", size=18, fill="#ffffff", anchor="west", weight="bold")
+    b.text(2268, 2021, f"项目名称：{proj_name} · {proj_sub} {proj_ver}", size=18, fill="#ffffff", anchor="west", weight="bold")
     b.text(2268, 2091, "图纸内容：一/二层平面 · 场地总图 · 方案A立面剖面", size=14, fill="#9bd0ff", anchor="west")
     b.text(2680, 2021, "主创设计：Antigravity Architectural AI", size=14, fill="#d8e9fa", anchor="west")
     b.text(2680, 2091, "图号：A-01  |  日期：2026-11-29  |  状态：定稿", size=14, fill="#ffda75", anchor="west", mono=True)
 
-    svg_text = b.to_svg()
+    return b.to_svg()
+
+
+def generate():
+    svg_text = build_blueprint_svg()
     os.makedirs(os.path.dirname(OUT_SVG), exist_ok=True)
     os.makedirs(os.path.dirname(WEB_SVG), exist_ok=True)
     with open(OUT_SVG, "w", encoding="utf-8") as f:
@@ -597,7 +631,7 @@ def generate():
             print(f"Rendered full-frame 3200x2200 blueprint PNG: {OUT_PNG}")
             return
 
-    res = subprocess.run(
+    subprocess.run(
         ["qlmanage", "-t", "-s", "3200", "-o", os.path.dirname(OUT_PNG), OUT_SVG],
         capture_output=True,
         text=True,
