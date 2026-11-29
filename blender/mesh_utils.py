@@ -34,10 +34,14 @@ def create_mesh_obj(
     collection: str = "Ground_Floor",
     smooth: bool = False,
     uv_scale: float = 0.5,
+    preserve_uv: bool = False,
+    recalc_normals: bool = True,
 ) -> bpy.types.Object:
     mesh = bpy.data.meshes.new(name)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    apply_box_uv(bm, uv_scale=uv_scale)
+    if recalc_normals:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if not preserve_uv:
+        apply_box_uv(bm, uv_scale=uv_scale)
     bm.normal_update()
     bm.to_mesh(mesh)
     bm.free()

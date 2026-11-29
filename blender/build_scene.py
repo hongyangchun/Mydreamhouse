@@ -87,7 +87,7 @@ def main():
         export_apply=True,
         export_yup=True,
         export_materials="EXPORT",
-        export_image_format="JPEG",
+        export_image_format="AUTO",
         export_jpeg_quality=72,
         export_draco_mesh_compression_enable=True,
         export_draco_mesh_compression_level=6,

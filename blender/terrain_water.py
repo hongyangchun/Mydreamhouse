@@ -127,16 +127,32 @@ def build_terrain_and_water(mats: dict):
         v.co.z = -2.2 + edge_t * (11.5 + 3.8 * math.sin(v.co.x * 0.025) + 2.4 * math.cos(v.co.x * 0.055))
     create_mesh_obj("Terrain_FarShore", bm_far, mat=mats["grass_wild"], collection="Terrain", smooth=True, uv_scale=0.16)
 
-    # 3. Artificial Lake Water Plane
+    # 3. Artificial Lake Water Plane (3-ring radial disk w/ strictly upward +Z normals so WebGL never culls!)
     bm_art = bmesh.new()
-    bmesh.ops.create_circle(bm_art, cap_ends=True, cap_tris=False, radius=1.0, segments=56)
-    for v in bm_art.verts:
-        ang = math.atan2(v.co.y, v.co.x)
-        wobble = 1.0 + 0.10 * math.sin(3 * ang + 0.6) + 0.06 * math.cos(5 * ang)
-        v.co.x = -22.0 + v.co.x * 5.7 * wobble
-        v.co.y = -6.8 + v.co.y * 7.1 * wobble
-        v.co.z = ART_LAKE_Z
-    create_mesh_obj("Water_Artificial", bm_art, mat=mats["water_artificial"], collection="Water", smooth=True, uv_scale=0.3)
+    segs_a = 56
+    rings_a = 3
+    v_center = bm_art.verts.new((-22.0, -6.8, ART_LAKE_Z))
+    ring_verts = []
+    for ri in range(1, rings_a + 1):
+        frac_r = ri / rings_a
+        row = []
+        for si in range(segs_a):
+            ang = (si / segs_a) * 2.0 * math.pi
+            wobble = 1.0 + 0.10 * math.sin(3 * ang + 0.6) + 0.06 * math.cos(5 * ang)
+            px_a = -22.0 + math.cos(ang) * 5.7 * wobble * frac_r
+            py_a = -6.8 + math.sin(ang) * 7.1 * wobble * frac_r
+            row.append(bm_art.verts.new((px_a, py_a, ART_LAKE_Z)))
+        ring_verts.append(row)
+    for si in range(segs_a):
+        si2 = (si + 1) % segs_a
+        bm_art.faces.new((v_center, ring_verts[0][si], ring_verts[0][si2]))
+        for ri in range(rings_a - 1):
+            bm_art.faces.new((ring_verts[ri][si], ring_verts[ri + 1][si], ring_verts[ri + 1][si2], ring_verts[ri][si2]))
+    bm_art.normal_update()
+    for f in bm_art.faces:
+        if f.normal.z < 0.0:
+            f.normal_flip()
+    create_mesh_obj("Water_Artificial", bm_art, mat=mats["water_artificial"], collection="Water", smooth=True, uv_scale=0.3, recalc_normals=False)
 
     # 4. Multi-Stream Stepped Waterfall Spillway (Z = -0.35 -> -1.15)
     weir_steps = [(-13.3, -0.45, 2.5), (-14.6, -0.75, 2.7), (-15.9, -1.05, 2.9)]

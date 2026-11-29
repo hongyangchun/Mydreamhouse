@@ -9,6 +9,7 @@ import bmesh
 from mathutils import Vector, Matrix
 
 from config import NAT_LAKE_Z, ART_LAKE_Z, PAVILION_POS, link_obj
+from terrain_water import terrain_height_at
 from mesh_utils import create_mesh_obj, add_box, add_box_bounds, add_cylinder
 
 
@@ -141,12 +142,14 @@ def _add_hex_pavilion(mats: dict):
         # Open bays: i=5 (South, 247.5°..292.5°) and i=7 (East, 337.5°..22.5°)
         if i not in (5, 7):
             add_box(f"Pavilion_Bench_{i}", (mx, my, z_floor + 0.42), (seg_len - 0.16, 0.40, 0.07), mat=walnut, collection=col, rot_z_deg=seg_ang, bevel=0.01)
-            add_box(f"Pavilion_TopRail_{i}", (mx, my, z_floor + 0.86), (seg_len - 0.14, 0.08, 0.06), mat=red_pillar, collection=col, rot_z_deg=seg_ang)
-            add_box(f"Pavilion_MidRail_{i}", (mx, my, z_floor + 0.64), (seg_len - 0.16, 0.05, 0.04), mat=red_pillar, collection=col, rot_z_deg=seg_ang)
-            for f_u in (-0.30, 0.0, 0.30):
+            add_box(f"Pavilion_TopRail_{i}", (mx, my, z_floor + 0.96), (seg_len - 0.14, 0.08, 0.06), mat=red_pillar, collection=col, rot_z_deg=seg_ang)
+            add_box(f"Pavilion_MidRail_{i}", (mx, my, z_floor + 0.68), (seg_len - 0.16, 0.05, 0.04), mat=red_pillar, collection=col, rot_z_deg=seg_ang)
+            add_box(f"Pavilion_UnderRail_{i}", (mx, my, z_floor + 0.10), (seg_len - 0.16, 0.05, 0.04), mat=walnut, collection=col, rot_z_deg=seg_ang)
+            for bi in range(9):
+                f_u = -0.38 + 0.76 * (bi / 8.0)
                 bx = mx + (cx2 - cx) * f_u
                 by = my + (cy2 - cy) * f_u
-                add_box(f"Pavilion_Bal_{i}_{f_u:.2f}", (bx, by, z_floor + 0.64), (0.04, 0.04, 0.42), mat=walnut, collection=col, rot_z_deg=seg_ang)
+                add_box(f"Pavilion_Bal_{i}_{bi}", (bx, by, z_floor + 0.52), (0.032, 0.032, 0.84), mat=walnut, collection=col, rot_z_deg=seg_ang)
 
     # Double-Tier Curved Upturned Flying-Eave Octagonal Red Roof (重檐八角攒尖顶)
     _create_curved_oct_roof("Pavilion_Roof_Lower", (px, py, z_eave - 0.06), 3.30, 1.60, 0.86, 0.30, red_tile, mats["roof_ridge"], col)
@@ -167,12 +170,16 @@ def _add_hex_pavilion(mats: dict):
     add_box_bounds("Pavilion_Bridge_E", -19.85, -16.0, -7.46, -6.14, br_z - 0.10, br_z, mat=teak, collection=col)
     add_box_bounds("Pavilion_Step_E", -20.20, -19.70, -7.46, -6.14, br_z, 0.24, mat=stone, collection=col)
     for bx in (-19.65, -17.90, -16.12):
-        add_cylinder(f"PavBridgeE_PostN_{bx:.1f}", (bx, -6.18, br_z + 0.44), 0.05, 0.92, mat=walnut, collection=col, segments=8)
-        add_cylinder(f"PavBridgeE_PostS_{bx:.1f}", (bx, -7.42, br_z + 0.44), 0.05, 0.92, mat=walnut, collection=col, segments=8)
+        add_cylinder(f"PavBridgeE_PostN_{bx:.1f}", (bx, -6.18, br_z + 0.50), 0.05, 1.04, mat=walnut, collection=col, segments=8)
+        add_cylinder(f"PavBridgeE_PostS_{bx:.1f}", (bx, -7.42, br_z + 0.50), 0.05, 1.04, mat=walnut, collection=col, segments=8)
         add_cylinder(f"PavBridgeE_PileN_{bx:.1f}", (bx, -6.22, -0.55), 0.075, 1.30, mat=walnut, collection=col, segments=8)
         add_cylinder(f"PavBridgeE_PileS_{bx:.1f}", (bx, -7.38, -0.55), 0.075, 1.30, mat=walnut, collection=col, segments=8)
-    add_box_bounds("PavBridgeE_RailN", -19.72, -16.06, -6.22, -6.14, br_z + 0.84, br_z + 0.91, mat=walnut, collection=col)
-    add_box_bounds("PavBridgeE_RailS", -19.72, -16.06, -7.46, -7.38, br_z + 0.84, br_z + 0.91, mat=walnut, collection=col)
+    add_box_bounds("PavBridgeE_RailN", -19.72, -16.06, -6.22, -6.14, br_z + 0.98, br_z + 1.04, mat=walnut, collection=col)
+    add_box_bounds("PavBridgeE_RailS", -19.72, -16.06, -7.46, -7.38, br_z + 0.98, br_z + 1.04, mat=walnut, collection=col)
+    add_box_bounds("PavBridgeE_BotN", -19.72, -16.06, -6.21, -6.15, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("PavBridgeE_BotS", -19.72, -16.06, -7.45, -7.39, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("PavBridgeE_GlassN", -19.68, -16.10, -6.19, -6.17, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
+    add_box_bounds("PavBridgeE_GlassS", -19.68, -16.10, -7.43, -7.41, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     # Smooth step-up colliders at both ends of East Bridge (rises toward -X West)
     ramp_e_in = add_box("Collider_PavRamp_E_In", (-19.92, -6.8, 0.21), (0.85, 1.24, 0.10), mat=walnut, collection="Colliders_Walkable")
     ramp_e_in.rotation_euler = (0.0, math.radians(16.0), 0.0)
@@ -186,12 +193,16 @@ def _add_hex_pavilion(mats: dict):
     add_box_bounds("Pavilion_Bridge_S", -22.66, -21.34, -13.65, -8.95, br_z - 0.10, br_z, mat=teak, collection=col)
     add_box_bounds("Pavilion_Step_S", -22.66, -21.34, -9.15, -8.65, br_z, 0.24, mat=stone, collection=col)
     for by in (-13.19, -11.80, -10.45, -9.10):
-        add_cylinder(f"PavBridgeS_PostW_{by:.1f}", (-22.62, by, br_z + 0.44), 0.05, 0.92, mat=walnut, collection=col, segments=8)
-        add_cylinder(f"PavBridgeS_PostE_{by:.1f}", (-21.38, by, br_z + 0.44), 0.05, 0.92, mat=walnut, collection=col, segments=8)
+        add_cylinder(f"PavBridgeS_PostW_{by:.1f}", (-22.62, by, br_z + 0.50), 0.05, 1.04, mat=walnut, collection=col, segments=8)
+        add_cylinder(f"PavBridgeS_PostE_{by:.1f}", (-21.38, by, br_z + 0.50), 0.05, 1.04, mat=walnut, collection=col, segments=8)
         add_cylinder(f"PavBridgeS_PileW_{by:.1f}", (-22.58, by, -0.55), 0.075, 1.30, mat=walnut, collection=col, segments=8)
         add_cylinder(f"PavBridgeS_PileE_{by:.1f}", (-21.42, by, -0.55), 0.075, 1.30, mat=walnut, collection=col, segments=8)
-    add_box_bounds("PavBridgeS_RailW", -22.66, -22.58, -14.41, -9.05, br_z + 0.84, br_z + 0.91, mat=walnut, collection=col)
-    add_box_bounds("PavBridgeS_RailE", -21.42, -21.34, -13.19, -9.05, br_z + 0.84, br_z + 0.91, mat=walnut, collection=col)
+    add_box_bounds("PavBridgeS_RailW", -22.66, -22.58, -14.41, -9.05, br_z + 0.98, br_z + 1.04, mat=walnut, collection=col)
+    add_box_bounds("PavBridgeS_RailE", -21.42, -21.34, -13.19, -9.05, br_z + 0.98, br_z + 1.04, mat=walnut, collection=col)
+    add_box_bounds("PavBridgeS_BotW", -22.65, -22.59, -14.41, -9.05, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("PavBridgeS_BotE", -21.41, -21.35, -13.19, -9.05, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("PavBridgeS_GlassW", -22.63, -22.61, -14.38, -9.08, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
+    add_box_bounds("PavBridgeS_GlassE", -21.39, -21.37, -13.15, -9.08, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     ramp_s_in = add_box("Collider_PavRamp_S_In", (-22.0, -8.92, 0.21), (1.24, 0.85, 0.10), mat=walnut, collection="Colliders_Walkable")
     ramp_s_in.rotation_euler = (math.radians(16.0), 0.0, 0.0)
     ramp_s_in["collider_only"] = True
@@ -200,16 +211,92 @@ def _add_hex_pavilion(mats: dict):
     # Connects Pavilion South Bridge landing right across the top of the stepped waterfall onto the South Lakeside Path!
     add_box_bounds("Waterfall_Overlook_Bridge", -22.66, -18.55, -14.45, -13.15, br_z - 0.10, br_z, mat=teak, collection=col)
     for wx in (-22.55, -21.25, -19.95, -18.65):
-        add_cylinder(f"WfBridge_PostS_{wx:.1f}", (wx, -14.41, br_z + 0.44), 0.05, 0.92, mat=walnut, collection=col, segments=8)
+        add_cylinder(f"WfBridge_PostS_{wx:.1f}", (wx, -14.41, br_z + 0.50), 0.05, 1.04, mat=walnut, collection=col, segments=8)
         add_cylinder(f"WfBridge_PileS_{wx:.1f}", (wx, -14.35, -0.55), 0.075, 1.30, mat=walnut, collection=col, segments=8)
         if wx > -21.30:  # Keep north side open where Pavilion_Bridge_S joins at X in [-22.66, -21.34]
-            add_cylinder(f"WfBridge_PostN_{wx:.1f}", (wx, -13.19, br_z + 0.44), 0.05, 0.92, mat=walnut, collection=col, segments=8)
+            add_cylinder(f"WfBridge_PostN_{wx:.1f}", (wx, -13.19, br_z + 0.50), 0.05, 1.04, mat=walnut, collection=col, segments=8)
             add_cylinder(f"WfBridge_PileN_{wx:.1f}", (wx, -13.25, -0.55), 0.075, 1.30, mat=walnut, collection=col, segments=8)
-    add_box_bounds("WfBridge_RailS", -22.62, -18.60, -14.45, -14.37, br_z + 0.84, br_z + 0.91, mat=walnut, collection=col)
-    add_box_bounds("WfBridge_RailN", -21.34, -18.60, -13.23, -13.15, br_z + 0.84, br_z + 0.91, mat=walnut, collection=col)
+    add_box_bounds("WfBridge_RailS", -22.62, -18.60, -14.45, -14.37, br_z + 0.98, br_z + 1.04, mat=walnut, collection=col)
+    add_box_bounds("WfBridge_RailN", -21.34, -18.60, -13.23, -13.15, br_z + 0.98, br_z + 1.04, mat=walnut, collection=col)
+    add_box_bounds("WfBridge_BotS", -22.62, -18.60, -14.44, -14.38, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("WfBridge_BotN", -21.34, -18.60, -13.22, -13.16, br_z + 0.05, br_z + 0.10, mat=mats["bronze_frame"], collection=col)
+    add_box_bounds("WfBridge_GlassS", -22.60, -18.62, -14.42, -14.40, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
+    add_box_bounds("WfBridge_GlassN", -21.32, -18.62, -13.20, -13.18, br_z + 0.10, br_z + 0.98, mat=mats["glass_railing"], collection=col)
     ramp_wf_out = add_box("Collider_WfBridge_Out", (-18.42, -13.80, 0.07), (0.65, 1.24, 0.08), mat=walnut, collection="Colliders_Walkable")
     ramp_wf_out.rotation_euler = (0.0, math.radians(10.0), 0.0)
     ramp_wf_out["collider_only"] = True
+
+    # Merged <=10cm child-safe vertical pickets across all 3 Pavilion Bridges
+    bm_bpick = bmesh.new()
+    for p_cnt, p_pos_fn in (
+        (36, lambda k: (-19.65 + 3.50 * (k / 35.0), -6.18)),
+        (36, lambda k: (-19.65 + 3.50 * (k / 35.0), -7.42)),
+        (52, lambda k: (-22.62, -14.35 + 5.25 * (k / 51.0))),
+        (40, lambda k: (-21.38, -13.15 + 4.05 * (k / 39.0))),
+        (38, lambda k: (-22.55 + 3.90 * (k / 37.0), -14.41)),
+        (26, lambda k: (-21.30 + 2.65 * (k / 25.0), -13.19)),
+    ):
+        for k in range(p_cnt):
+            px_b, py_b = p_pos_fn(k)
+            rb = bmesh.ops.create_cube(bm_bpick, size=1.0)
+            bmesh.ops.scale(bm_bpick, vec=Vector((0.02, 0.02, 0.88)), verts=rb["verts"])
+            bmesh.ops.translate(bm_bpick, vec=Vector((px_b, py_b, br_z + 0.54)), verts=rb["verts"])
+    create_mesh_obj("Pavilion_Bridges_SafetyPickets", bm_bpick, mat=mats["bronze_frame"], collection=col)
+
+    # --- Artificial Lake Circumference Waterside Safety Guardrail (`ArtLake_SafetyFence_*`) ---
+    # 1.05m tall dark bronze + walnut handrail + <=10cm child-safe vertical pickets wrapping pond banks
+    # while leaving East Bridge (ang near 0) and South Waterfall Bridge (ang near -1.57) open!
+    bm_fpost = bmesh.new()
+    bm_frail = bmesh.new()
+    bm_fpick = bmesh.new()
+    bm_fglow = bmesh.new()
+
+    def _pond_pt(ang_rad: float):
+        wob = 1.0 + 0.10 * math.sin(3 * ang_rad + 0.6) + 0.06 * math.cos(5 * ang_rad)
+        fx = -22.0 + math.cos(ang_rad) * 6.22 * wob
+        fy = -6.8 + math.sin(ang_rad) * 7.56 * wob
+        if fx > -16.12:
+            fx = -16.12  # Keep Path_West_Garden (X >= -16.0) 100% open!
+        fz = max(0.0, terrain_height_at(fx, fy))
+        return Vector((fx, fy, fz))
+
+    fence_arcs = (
+        (0.24, 2.0 * math.pi - 1.92, 24),   # North & West shoreline arc
+        (-1.12, -0.24, 7),                  # SE shoreline arc between Waterfall Bridge & East Bridge
+    )
+    for a0, a1, n_posts in fence_arcs:
+        pts_arc = [_pond_pt(a0 + (a1 - a0) * (i / (n_posts - 1))) for i in range(n_posts)]
+        for i, pt in enumerate(pts_arc):
+            rp = bmesh.ops.create_cube(bm_fpost, size=1.0)
+            bmesh.ops.scale(bm_fpost, vec=Vector((0.065, 0.065, 1.06)), verts=rp["verts"])
+            bmesh.ops.translate(bm_fpost, vec=pt + Vector((0, 0, 0.53)), verts=rp["verts"])
+            if i % 4 == 0:
+                rg = bmesh.ops.create_cube(bm_fglow, size=1.0)
+                bmesh.ops.scale(bm_fglow, vec=Vector((0.085, 0.085, 0.09)), verts=rg["verts"])
+                bmesh.ops.translate(bm_fglow, vec=pt + Vector((0, 0, 1.11)), verts=rg["verts"])
+            if i < n_posts - 1:
+                p_next = pts_arc[i + 1]
+                seg_v = p_next - pt
+                seg_l = seg_v.length
+                mid = 0.5 * (pt + p_next)
+                rot_z = Matrix.Rotation(math.atan2(seg_v.y, seg_v.x), 3, "Z")
+                for rz_h, r_sz in ((1.04, Vector((seg_l + 0.04, 0.06, 0.05))), (0.10, Vector((seg_l + 0.04, 0.04, 0.045)))):
+                    rr = bmesh.ops.create_cube(bm_frail, size=1.0)
+                    bmesh.ops.scale(bm_frail, vec=r_sz, verts=rr["verts"])
+                    bmesh.ops.rotate(bm_frail, cent=Vector((0, 0, 0)), matrix=rot_z, verts=rr["verts"])
+                    bmesh.ops.translate(bm_frail, vec=mid + Vector((0, 0, rz_h)), verts=rr["verts"])
+                n_pk = max(4, int(seg_l / 0.105))
+                for pi in range(1, n_pk):
+                    pf = pi / n_pk
+                    pk_pt = pt.lerp(p_next, pf)
+                    rpk = bmesh.ops.create_cube(bm_fpick, size=1.0)
+                    bmesh.ops.scale(bm_fpick, vec=Vector((0.02, 0.02, 0.94)), verts=rpk["verts"])
+                    bmesh.ops.translate(bm_fpick, vec=pk_pt + Vector((0, 0, 0.57)), verts=rpk["verts"])
+
+    create_mesh_obj("ArtLake_SafetyFence_Posts", bm_fpost, mat=mats["bronze_frame"], collection=col)
+    create_mesh_obj("ArtLake_SafetyFence_Rails", bm_frail, mat=walnut, collection=col)
+    create_mesh_obj("ArtLake_SafetyFence_Pickets", bm_fpick, mat=mats["bronze_frame"], collection=col)
+    create_mesh_obj("ArtLake_SafetyFence_CapsGlow", bm_fglow, mat=mats["warm_lantern"], collection=col)
 
 
 def build_courtyard_and_bridge(mats: dict):

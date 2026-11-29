@@ -7,6 +7,7 @@ import os
 import json
 import bpy
 from config import set_bsdf_input
+from gen_foliage_textures import ensure_foliage_textures
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
@@ -155,17 +156,58 @@ def make_solid_mat(
     return mat
 
 
-def make_foliage_mat(name: str, base_color: tuple, rough: float = 0.48, subsurf: float = 0.30) -> bpy.types.Material:
-    """Translucent botanical leaf material with waxy sheen & sunlit subsurface transmission."""
+def make_foliage_mat(name: str, base_color: tuple, rough: float = 0.58, subsurf: float = 0.24) -> bpy.types.Material:
+    """Matte botanical leaf material (subtle translucency, no plastic sheen)."""
     mat = _new_mat(name)
     _, bsdf, _ = _clear_and_get_bsdf(mat)
     set_bsdf_input(bsdf, "Base Color", (*base_color[:3], 1.0))
     set_bsdf_input(bsdf, "Roughness", rough)
     set_bsdf_input(bsdf, ["Subsurface Weight", "Subsurface"], subsurf)
-    set_bsdf_input(bsdf, ["Coat Weight", "Clearcoat"], 0.18)
-    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.52)
+    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.28)
     mat["is_glass"] = False
     mat["is_water"] = False
+    return mat
+
+
+def make_foliage_card_mat(
+    name: str,
+    png_path: str,
+    tint: tuple = None,
+    roughness: float = 0.78,
+) -> bpy.types.Material:
+    """Alpha-cutout botanical foliage branch card material with zero plastic shine."""
+    mat = _new_mat(name)
+    nt, bsdf, _ = _clear_and_get_bsdf(mat)
+    set_bsdf_input(bsdf, "Roughness", roughness)
+    set_bsdf_input(bsdf, "Metallic", 0.0)
+    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.22)
+
+    img = _load_image(png_path, "sRGB")
+    if img is not None:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        tex.location = (-360, 120)
+        if tint is not None:
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.location = (-80, 180)
+            mix.inputs[0].default_value = 1.0
+            mix.inputs[7].default_value = (*tint[:3], 1.0)
+            nt.links.new(tex.outputs["Color"], mix.inputs[6])
+            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+        else:
+            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+
+    if hasattr(mat, "blend_method"):
+        mat.blend_method = "CLIP"
+    if hasattr(mat, "alpha_threshold"):
+        mat.alpha_threshold = 0.42
+    mat.use_backface_culling = False
+    mat["is_glass"] = False
+    mat["is_water"] = False
+    mat["is_foliage_card"] = True
     return mat
 
 
@@ -260,7 +302,8 @@ def build_materials() -> dict:
     mats["wood_teak"] = make_textured_mat("WoodTeakDeck", "wood_teak", (0.44, 0.28, 0.16), uv_scale=0.9, tint=(0.92, 0.78, 0.62), normal_strength=0.75)
     mats["wood_cedar"] = make_textured_mat("WoodCedar", "wood_teak", (0.50, 0.32, 0.18), uv_scale=1.1, tint=(1.0, 0.82, 0.64), normal_strength=0.65)
     mats["wood_oak_floor"] = make_textured_mat("WoodOakFloor", "wood_oak", (0.55, 0.40, 0.25), uv_scale=0.85, tint=(0.95, 0.88, 0.78), normal_strength=0.45)
-    mats["bark"] = make_textured_mat("TreeBark", "bark", (0.20, 0.14, 0.10), uv_scale=1.1, tint=(0.75, 0.68, 0.60), normal_strength=1.15)
+    mats["bark"] = make_textured_mat("TreeBark", "bark", (0.20, 0.14, 0.10), uv_scale=1.1, tint=(0.75, 0.68, 0.60), roughness=0.90, normal_strength=1.15)
+    mats["bark_birch"] = make_textured_mat("TreeBarkPale", "bark", (0.44, 0.39, 0.34), uv_scale=1.2, tint=(0.95, 0.90, 0.84), roughness=0.88, normal_strength=0.95)
 
     # Real Textured Landscape & Stone
     mats["grass_lawn"] = make_textured_mat("GrassLawn", "grass", (0.16, 0.34, 0.11), uv_scale=0.42, tint=(0.78, 0.92, 0.68), normal_strength=0.80)
@@ -285,13 +328,21 @@ def build_materials() -> dict:
     mats["water_artificial"] = make_water_mat("WaterArtificial", deep_color=(0.05, 0.24, 0.27), wave_scale=18.0)
     mats["water_foam"] = make_solid_mat("WaterFoam", (0.88, 0.95, 0.97), roughness=0.28, alpha=0.82)
 
-    # Botanical Translucent Foliage
-    mats["leaf_deep"] = make_foliage_mat("LeafDeepGreen", (0.07, 0.21, 0.06), rough=0.48, subsurf=0.28)
-    mats["leaf_mid"] = make_foliage_mat("LeafMidGreen", (0.13, 0.31, 0.09), rough=0.44, subsurf=0.34)
-    mats["leaf_bright"] = make_foliage_mat("LeafBrightGreen", (0.20, 0.39, 0.12), rough=0.42, subsurf=0.38)
-    mats["leaf_pine"] = make_foliage_mat("LeafPine", (0.06, 0.17, 0.07), rough=0.55, subsurf=0.20)
-    mats["leaf_maple"] = make_foliage_mat("LeafMapleRed", (0.58, 0.14, 0.07), rough=0.44, subsurf=0.35)
-    mats["bamboo_green"] = make_foliage_mat("BambooStalk", (0.21, 0.39, 0.12), rough=0.34, subsurf=0.22)
+    # Botanical Alpha-Cutout Branch Card Materials + Ground Plant Materials
+    foliage_pngs = ensure_foliage_textures()
+    mats["foliage_camphor"] = make_foliage_card_mat("FoliageCamphor", foliage_pngs["broadleaf"], tint=(0.86, 0.94, 0.84), roughness=0.78)
+    mats["foliage_zelkova"] = make_foliage_card_mat("FoliageZelkova", foliage_pngs["broadleaf"], tint=(0.98, 1.02, 0.86), roughness=0.78)
+    mats["foliage_birch"] = make_foliage_card_mat("FoliageBirch", foliage_pngs["broadleaf"], tint=(1.06, 1.08, 0.88), roughness=0.76)
+    mats["foliage_pine"] = make_foliage_card_mat("FoliagePine", foliage_pngs["pine"], tint=(0.92, 0.98, 0.92), roughness=0.80)
+    mats["foliage_maple"] = make_foliage_card_mat("FoliageMaple", foliage_pngs["maple"], tint=(1.0, 0.96, 0.94), roughness=0.76)
+    mats["foliage_bamboo"] = make_foliage_card_mat("FoliageBamboo", foliage_pngs["bamboo"], tint=(0.96, 1.02, 0.92), roughness=0.74)
+
+    mats["leaf_deep"] = make_foliage_mat("LeafDeepGreen", (0.07, 0.21, 0.06), rough=0.62, subsurf=0.22)
+    mats["leaf_mid"] = make_foliage_mat("LeafMidGreen", (0.13, 0.31, 0.09), rough=0.58, subsurf=0.26)
+    mats["leaf_bright"] = make_foliage_mat("LeafBrightGreen", (0.20, 0.39, 0.12), rough=0.56, subsurf=0.28)
+    mats["leaf_pine"] = make_foliage_mat("LeafPine", (0.06, 0.17, 0.07), rough=0.65, subsurf=0.18)
+    mats["leaf_maple"] = make_foliage_mat("LeafMapleRed", (0.58, 0.14, 0.07), rough=0.56, subsurf=0.28)
+    mats["bamboo_green"] = make_foliage_mat("BambooStalk", (0.18, 0.36, 0.10), rough=0.44, subsurf=0.18)
     mats["lotus_pad"] = make_foliage_mat("LotusPad", (0.12, 0.34, 0.12), rough=0.38, subsurf=0.32)
     mats["lotus_pink"] = make_foliage_mat("LotusPink", (0.90, 0.48, 0.58), rough=0.36, subsurf=0.45)
     mats["reed_stalk"] = make_foliage_mat("ReedStalk", (0.26, 0.34, 0.14), rough=0.62, subsurf=0.20)

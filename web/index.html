@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>山水幽居 v6 · Dream House 写实 3D 游戏漫游</title>
+  <title>山水幽居 v7 · Dream House 写实 3D 游戏漫游</title>
 </head>
 <body>
   <main id="viewer-root">
@@ -12,7 +12,7 @@
     <!-- Loading Overlay -->
     <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
       <div class="loading-card">
-        <p class="loading-title">正在载入山水幽居 v6 实景模型与 60FPS 物理引擎…</p>
+        <p class="loading-title">正在载入山水幽居 v7 实景模型与建筑施工总图…</p>
         <progress id="load-progress" max="100" value="0" aria-label="模型加载进度"></progress>
         <p id="load-percent" class="loading-sub">0%</p>
       </div>
@@ -27,8 +27,8 @@
     <!-- Top-Left Brand Header -->
     <header class="hud-brand">
       <div class="brand-text">
-        <h1>山水幽居 v6 · 安缦美学山居合院</h1>
-        <p class="subtitle">刀锋立边金属屋顶 · 东林苔石枯山水 · 树屋2F专属吊桥 · 悬挑车库 · 60FPS畅游</p>
+        <h1>山水幽居 v7 · 安缦美学山居合院</h1>
+        <p class="subtitle">红亭碧水护栏 · 自然多树种山林 · 刀锋立边屋顶 · 东林苔石 · 施工总图</p>
       </div>
       <button
         id="toggle-hud-btn"
@@ -113,8 +113,26 @@
         </nav>
       </section>
 
+      <section class="panel-section">
+        <button id="open-blueprint-btn" type="button" class="seg-btn blueprint-open-btn">查看建筑施工图 (CAD总图)</button>
+      </section>
+
       <p id="status-announce" class="status-note" aria-live="polite">拖拽旋转 · 滚轮缩放 · 切换第一人称可真实爬楼梯、进树屋与开关门</p>
     </aside>
+
+    <!-- Architectural Construction Blueprint Modal -->
+    <dialog id="blueprint-dialog" class="blueprint-dialog" aria-labelledby="bp-dialog-title">
+      <div class="bp-dialog-bar">
+        <h2 id="bp-dialog-title">山水幽居 v7 · 全套建筑与园林施工总图 (一/二层平面 · 总图 · 立面)</h2>
+        <div class="bp-dialog-actions">
+          <a href="/blueprint.svg" download="山水幽居v7_建筑施工总图.svg" class="seg-btn bp-action-link">下载矢量图纸 (SVG)</a>
+          <button id="close-blueprint-btn" type="button" class="icon-btn">关闭</button>
+        </div>
+      </div>
+      <div class="bp-dialog-body">
+        <img src="/blueprint.svg" alt="山水幽居建筑与园林全套施工总图" class="bp-svg-img" />
+      </div>
+    </dialog>
   </main>
 
   <script type="module" src="/src/main.js"></script>

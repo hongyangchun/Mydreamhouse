@@ -1,12 +1,10 @@
 """
-v2 Botanical Branching Trees & Foliage (NO SPHERE/BLOB TREES!) + Detailed Ancient Treehouse:
-- Recursive branching 3D trunks, limbs, and twigs with Bark PBR texture
-- Hundreds of individually angled 3D leaf-cluster sprigs (diamond/lanceolate leaf geometry
-  with botanical Subsurface Translucency) for Broadleaf Camphor, Layered Pine Boughs,
-  Delicate Red Japanese Maple, Segmented Bamboo Culms w/ Leaf Sprays, and Ground Ferns!
-- Detailed NE Ancient Treehouse: twisting camphor trunk, octagonal cedar-plank deck w/ joists,
-  wood-shingle conical roof, slatted wood cabin & panoramic windows, warm Edison string lights,
-  walkable spiral wooden staircase + smooth spiral ramp collider for Three.js FPS climbing!
+v7 Photorealistic Organic Multi-Species Trees with Alpha-Cutout Botanical Branch Cards + Treehouse:
+- Smoothly curving multi-ring tapered trunks, flared buttress roots & natural spreading limbs (ZERO straight poles!)
+- Curved botanical branch cards carrying 512x512 RGBA alpha-cutout textures (Camphor, Zelkova, Pale Birch,
+  Japanese Black Pine clouds, 5-lobed Red Maple, Segmented Arching Bamboo, Woodland Shrubs)
+- Precise [0,1]x[0,1] UVs preserved on foliage cards while bark faces get world-metric Box UVs
+- Detailed NE Ancient Treehouse: private 2F-only access via Canopy Skybridge w/ laminated glass & dense <=10cm balusters
 """
 import math
 import random
@@ -14,177 +12,305 @@ import bpy
 import bmesh
 from mathutils import Vector, Matrix
 
-from config import TREEHOUSE_POS, TREEHOUSE_DECK_Z
+from config import TREEHOUSE_POS, TREEHOUSE_DECK_Z, link_obj
 from terrain_water import terrain_height_at
 from mesh_utils import create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
 
 
-def _append_tapered_branch(bm: bmesh.types.BMesh, p0: Vector, p1: Vector, r0: float, r1: float, segs: int = 7, mat_idx: int = 0):
-    vec = p1 - p0
-    length = vec.length
-    if length < 1e-4:
+def _finalize_tree_mesh(
+    name: str,
+    bm: bmesh.types.BMesh,
+    mats_list: list,
+    collection: str = "Forest",
+    bark_uv_scale: float = 1.0,
+) -> bpy.types.Object:
+    """Apply Box UV ONLY to bark faces (`material_index == 0`), preserve exact [0,1] UVs on foliage cards (`material_index >= 1`)."""
+    mesh = bpy.data.meshes.new(name)
+    uv_layer = bm.loops.layers.uv.verify()
+    bm.normal_update()
+    for face in bm.faces:
+        face.smooth = True
+        if face.material_index == 0:
+            n = face.normal
+            ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+            for loop in face.loops:
+                co = loop.vert.co
+                if az >= ax and az >= ay:
+                    u, v = co.x * bark_uv_scale, co.y * bark_uv_scale
+                elif ax >= ay:
+                    u, v = co.y * bark_uv_scale, co.z * bark_uv_scale
+                else:
+                    u, v = co.x * bark_uv_scale, co.z * bark_uv_scale
+                loop[uv_layer].uv = (u, v)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    for m in mats_list:
+        obj.data.materials.append(m)
+    link_obj(obj, collection)
+    return obj
+
+
+def _append_organic_tube(bm: bmesh.types.BMesh, pts: list, radii: list, segs: int = 8, mat_idx: int = 0, cap_tip: bool = True):
+    """Build a smoothly curving, continuously joined tapered trunk/branch along control points."""
+    if len(pts) < 2:
         return
-    res = bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r0, radius2=r1, depth=length
-    )
-    rot_m = vec.normalized().to_track_quat("Z", "Y").to_matrix()
-    bmesh.ops.rotate(bm, cent=Vector((0, 0, 0)), matrix=rot_m, verts=res["verts"])
-    bmesh.ops.translate(bm, vec=0.5 * (p0 + p1), verts=res["verts"])
-    for v in res["verts"]:
-        for f in v.link_faces:
+    rings = []
+    for idx, (pt, rad) in enumerate(zip(pts, radii)):
+        if idx == 0:
+            tangent = (pts[1] - pts[0]).normalized()
+        elif idx == len(pts) - 1:
+            tangent = (pts[-1] - pts[-2]).normalized()
+        else:
+            tangent = (pts[idx + 1] - pts[idx - 1]).normalized()
+        if tangent.length < 1e-5:
+            tangent = Vector((0, 0, 1))
+        up = Vector((0, 0, 1)) if abs(tangent.z) < 0.92 else Vector((1, 0, 0))
+        u_axis = tangent.cross(up).normalized()
+        v_axis = tangent.cross(u_axis).normalized()
+        ring = []
+        for s in range(segs):
+            ang = (s / segs) * 2.0 * math.pi
+            vpos = pt + (u_axis * math.cos(ang) + v_axis * math.sin(ang)) * rad
+            ring.append(bm.verts.new(vpos))
+        rings.append(ring)
+
+    for r_i in range(len(rings) - 1):
+        r0, r1 = rings[r_i], rings[r_i + 1]
+        for s in range(segs):
+            s2 = (s + 1) % segs
+            f = bm.faces.new((r0[s], r0[s2], r1[s2], r1[s]))
             f.material_index = mat_idx
+            f.smooth = True
+    if cap_tip:
+        f_end = bm.faces.new(tuple(rings[-1]))
+        f_end.material_index = mat_idx
 
 
-def _append_leaf_sprig(bm: bmesh.types.BMesh, center: Vector, scale: float, rng: random.Random, mat_idx: int = 1, n_leaves: int = 7):
-    """Add a natural, airy summer botanical spray of 3D leaf blades (balanced green canopy with dappled light gaps)."""
-    for i in range(n_leaves):
-        az = rng.uniform(0.0, 2.0 * math.pi)
-        pitch = rng.uniform(-0.42, 0.72)
-        l_len = scale * rng.uniform(0.42, 0.62)
-        l_wid = l_len * rng.uniform(0.44, 0.58)
-        # 4-vertex slender diamond leaf blade with subtle curl
-        v0 = bm.verts.new((0.0, 0.0, 0.0))
-        v1 = bm.verts.new((l_wid * 0.5, l_len * 0.45, 0.03 * l_len))
-        v2 = bm.verts.new((0.0, l_len, -0.04 * l_len))
-        v3 = bm.verts.new((-l_wid * 0.5, l_len * 0.45, 0.03 * l_len))
-        f = bm.faces.new((v0, v1, v2, v3))
-        f.material_index = mat_idx
-        rot_m = Matrix.Rotation(az, 3, "Z") @ Matrix.Rotation(pitch, 3, "X") @ Matrix.Rotation(rng.uniform(-0.55, 0.55), 3, "Y")
-        off = Vector((rng.uniform(-0.42, 0.42) * scale, rng.uniform(-0.42, 0.42) * scale, rng.uniform(-0.22, 0.30) * scale))
-        for v in (v0, v1, v2, v3):
-            v.co = rot_m @ v.co + center + off
-
-
-def _build_recursive_broadleaf(name: str, bark_mat, leaf_mat1, leaf_mat2, seed: int, height: float = 11.2, spread: float = 3.0, dense: bool = False, collection: str = "Forest") -> bpy.types.Object:
-    """Build a tall, stately, airy deciduous tree with high sculpted trunks, visible branching limbs, and balanced summer foliage."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-
-    r_base = max(0.26, height * 0.044)
-    r_mid = r_base * 0.76
-    r_fork = r_base * 0.56
-
-    # High, stately clear trunk (forks at ~60% height so views beneath the canopy stay open & clear!)
-    p_base = Vector((0, 0, 0))
-    p_mid = Vector((rng.uniform(-0.14, 0.14), rng.uniform(-0.14, 0.14), height * 0.38))
-    p_fork = Vector((rng.uniform(-0.20, 0.20), rng.uniform(-0.20, 0.20), height * 0.60))
-    _append_tapered_branch(bm, p_base, p_mid, r_base, r_mid, segs=8, mat_idx=0)
-    _append_tapered_branch(bm, p_mid, p_fork, r_mid, r_fork, segs=7, mat_idx=0)
-
-    leaf_scale = max(0.76, spread * 0.28)
-    n_limbs = 5
-    n_subs = 3
-    n_clusters = 3
-    n_leaves = 7
-
-    for i in range(n_limbs):
-        az = (i / n_limbs) * 2.0 * math.pi + rng.uniform(-0.24, 0.24)
-        elev = rng.uniform(0.45, 0.86)
-        l_len = spread * rng.uniform(0.78, 1.12)
-        dir1 = Vector((math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev)))
-        p_limb = p_fork + dir1 * l_len
-        _append_tapered_branch(bm, p_fork, p_limb, r_fork * 0.72, r_fork * 0.34, segs=6, mat_idx=0)
-
-        for j in range(n_subs):
-            az2 = az + rng.uniform(-0.85, 0.85)
-            elev2 = rng.uniform(0.18, 0.82)
-            dir2 = Vector((math.cos(az2) * math.cos(elev2), math.sin(az2) * math.cos(elev2), math.sin(elev2)))
-            p_sub = p_limb + dir2 * (l_len * rng.uniform(0.42, 0.68))
-            _append_tapered_branch(bm, p_limb, p_sub, r_fork * 0.34, 0.042, segs=5, mat_idx=0)
-
-            for k in range(n_clusters):
-                c_pos = p_sub + Vector((
-                    rng.uniform(-0.62, 0.62),
-                    rng.uniform(-0.62, 0.62),
-                    rng.uniform(-0.28, 0.48),
-                ))
-                _append_leaf_sprig(bm, c_pos, scale=leaf_scale, rng=rng, mat_idx=(1 if (i + j + k) % 2 == 0 else 2), n_leaves=n_leaves)
-
-        # Balanced mid/outer limb accent sprays
-        for frac, dz_f in ((0.55, 0.35), (0.85, 0.50)):
-            cp = p_fork.lerp(p_limb, frac) + Vector((0.0, 0.0, dz_f))
-            _append_leaf_sprig(bm, cp, scale=leaf_scale * 0.98, rng=rng, mat_idx=(1 if i % 2 == 0 else 2), n_leaves=n_leaves)
-
-    # Balanced airy upper crown dome
-    for k in range(7):
-        top_c = p_fork + Vector((
-            rng.uniform(-spread * 0.44, spread * 0.44),
-            rng.uniform(-spread * 0.44, spread * 0.44),
-            rng.uniform(height * 0.18, height * 0.40),
+def _append_foliage_card_cluster(
+    bm: bmesh.types.BMesh,
+    center: Vector,
+    scale: float,
+    rng: random.Random,
+    mat_idx: int = 1,
+    n_cards: int = 4,
+    flatness: float = 0.55,
+):
+    """Add naturally curved 3D crossed-arch botanical branch cards with exact [0,1]x[0,1] UVs."""
+    uv_layer = bm.loops.layers.uv.verify()
+    for ci in range(n_cards):
+        w = scale * rng.uniform(0.95, 1.38)
+        h = scale * rng.uniform(0.92, 1.32)
+        bend = scale * rng.uniform(0.10, 0.24)
+        az = (ci / max(1, n_cards)) * math.pi * 1.45 + rng.uniform(-0.45, 0.45)
+        tilt = rng.uniform(-0.42, 0.42) * flatness + (0.28 if ci % 2 == 0 else -0.18)
+        roll = rng.uniform(-0.35, 0.35)
+        rot_m = Matrix.Rotation(az, 3, "Z") @ Matrix.Rotation(tilt, 3, "X") @ Matrix.Rotation(roll, 3, "Y")
+        off = Vector((
+            rng.uniform(-0.28, 0.28) * scale,
+            rng.uniform(-0.28, 0.28) * scale,
+            rng.uniform(-0.18, 0.22) * scale,
         ))
-        _append_leaf_sprig(bm, top_c, scale=leaf_scale * 1.04, rng=rng, mat_idx=(1 if k % 2 == 0 else 2), n_leaves=n_leaves)
+        grid = []
+        for iy in range(3):
+            vy_u = iy / 2.0
+            row = []
+            for ix in range(3):
+                vx_u = ix / 2.0
+                lx = (vx_u - 0.5) * w
+                ly = (vy_u - 0.35) * h
+                lz = bend * (1.0 - 2.2 * ((vx_u - 0.5) ** 2)) - 0.14 * scale * (vy_u ** 2)
+                wp = rot_m @ Vector((lx, ly, lz)) + center + off
+                row.append((bm.verts.new(wp), vx_u, 1.0 - vy_u))
+            grid.append(row)
 
-    obj = create_mesh_obj(name, bm, mat=[bark_mat, leaf_mat1, leaf_mat2], collection=collection, smooth=False, uv_scale=0.9)
-    return obj
+        for iy in range(2):
+            for ix in range(2):
+                v00, u00, w00 = grid[iy][ix]
+                v10, u10, w10 = grid[iy][ix + 1]
+                v11, u11, w11 = grid[iy + 1][ix + 1]
+                v01, u01, w01 = grid[iy + 1][ix]
+                f = bm.faces.new((v00, v10, v11, v01))
+                f.material_index = mat_idx
+                f.smooth = True
+                uvs = ((u00, w00), (u10, w10), (u11, w11), (u01, w01))
+                for loop, uv_val in zip(f.loops, uvs):
+                    loop[uv_layer].uv = uv_val
 
 
-def _build_layered_pine(name: str, bark_mat, pine_mat, seed: int, height: float = 14.2, collection: str = "Forest") -> bpy.types.Object:
-    """Build a tall, slender, airy evergreen pine with high clean trunk and crisp layered needle boughs."""
+def _build_broadleaf_tree(
+    name: str,
+    bark_mat,
+    leaf_mat1,
+    leaf_mat2,
+    seed: int,
+    height: float = 10.8,
+    spread: float = 3.6,
+    fork_ratio: float = 0.50,
+    n_limbs: int = 5,
+    card_scale: float = 1.65,
+    twin_stem: bool = False,
+    collection: str = "Forest",
+) -> bpy.types.Object:
+    """Build a natural curving broadleaf tree (Camphor, Zelkova, or Twin-Stem Birch) w/ botanical branch cards."""
     rng = random.Random(seed)
     bm = bmesh.new()
-    _append_tapered_branch(bm, Vector((0, 0, 0)), Vector((0, 0, height)), 0.40, 0.06, segs=8, mat_idx=0)
 
-    n_whorls = 9
-    for wi in range(n_whorls):
-        t = wi / (n_whorls - 1)  # 0 at lower boughs (34% up trunk!), 1 near tip
-        wz = height * (0.34 + 0.63 * t)
-        bough_len = (1.0 - 0.72 * t) * 2.55
-        n_boughs = max(3, int(6.5 - 2.8 * t))
-        for bi in range(n_boughs):
-            az = (bi / n_boughs) * 2.0 * math.pi + wi * 0.62 + rng.uniform(-0.18, 0.18)
-            droop = -0.14 + 0.28 * t
-            p0 = Vector((0, 0, wz))
-            p1 = p0 + Vector((math.cos(az) * bough_len, math.sin(az) * bough_len, droop * bough_len))
-            _append_tapered_branch(bm, p0, p1, 0.095 * (1.0 - 0.50 * t), 0.028, segs=5, mat_idx=0)
-            for frac in (0.42, 0.72, 1.0):
-                cp = p0.lerp(p1, frac) + Vector((0, 0, 0.10))
-                _append_leaf_sprig(bm, cp, scale=0.88 * (1.0 - 0.30 * t), rng=rng, mat_idx=1, n_leaves=7)
+    stems = [0.0, 0.32] if twin_stem else [0.0]
+    for s_idx, lean_dir in enumerate(stems):
+        h_s = height * (1.0 if s_idx == 0 else 0.86)
+        r_base = max(0.20, h_s * (0.036 if not twin_stem else 0.025))
+        dx_lean = math.cos(lean_dir * math.pi * 2) * (0.55 if twin_stem else 0.22)
+        dy_lean = math.sin(lean_dir * math.pi * 2) * (0.55 if twin_stem else 0.22)
 
-    for k in range(3):
-        _append_leaf_sprig(bm, Vector((0, 0, height - 0.5 + k * 0.4)), scale=0.72 - 0.14 * k, rng=rng, mat_idx=1, n_leaves=6)
+        p0 = Vector((dx_lean * 0.12, dy_lean * 0.12, -0.08))
+        p1 = Vector((rng.uniform(-0.14, 0.14) + dx_lean * 0.35, rng.uniform(-0.14, 0.14) + dy_lean * 0.35, h_s * 0.20))
+        p2 = Vector((rng.uniform(-0.18, 0.18) + dx_lean * 0.75, rng.uniform(-0.18, 0.18) + dy_lean * 0.75, h_s * 0.36))
+        p_fork = Vector((rng.uniform(-0.20, 0.20) + dx_lean, rng.uniform(-0.20, 0.20) + dy_lean, h_s * fork_ratio))
+        _append_organic_tube(
+            bm,
+            [p0, p1, p2, p_fork],
+            [r_base * 1.32, r_base * 0.92, r_base * 0.74, r_base * 0.56],
+            segs=9,
+            mat_idx=0,
+        )
 
-    obj = create_mesh_obj(name, bm, mat=[bark_mat, pine_mat], collection=collection, smooth=False, uv_scale=0.9)
-    return obj
+        if s_idx == 0:
+            for ri in range(4):
+                ra = ri * 1.57 + rng.uniform(-0.35, 0.35)
+                rp0 = Vector((math.cos(ra) * r_base * 1.95, math.sin(ra) * r_base * 1.95, -0.10))
+                rp1 = Vector((math.cos(ra) * r_base * 0.55, math.sin(ra) * r_base * 0.55, h_s * 0.09))
+                _append_organic_tube(bm, [rp0, rp1], [r_base * 0.42, r_base * 0.28], segs=6, mat_idx=0)
+
+        limbs_count = n_limbs if s_idx == 0 else max(3, n_limbs - 1)
+        for i in range(limbs_count):
+            az = (i / limbs_count) * 2.0 * math.pi + rng.uniform(-0.30, 0.30) + s_idx * 0.7
+            elev = rng.uniform(0.32, 0.78) if fork_ratio < 0.52 else rng.uniform(0.45, 0.88)
+            l_len = spread * rng.uniform(0.75, 1.15) * (1.0 if s_idx == 0 else 0.78)
+            d1 = Vector((math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev)))
+            mid1 = p_fork + d1 * (l_len * 0.52) + Vector((0, 0, rng.uniform(0.15, 0.42)))
+            p_limb = p_fork + d1 * l_len
+            _append_organic_tube(bm, [p_fork, mid1, p_limb], [r_base * 0.42, r_base * 0.26, r_base * 0.14], segs=6, mat_idx=0)
+
+            for j in range(2):
+                az2 = az + (0.65 if j == 0 else -0.65) + rng.uniform(-0.25, 0.25)
+                elev2 = rng.uniform(0.10, 0.65)
+                d2 = Vector((math.cos(az2) * math.cos(elev2), math.sin(az2) * math.cos(elev2), math.sin(elev2)))
+                p_sub = p_limb + d2 * (l_len * rng.uniform(0.42, 0.62))
+                _append_organic_tube(bm, [p_limb, p_sub], [r_base * 0.14, 0.032], segs=5, mat_idx=0)
+                _append_foliage_card_cluster(bm, p_sub, card_scale, rng, mat_idx=(1 if (i + j) % 2 == 0 else 2), n_cards=4, flatness=0.58)
+
+            _append_foliage_card_cluster(bm, p_limb + Vector((0, 0, 0.25)), card_scale * 1.05, rng, mat_idx=(1 if i % 2 == 0 else 2), n_cards=4, flatness=0.62)
+
+        for k in range(4 if s_idx == 0 else 2):
+            top_c = p_fork + Vector((
+                rng.uniform(-spread * 0.42, spread * 0.42),
+                rng.uniform(-spread * 0.42, spread * 0.42),
+                rng.uniform(h_s * 0.18, h_s * 0.36),
+            ))
+            _append_foliage_card_cluster(bm, top_c, card_scale * 1.10, rng, mat_idx=(1 if k % 2 == 0 else 2), n_cards=4, flatness=0.52)
+
+    return _finalize_tree_mesh(name, bm, [bark_mat, leaf_mat1, leaf_mat2], collection=collection, bark_uv_scale=0.95)
+
+
+def _build_pine_tree(name: str, bark_mat, pine_mat, seed: int, height: float = 13.4, sculpted: bool = False, collection: str = "Forest") -> bpy.types.Object:
+    """Build a curved Japanese Black Pine or stately Mountain Pine with layered cloud boughs."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+
+    sway_x = rng.uniform(-0.85, 0.85) if sculpted else rng.uniform(-0.28, 0.28)
+    sway_y = rng.uniform(-0.75, 0.75) if sculpted else rng.uniform(-0.28, 0.28)
+    ctrl_pts = [
+        Vector((0, 0, -0.08)),
+        Vector((sway_x * 0.45, sway_y * 0.35, height * 0.28)),
+        Vector((-sway_x * 0.25, sway_y * 0.75, height * 0.56)),
+        Vector((sway_x * 0.55, -sway_y * 0.25, height * 0.80)),
+        Vector((sway_x * 0.20, sway_y * 0.20, height * 0.96)),
+    ]
+    radii = [0.38, 0.28, 0.21, 0.13, 0.05]
+    _append_organic_tube(bm, ctrl_pts, radii, segs=8, mat_idx=0)
+
+    n_boughs = 11 if sculpted else 13
+    for wi in range(n_boughs):
+        t = wi / (n_boughs - 1)
+        st_pos = ctrl_pts[1].lerp(ctrl_pts[4], t) if t < 0.7 else ctrl_pts[3].lerp(ctrl_pts[4], (t - 0.7) / 0.3)
+        st_pos.z = height * (0.42 + 0.52 * t)
+        az = wi * 2.25 + rng.uniform(-0.32, 0.32)
+        blen = (1.0 - 0.62 * t) * (3.15 if sculpted else 2.55)
+        droop = -0.10 if t < 0.4 else 0.16 * t
+        mid_b = st_pos + Vector((math.cos(az) * blen * 0.55, math.sin(az) * blen * 0.55, droop * blen * 0.4 + 0.12))
+        end_b = st_pos + Vector((math.cos(az) * blen, math.sin(az) * blen, droop * blen))
+        _append_organic_tube(bm, [st_pos, mid_b, end_b], [0.095 * (1.0 - 0.45 * t), 0.055 * (1.0 - 0.4 * t), 0.025], segs=5, mat_idx=0)
+        card_sz = 1.48 * (1.0 - 0.32 * t)
+        _append_foliage_card_cluster(bm, end_b + Vector((0, 0, 0.06)), card_sz, rng, mat_idx=1, n_cards=4, flatness=0.22)
+        if blen > 1.8:
+            _append_foliage_card_cluster(bm, mid_b.lerp(end_b, 0.45) + Vector((0, 0, 0.08)), card_sz * 0.88, rng, mat_idx=1, n_cards=3, flatness=0.22)
+
+    _append_foliage_card_cluster(bm, ctrl_pts[-1] + Vector((0, 0, 0.15)), 1.25, rng, mat_idx=1, n_cards=4, flatness=0.25)
+    return _finalize_tree_mesh(name, bm, [bark_mat, pine_mat], collection=collection, bark_uv_scale=0.95)
+
+
+def _build_maple_tree(name: str, bark_mat, maple_mat, seed: int, height: float = 4.2, collection: str = "Forest") -> bpy.types.Object:
+    """Build a crooked, sculptural low-forking Japanese Red Maple (`鸡爪槭`) with tiered foliage clouds."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    _append_organic_tube(
+        bm,
+        [Vector((0, 0, -0.06)), Vector((0.18, -0.10, height * 0.22)), Vector((-0.08, 0.14, height * 0.42))],
+        [0.16, 0.12, 0.085],
+        segs=7,
+        mat_idx=0,
+    )
+    fork = Vector((-0.08, 0.14, height * 0.42))
+    for i in range(4):
+        az = i * 1.57 + rng.uniform(-0.35, 0.35)
+        elev = rng.uniform(0.28, 0.68)
+        bl = height * rng.uniform(0.42, 0.56)
+        p1 = fork + Vector((math.cos(az) * bl * 0.55, math.sin(az) * bl * 0.55, math.sin(elev) * bl * 0.55))
+        p2 = fork + Vector((math.cos(az) * bl, math.sin(az) * bl, math.sin(elev) * bl))
+        _append_organic_tube(bm, [fork, p1, p2], [0.065, 0.042, 0.022], segs=5, mat_idx=0)
+        _append_foliage_card_cluster(bm, p2 + Vector((0, 0, 0.10)), 1.32, rng, mat_idx=1, n_cards=4, flatness=0.28)
+        _append_foliage_card_cluster(bm, p1 + Vector((0, 0, 0.25)), 1.10, rng, mat_idx=1, n_cards=3, flatness=0.32)
+    _append_foliage_card_cluster(bm, Vector((0, 0, height * 0.88)), 1.25, rng, mat_idx=1, n_cards=4, flatness=0.30)
+    return _finalize_tree_mesh(name, bm, [bark_mat, maple_mat], collection=collection, bark_uv_scale=1.1)
 
 
 def _build_bamboo_clump(name: str, stalk_mat, leaf_mat, seed: int, collection: str = "Forest") -> bpy.types.Object:
+    """Slender gently arching segmented bamboo culms w/ natural drooping bamboo leaf fans."""
+    rng = random.Random(seed)
+    bm = bmesh.new()
+    for i in range(8):
+        ang = (i / 8.0) * 2.0 * math.pi + rng.uniform(-0.25, 0.25)
+        rad = rng.uniform(0.10, 0.48)
+        bx, by = math.cos(ang) * rad, math.sin(ang) * rad
+        h = rng.uniform(5.8, 8.6)
+        lean = rng.uniform(0.32, 0.72)
+        lx, ly = math.cos(ang) * lean, math.sin(ang) * lean
+        pts = [
+            Vector((bx, by, -0.05)),
+            Vector((bx + lx * 0.18, by + ly * 0.18, h * 0.34)),
+            Vector((bx + lx * 0.55, by + ly * 0.55, h * 0.68)),
+            Vector((bx + lx, by + ly, h)),
+        ]
+        _append_organic_tube(bm, pts, [0.034, 0.030, 0.024, 0.014], segs=6, mat_idx=0)
+        for p_idx in (2, 3):
+            _append_foliage_card_cluster(bm, pts[p_idx] + Vector((lx * 0.2, ly * 0.2, -0.15)), 1.25, rng, mat_idx=1, n_cards=3, flatness=0.45)
+    return _finalize_tree_mesh(name, bm, [stalk_mat, leaf_mat], collection=collection, bark_uv_scale=1.4)
+
+
+def _build_woodland_shrub(name: str, bark_mat, leaf_mat, seed: int, height: float = 1.45, radius: float = 1.15, collection: str = "Forest") -> bpy.types.Object:
+    """Organic multi-stem woodland shrub using alpha-cutout botanical branch cards."""
     rng = random.Random(seed)
     bm = bmesh.new()
     for i in range(6):
-        ang = (i / 6.0) * 2.0 * math.pi + rng.uniform(-0.2, 0.2)
-        rad = rng.uniform(0.08, 0.42)
-        bx, by = math.cos(ang) * rad, math.sin(ang) * rad
-        h = rng.uniform(6.4, 8.8)
-        lean_x, lean_y = math.cos(ang) * rng.uniform(0.18, 0.50), math.sin(ang) * rng.uniform(0.18, 0.50)
-        p0 = Vector((bx, by, 0))
-        p1 = Vector((bx + lean_x * 0.4, by + lean_y * 0.4, h * 0.5))
-        p2 = Vector((bx + lean_x, by + lean_y, h))
-        _append_tapered_branch(bm, p0, p1, 0.052, 0.038, segs=6, mat_idx=0)
-        _append_tapered_branch(bm, p1, p2, 0.038, 0.022, segs=6, mat_idx=0)
-        for frac in (0.62, 0.80, 0.98):
-            cp = p0.lerp(p2, frac)
-            _append_leaf_sprig(bm, cp, scale=0.72, rng=rng, mat_idx=1, n_leaves=6)
-    return create_mesh_obj(name, bm, mat=[stalk_mat, leaf_mat], collection=collection, smooth=False)
-
-
-def _build_woodland_shrub(name: str, bark_mat, leaf_mat1, leaf_mat2, seed: int, height: float = 1.45, radius: float = 1.15, collection: str = "Forest") -> bpy.types.Object:
-    """Build a natural multi-stem woody woodland bush/shrub with radiating stems & light 3D leaf sprays (NO sphere blobs!)."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    n_stems = 7
-    for i in range(n_stems):
-        az = (i / n_stems) * 2.0 * math.pi + rng.uniform(-0.28, 0.28)
-        elev = rng.uniform(0.45, 1.05)
-        slen = height * rng.uniform(0.75, 1.15)
-        p0 = Vector((rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), 0.0))
+        az = (i / 6.0) * 2.0 * math.pi + rng.uniform(-0.3, 0.3)
+        elev = rng.uniform(0.45, 0.95)
+        slen = height * rng.uniform(0.68, 1.05)
+        p0 = Vector((rng.uniform(-0.10, 0.10), rng.uniform(-0.10, 0.10), 0.0))
         p1 = p0 + Vector((math.cos(az) * math.cos(elev) * slen, math.sin(az) * math.cos(elev) * slen, math.sin(elev) * slen))
-        _append_tapered_branch(bm, p0, p1, 0.042, 0.016, segs=5, mat_idx=0)
-        for frac in (0.58, 0.92):
-            cp = p0.lerp(p1, frac) + Vector((rng.uniform(-0.18, 0.18), rng.uniform(-0.18, 0.18), rng.uniform(-0.08, 0.16)))
-            _append_leaf_sprig(bm, cp, scale=0.56 * (radius / 1.1), rng=rng, mat_idx=(1 if i % 2 == 0 else 2), n_leaves=6)
-    # Soft central crown accent
-    _append_leaf_sprig(bm, Vector((0, 0, height * 0.72)), scale=0.62, rng=rng, mat_idx=1, n_leaves=7)
-    return create_mesh_obj(name, bm, mat=[bark_mat, leaf_mat1, leaf_mat2], collection=collection, smooth=False, uv_scale=0.9)
+        _append_organic_tube(bm, [p0, p1], [0.032, 0.012], segs=5, mat_idx=0)
+        _append_foliage_card_cluster(bm, p1, 0.92 * (radius / 1.1), rng, mat_idx=1, n_cards=3, flatness=0.52)
+    return _finalize_tree_mesh(name, bm, [bark_mat, leaf_mat], collection=collection, bark_uv_scale=1.2)
 
 
 def _build_fern_shrub(name: str, leaf_mat, seed: int, collection: str = "Forest") -> bpy.types.Object:
@@ -226,39 +352,42 @@ def _build_treehouse(mats: dict):
     tr_x, tr_y = tx + 0.50, ty + 0.45
     rng = random.Random(777)
 
-    # 1. Gnarled Multi-Limb Ancient Camphor Tree with Real Leaf-Sprig Canopy (Z >= 7.4m!)
+    # 1. Gnarled Curving Ancient Camphor Tree with Real Alpha-Cutout Leaf Canopy (Z >= 7.6m!)
     bm_tree = bmesh.new()
-    _append_tapered_branch(bm_tree, Vector((tr_x, tr_y, -0.2)), Vector((tr_x - 0.08, tr_y + 0.05, 4.2)), 0.82, 0.62, segs=12, mat_idx=0)
-    _append_tapered_branch(bm_tree, Vector((tr_x - 0.08, tr_y + 0.05, 4.2)), Vector((tr_x, tr_y, 7.6)), 0.62, 0.48, segs=10, mat_idx=0)
-    # Flared ancient buttress roots
+    trunk_pts = [
+        Vector((tr_x, tr_y, -0.20)),
+        Vector((tr_x - 0.12, tr_y + 0.08, 2.2)),
+        Vector((tr_x - 0.06, tr_y + 0.04, 4.4)),
+        Vector((tr_x + 0.06, tr_y - 0.05, 6.2)),
+        Vector((tr_x, tr_y, 7.8)),
+    ]
+    _append_organic_tube(bm_tree, trunk_pts, [0.85, 0.68, 0.58, 0.52, 0.46], segs=12, mat_idx=0)
     for i in range(6):
         ang = math.radians(i * 60.0 + 15.0)
-        p_out = Vector((tr_x + math.cos(ang) * 1.45, tr_y + math.sin(ang) * 1.45, -0.1))
-        p_in = Vector((tr_x + math.cos(ang) * 0.45, tr_y + math.sin(ang) * 0.45, 1.35))
-        _append_tapered_branch(bm_tree, p_out, p_in, 0.24, 0.34, segs=7, mat_idx=0)
+        p_out = Vector((tr_x + math.cos(ang) * 1.48, tr_y + math.sin(ang) * 1.48, -0.12))
+        p_mid = Vector((tr_x + math.cos(ang) * 0.85, tr_y + math.sin(ang) * 0.85, 0.65))
+        p_in = Vector((tr_x + math.cos(ang) * 0.35, tr_y + math.sin(ang) * 0.35, 1.55))
+        _append_organic_tube(bm_tree, [p_out, p_mid, p_in], [0.22, 0.28, 0.34], segs=7, mat_idx=0)
 
-    # 6 Stately Spreading Canopy Limbs rising high ABOVE treehouse roof (Z >= 8.2m -> 15.6m) with sturdy branches & graceful summer foliage
     for i in range(6):
         az = math.radians(i * 60.0 + 18.0)
-        elev = math.radians(42.0 + (i % 2) * 10.0)
-        l_len = 5.2 + (i % 3) * 0.45
+        elev = math.radians(40.0 + (i % 2) * 10.0)
+        l_len = 5.4 + (i % 3) * 0.5
         p0 = Vector((tr_x, tr_y, 7.8))
+        pm = p0 + Vector((math.cos(az) * math.cos(elev) * l_len * 0.5, math.sin(az) * math.cos(elev) * l_len * 0.5, math.sin(elev) * l_len * 0.55 + 0.2))
         p1 = p0 + Vector((math.cos(az) * math.cos(elev) * l_len, math.sin(az) * math.cos(elev) * l_len, math.sin(elev) * l_len))
-        _append_tapered_branch(bm_tree, p0, p1, 0.30, 0.14, segs=7, mat_idx=0)
+        _append_organic_tube(bm_tree, [p0, pm, p1], [0.30, 0.21, 0.14], segs=7, mat_idx=0)
         for j in range(3):
-            az2 = az + rng.uniform(-0.72, 0.72)
-            p2 = p1 + Vector((math.cos(az2) * 1.9, math.sin(az2) * 1.9, rng.uniform(0.7, 1.6)))
-            _append_tapered_branch(bm_tree, p1, p2, 0.14, 0.058, segs=5, mat_idx=0)
-            for k in range(4):
-                cp = p2 + Vector((rng.uniform(-0.80, 0.80), rng.uniform(-0.80, 0.80), rng.uniform(0.1, 0.85)))
-                _append_leaf_sprig(bm_tree, cp, scale=0.96, rng=rng, mat_idx=(1 if k % 2 == 0 else 2), n_leaves=7)
-        _append_leaf_sprig(bm_tree, p1 + Vector((0, 0, 0.65)), scale=1.02, rng=rng, mat_idx=1, n_leaves=7)
-    # Graceful upper crown dome (keeps treehouse roof & deck clearly visible below!)
-    for k in range(8):
-        cp = Vector((tr_x + rng.uniform(-2.1, 2.1), tr_y + rng.uniform(-2.1, 2.1), rng.uniform(10.8, 14.2)))
-        _append_leaf_sprig(bm_tree, cp, scale=1.02, rng=rng, mat_idx=(1 if k % 2 == 0 else 2), n_leaves=7)
+            az2 = az + (j - 1) * 0.65 + rng.uniform(-0.2, 0.2)
+            p2 = p1 + Vector((math.cos(az2) * 2.1, math.sin(az2) * 2.1, rng.uniform(0.7, 1.6)))
+            _append_organic_tube(bm_tree, [p1, p2], [0.14, 0.055], segs=5, mat_idx=0)
+            _append_foliage_card_cluster(bm_tree, p2, 1.95, rng, mat_idx=(1 if (i + j) % 2 == 0 else 2), n_cards=4, flatness=0.55)
+        _append_foliage_card_cluster(bm_tree, p1 + Vector((0, 0, 0.55)), 2.05, rng, mat_idx=1, n_cards=4, flatness=0.58)
+    for k in range(7):
+        cp = Vector((tr_x + rng.uniform(-2.2, 2.2), tr_y + rng.uniform(-2.2, 2.2), rng.uniform(11.4, 14.4)))
+        _append_foliage_card_cluster(bm_tree, cp, 2.10, rng, mat_idx=(1 if k % 2 == 0 else 2), n_cards=4, flatness=0.50)
 
-    create_mesh_obj("Treehouse_AncientTree", bm_tree, mat=[bark, mats["leaf_deep"], mats["leaf_mid"]], collection=col, smooth=False, uv_scale=0.8)
+    _finalize_tree_mesh("Treehouse_AncientTree", bm_tree, [bark, mats["foliage_camphor"], mats["foliage_zelkova"]], collection=col, bark_uv_scale=0.8)
 
     # 2. Octagonal Cedar-Plank Deck (Z = 3.85m, radius 3.15m) + Stilts + Knee Braces
     bm_deck = bmesh.new()
@@ -406,7 +535,7 @@ def _is_clear_zone(x: float, y: float) -> bool:
     if -15.5 <= x <= 18.2 and -16.0 <= y <= 18.2:
         return False
     # Keep East Zen Dry-Landscape Moss Court, Study Bamboo Fountain, Woodland Trail & Forest Tea Deck clear!
-    if 15.0 <= x <= 25.6 and -2.6 <= y <= 12.4:
+    if 15.0 <= x <= 26.6 and -2.8 <= y <= 12.6:
         return False
     if -26.4 <= x <= -19.6 and 3.0 <= y <= 8.0:
         return False
@@ -421,16 +550,18 @@ def _is_clear_zone(x: float, y: float) -> bool:
 def build_treehouse_and_forest(mats: dict):
     _build_treehouse(mats)
 
-    # Create 8 Tall Airy Tree + Woodland Understory Shrub Shared-Mesh Archetypes (stashed at Z=-50)
+    # Create 9 Rich Organic Alpha-Cutout Tree & Woodland Shrub Archetypes (stashed at Z=-50)
     archetypes = {
-        "broadleaf_a": _build_recursive_broadleaf("Src_Tree_BroadA", mats["bark"], mats["leaf_mid"], mats["leaf_bright"], seed=11, height=11.4, spread=3.1, dense=False),
-        "broadleaf_b": _build_recursive_broadleaf("Src_Tree_BroadB", mats["bark"], mats["leaf_deep"], mats["leaf_mid"], seed=29, height=10.2, spread=2.8, dense=False),
-        "pine":        _build_layered_pine("Src_Tree_Pine", mats["bark"], mats["leaf_pine"], seed=47, height=14.2),
-        "maple":       _build_recursive_broadleaf("Src_Tree_Maple", mats["bark"], mats["leaf_maple"], mats["leaf_maple"], seed=73, height=4.4, spread=1.9, dense=False),
-        "bamboo":      _build_bamboo_clump("Src_Bamboo_Clump", mats["bamboo_green"], mats["leaf_mid"], seed=89),
+        "broadleaf_a": _build_broadleaf_tree("Src_Tree_Camphor", mats["bark"], mats["foliage_camphor"], mats["foliage_zelkova"], seed=11, height=11.0, spread=3.8, fork_ratio=0.48, n_limbs=5, card_scale=1.72),
+        "broadleaf_b": _build_broadleaf_tree("Src_Tree_Zelkova", mats["bark"], mats["foliage_zelkova"], mats["foliage_camphor"], seed=29, height=11.6, spread=3.3, fork_ratio=0.56, n_limbs=5, card_scale=1.62),
+        "birch":       _build_broadleaf_tree("Src_Tree_Birch", mats["bark_birch"], mats["foliage_birch"], mats["foliage_zelkova"], seed=37, height=9.6, spread=2.9, fork_ratio=0.46, n_limbs=4, card_scale=1.42, twin_stem=True),
+        "pine":        _build_pine_tree("Src_Tree_Pine", mats["bark"], mats["foliage_pine"], seed=47, height=13.8, sculpted=False),
+        "pine_sculpt": _build_pine_tree("Src_Tree_PineSculpt", mats["bark"], mats["foliage_pine"], seed=61, height=12.4, sculpted=True),
+        "maple":       _build_maple_tree("Src_Tree_Maple", mats["bark"], mats["foliage_maple"], seed=73, height=4.2),
+        "bamboo":      _build_bamboo_clump("Src_Bamboo_Clump", mats["bamboo_green"], mats["foliage_bamboo"], seed=89),
         "fern":        _build_fern_shrub("Src_Fern_Cluster", mats["leaf_deep"], seed=103),
-        "shrub_deep":  _build_woodland_shrub("Src_Shrub_Deep", mats["bark"], mats["leaf_deep"], mats["leaf_mid"], seed=131, height=1.55, radius=1.20),
-        "shrub_fresh": _build_woodland_shrub("Src_Shrub_Fresh", mats["bark"], mats["leaf_mid"], mats["leaf_bright"], seed=149, height=1.25, radius=1.05),
+        "shrub_deep":  _build_woodland_shrub("Src_Shrub_Deep", mats["bark"], mats["foliage_camphor"], seed=131, height=1.55, radius=1.20),
+        "shrub_fresh": _build_woodland_shrub("Src_Shrub_Fresh", mats["bark"], mats["foliage_zelkova"], seed=149, height=1.25, radius=1.05),
     }
     for obj in archetypes.values():
         obj.location = Vector((0, 0, -50))
@@ -450,7 +581,6 @@ def build_treehouse_and_forest(mats: dict):
         elif zone == "east":
             x, y = rng.uniform(18.5, 64.0), rng.uniform(-14.0, 46.0)
         elif zone == "north_secluded":
-            # Deep secluded 27m woodland belt between house/treehouse and distant north road (Y=48)!
             x, y = rng.uniform(-12.5, 58.0), rng.uniform(18.5, 46.0)
         elif zone == "north_west_secluded":
             x, y = rng.uniform(-60.0, -20.5), rng.uniform(18.5, 46.0)
@@ -459,7 +589,6 @@ def build_treehouse_and_forest(mats: dict):
 
         if not _is_clear_zone(x, y):
             continue
-        # Enforce natural trunk spacing (~4.2m) so tall trees stay airy instead of fusing into a solid wall!
         if any((x - px) ** 2 + (y - py) ** 2 < 17.5 for px, py in placed_xy):
             continue
         z = terrain_height_at(x, y)
@@ -467,23 +596,26 @@ def build_treehouse_and_forest(mats: dict):
             continue
 
         kind = rng.choices(
-            ["broadleaf_a", "broadleaf_b", "pine", "maple", "bamboo", "fern"],
-            weights=[34, 28, 28, 3, 4, 3],
+            ["broadleaf_a", "broadleaf_b", "birch", "pine", "pine_sculpt", "maple", "bamboo", "fern"],
+            weights=[26, 22, 14, 18, 10, 4, 4, 2],
         )[0]
-        if kind in ("broadleaf_a", "broadleaf_b", "pine"):
-            sc = rng.uniform(0.96, 1.38)
+        if kind in ("broadleaf_a", "broadleaf_b", "pine", "pine_sculpt", "birch"):
+            sc = rng.uniform(0.76, 1.34)
         elif kind == "fern":
             sc = rng.uniform(0.95, 1.40)
         else:
-            sc = rng.uniform(0.90, 1.18)
-        instantiate_mesh(
+            sc = rng.uniform(0.86, 1.18)
+        inst = instantiate_mesh(
             f"Forest_{kind}_{count}",
             archetypes[kind],
             (x, y, z - 0.08),
             rot_z_deg=rng.uniform(0, 360),
-            scale=(sc, sc, sc * rng.uniform(0.96, 1.15)),
+            scale=(sc, sc * rng.uniform(0.92, 1.08), sc * rng.uniform(0.92, 1.16)),
             collection="Forest",
         )
+        if kind not in ("fern", "bamboo"):
+            inst.rotation_euler.x = rng.uniform(-0.055, 0.055)
+            inst.rotation_euler.y = rng.uniform(-0.055, 0.055)
         placed_xy.append((x, y))
         count += 1
 
@@ -553,20 +685,20 @@ def build_treehouse_and_forest(mats: dict):
         ("fern", 5.8, 2.2, 1.05),      # Framing Courtyard Swing!
         ("fern", -12.8, -12.4, 1.10),  # Framing Lakeside Bench!
         # Stately tall framing trees spaced cleanly outside the house, paths, East Zen Court, Forest Tea Deck, and treehouse sightlines!
-        ("broadleaf_a", -32.6, -9.5, 1.18),
-        ("broadleaf_b", -32.8, -1.5, 1.20),
-        ("pine", -33.4, 6.5, 1.18),
-        ("broadleaf_a", -33.5, 15.0, 1.16),
-        ("broadleaf_b", -25.0, 21.5, 1.18),
-        ("pine", -12.0, 21.5, 1.16),
-        ("broadleaf_a", -4.5, 21.2, 1.18),
-        ("pine", 2.0, 22.8, 1.15),
-        ("broadleaf_a", 23.8, 22.0, 1.18),
-        ("broadleaf_b", 25.8, 13.5, 1.16),
-        ("broadleaf_a", 27.6, 2.8, 1.18),
-        ("broadleaf_b", 24.8, -5.8, 1.18),
-        ("pine", 23.6, -11.5, 1.18),
-        ("broadleaf_b", -34.5, -12.5, 1.18),
+        ("broadleaf_a", -32.6, -9.5, 1.16),
+        ("birch", -32.8, -1.5, 1.15),
+        ("pine_sculpt", -33.4, 6.5, 1.16),
+        ("broadleaf_b", -33.5, 15.0, 1.12),
+        ("broadleaf_b", -25.0, 21.5, 1.15),
+        ("pine", -12.0, 21.5, 1.12),
+        ("birch", -4.5, 21.2, 1.10),
+        ("pine_sculpt", 2.0, 22.8, 1.12),
+        ("broadleaf_a", 23.8, 22.0, 1.16),
+        ("birch", 25.8, 13.5, 1.12),
+        ("broadleaf_a", 27.6, 2.8, 1.15),
+        ("pine_sculpt", 24.8, -5.8, 1.15),
+        ("pine", 23.6, -11.5, 1.14),
+        ("broadleaf_b", -34.5, -12.5, 1.16),
     ]
     for idx, (kind, cx, cy, sc) in enumerate(curated):
         cz = 0.24 if (abs(cx) == 4.4 and cy == -5.8) else terrain_height_at(cx, cy) - 0.06

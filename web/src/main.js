@@ -39,6 +39,9 @@ const swSecond = document.getElementById('sw-second');
 const swForest = document.getElementById('sw-forest');
 const swClay = document.getElementById('sw-clay');
 const swAudio = document.getElementById('sw-audio');
+const openBlueprintBtn = document.getElementById('open-blueprint-btn');
+const closeBlueprintBtn = document.getElementById('close-blueprint-btn');
+const blueprintDialog = document.getElementById('blueprint-dialog');
 
 const navModeBtns = Array.from(document.querySelectorAll('[data-nav-mode]'));
 const moodBtns = Array.from(document.querySelectorAll('[data-mood]'));
@@ -437,7 +440,7 @@ function applyMood(moodKey) {
   });
   fastWaterMaterials.forEach((fw) => {
     if (!fw.fixedColor) {
-      fw.mat.color.setHex(moodKey === 'night' ? 0x062028 : 0x0e4d57);
+      fw.mat.color.setHex(moodKey === 'night' ? 0x062028 : (fw.defaultColor ?? 0x0e4d57));
     }
   });
   refreshShadows();
@@ -648,6 +651,13 @@ const textureLoader = new THREE.TextureLoader();
 const waterNormalTex = textureLoader.load('/textures/waternormals.png', (tex) => {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  fastWaterMaterials.forEach((fw) => {
+    if (fw.mat.normalMap) {
+      fw.mat.normalMap.image = tex.image;
+      fw.mat.normalMap.needsUpdate = true;
+      fw.mat.needsUpdate = true;
+    }
+  });
 });
 
 function resolveCollection(obj) {
@@ -704,7 +714,9 @@ function registerMesh(mesh, colliderGroup, mergeCandidates) {
   const mat = mesh.material;
   const matName = mat?.name || '';
   const isGlass = matName.includes('Glass') || (mat && mat.transparent && mat.opacity < 0.55);
-  const isWater = mesh.name.startsWith('Water_') || matName.includes('Water');
+  const isFoliageCard = matName.includes('Foliage');
+  const isWater = (mesh.name.startsWith('Water_') || matName.includes('Water')) &&
+    !matName.includes('Foam') && !mesh.name.includes('Foam') && !mesh.name.includes('Stream') && !mesh.name.includes('Weir');
 
   if (isWater) {
     mesh.updateMatrixWorld(true);
@@ -746,18 +758,19 @@ function registerMesh(mesh, colliderGroup, mergeCandidates) {
     const normCopy = waterNormalTex.clone();
     normCopy.wrapS = THREE.RepeatWrapping;
     normCopy.wrapT = THREE.RepeatWrapping;
-    normCopy.repeat.set(Math.max(2, size.x * 0.6), Math.max(2, size.z * 0.6));
+    normCopy.repeat.set(Math.max(2, size.x * 0.65), Math.max(2, size.z * 0.65));
     normCopy.needsUpdate = true;
     const fixedColor = isMirrorPool ? 0x06232a : isOnsen ? 0x0f4c52 : isFountain ? 0x105560 : null;
     const fastMat = new THREE.MeshStandardMaterial({
-      color: fixedColor ?? 0x0e4d57,
-      roughness: isMirrorPool ? 0.04 : 0.08,
-      metalness: 0.16,
-      envMapIntensity: 1.85,
+      color: fixedColor ?? (isArtLake ? 0x136874 : 0x0e4d57),
+      roughness: isMirrorPool ? 0.04 : 0.05,
+      metalness: 0.14,
+      envMapIntensity: 2.0,
       normalMap: normCopy,
       normalScale: new THREE.Vector2(isMirrorPool ? 0.18 : 0.34, isMirrorPool ? 0.18 : 0.34),
       transparent: true,
-      opacity: isMirrorPool ? 0.90 : 0.86,
+      opacity: isMirrorPool ? 0.90 : 0.84,
+      side: THREE.DoubleSide,
     });
     mesh.material = fastMat;
     mesh.castShadow = false;
@@ -767,6 +780,7 @@ function registerMesh(mesh, colliderGroup, mergeCandidates) {
       speedX: isOnsen || isFountain ? 0.18 : 0.045,
       speedY: isOnsen || isFountain ? -0.14 : 0.032,
       fixedColor,
+      defaultColor: isArtLake ? 0x136874 : 0x0e4d57,
     });
     originalMaterials.set(mesh, { mat: fastMat, isGlass: false, isWater: true });
     return;
@@ -788,6 +802,20 @@ function registerMesh(mesh, colliderGroup, mergeCandidates) {
       mat.envMapIntensity = 1.6;
       mat.depthWrite = false;
     }
+  } else if (isFoliageCard) {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    if (mat) {
+      mat.alphaTest = 0.42;
+      mat.transparent = false;
+      mat.depthWrite = true;
+      mat.side = THREE.DoubleSide;
+      mat.roughness = 0.80;
+      mat.metalness = 0.0;
+      if (!snowTintMaterials.has(mat)) {
+        snowTintMaterials.set(mat, mat.color.clone());
+      }
+    }
   } else {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -798,6 +826,7 @@ function registerMesh(mesh, colliderGroup, mergeCandidates) {
       matName.includes('Roof') ||
       matName.includes('Grass') ||
       matName.includes('Leaf') ||
+      matName.includes('Foliage') ||
       matName.includes('PavilionRed')
     )) {
       if (!snowTintMaterials.has(mat)) {
@@ -1494,7 +1523,19 @@ swClay.addEventListener('change', () => setClayMode(swClay.checked));
 if (swAudio) {
   swAudio.addEventListener('change', () => {
     audioEngine.setEnabled(swAudio.checked);
-    statusAnnounce.textContent = swAudio.checked ? '已开启空间环境音效（随位置渐变瀑布、溪流、炉火与惊鹿）' : '已静音空间环境音效';
+    statusAnnounce.textContent = swAudio.checked ? '已开启空间环境音效（随位置渐变瀑布、炉火、惊鹿与鸟鸣）' : '已静音空间环境音效';
+  });
+}
+if (openBlueprintBtn && blueprintDialog) {
+  openBlueprintBtn.addEventListener('click', () => {
+    if (pointerLock.isLocked) pointerLock.unlock();
+    blueprintDialog.showModal();
+  });
+}
+if (closeBlueprintBtn && blueprintDialog) {
+  closeBlueprintBtn.addEventListener('click', () => blueprintDialog.close());
+  blueprintDialog.addEventListener('click', (e) => {
+    if (e.target === blueprintDialog) blueprintDialog.close();
   });
 }
 

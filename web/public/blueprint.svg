@@ -1,0 +1,451 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3200 2200" width="3200" height="2200" style="background:#0c1b2e">
+<defs>
+  <pattern id="grid50" width="50" height="50" patternUnits="userSpaceOnUse">
+    <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#162d49" stroke-width="1"/>
+  </pattern>
+  <pattern id="hatch" width="12" height="12" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="12" stroke="#537fa8" stroke-width="1.4"/>
+  </pattern>
+</defs>
+<rect width="3200" height="2200" fill="#0c1b2e"/>
+<rect width="3200" height="2200" fill="url(#grid50)" opacity="0.65"/>
+<rect x="24.0" y="24.0" width="3152.0" height="2152.0" fill="none" stroke="#6eb3e8" stroke-width="3"/>
+<rect x="34.0" y="34.0" width="3132.0" height="2132.0" fill="none" stroke="#3c6b96" stroke-width="1.5"/>
+<rect x="34.0" y="34.0" width="3132.0" height="74.0" fill="#10253f" stroke="#4d82b0" stroke-width="1.5"/>
+<text x="72.0" y="71.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">山水幽居 v7 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（CONSTRUCTION BLUEPRINT）</text>
+<text x="3120.0" y="71.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="18" font-weight="normal" fill="#9bd0ff" text-anchor="end" dominant-baseline="central">比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 设计阶段: 施工图全套</text>
+<rect x="52.0" y="128.0" width="1730.0" height="1180.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
+<rect x="1802.0" y="128.0" width="1346.0" height="1180.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
+<rect x="52.0" y="1328.0" width="1140.0" height="818.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
+<rect x="1212.0" y="1328.0" width="990.0" height="818.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
+<rect x="2222.0" y="1328.0" width="926.0" height="818.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
+<text x="80.0" y="162.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="bold" fill="#8ad4ff" text-anchor="start" dominant-baseline="central">A · 一层建筑施工平面图  1F CONSTRUCTION FLOOR PLAN  (1:100)</text>
+<text x="1748.0" y="162.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="normal" fill="#a3c3e0" text-anchor="end" dominant-baseline="central">室内地坪 ±0.000 = +0.360m</text>
+<line x1="286.0" y1="200.0" x2="286.0" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="286.0" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="286.0" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">1</text>
+<line x1="439.6" y1="200.0" x2="439.6" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="439.6" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="439.6" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">2</text>
+<line x1="554.8" y1="200.0" x2="554.8" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="554.8" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="554.8" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">3</text>
+<line x1="650.8" y1="200.0" x2="650.8" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="650.8" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="650.8" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">4</text>
+<line x1="1063.6" y1="200.0" x2="1063.6" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="1063.6" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="1063.6" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">5</text>
+<line x1="1265.2" y1="200.0" x2="1265.2" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="1265.2" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="1265.2" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">6</text>
+<line x1="1342.0" y1="200.0" x2="1342.0" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="1342.0" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="1342.0" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">7</text>
+<line x1="1534.0" y1="200.0" x2="1534.0" y2="1175.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="1534.0" cy="1196.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="1534.0" y="1196.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">8</text>
+<line x1="235.0" y1="1136.0" x2="1595.0" y2="1136.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="1136.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="1136.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">A</text>
+<line x1="235.0" y1="814.4" x2="1595.0" y2="814.4" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="814.4" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="814.4" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">B</text>
+<line x1="235.0" y1="680.0" x2="1595.0" y2="680.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="680.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="680.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">C</text>
+<line x1="235.0" y1="584.0" x2="1595.0" y2="584.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="584.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="584.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">D</text>
+<line x1="235.0" y1="420.8" x2="1595.0" y2="420.8" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="420.8" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="420.8" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">E</text>
+<line x1="235.0" y1="300.8" x2="1595.0" y2="300.8" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="300.8" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="300.8" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">F</text>
+<line x1="235.0" y1="224.0" x2="1595.0" y2="224.0" stroke="#254c73" stroke-width="1.0" stroke-dasharray="10,6"/>
+<circle cx="215.0" cy="224.0" r="16.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.5"/>
+<text x="215.0" y="224.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">G</text>
+<line x1="286.0" y1="1140.0" x2="286.0" y2="1236.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="554.8" y1="1140.0" x2="554.8" y2="1236.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="286.0" y1="1242.0" x2="554.8" y2="1242.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="280.0" y1="1248.0" x2="292.0" y2="1236.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="286.0" y1="1234.0" x2="286.0" y2="1250.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="548.8" y1="1248.0" x2="560.8" y2="1236.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="554.8" y1="1234.0" x2="554.8" y2="1250.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="393.6" y="1231.0" width="53.6" height="22.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="420.4" y="1242.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">5600</text>
+<line x1="554.8" y1="1140.0" x2="554.8" y2="1236.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1265.2" y1="1140.0" x2="1265.2" y2="1236.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="554.8" y1="1242.0" x2="1265.2" y2="1242.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="548.8" y1="1248.0" x2="560.8" y2="1236.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="554.8" y1="1234.0" x2="554.8" y2="1250.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="1259.2" y1="1248.0" x2="1271.2" y2="1236.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1265.2" y1="1234.0" x2="1265.2" y2="1250.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="878.0" y="1231.0" width="64.0" height="22.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="910.0" y="1242.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">14800</text>
+<line x1="1265.2" y1="1140.0" x2="1265.2" y2="1236.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1534.0" y1="1140.0" x2="1534.0" y2="1236.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1265.2" y1="1242.0" x2="1534.0" y2="1242.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="1259.2" y1="1248.0" x2="1271.2" y2="1236.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1265.2" y1="1234.0" x2="1265.2" y2="1250.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="1528.0" y1="1248.0" x2="1540.0" y2="1236.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1534.0" y1="1234.0" x2="1534.0" y2="1250.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="1372.8" y="1231.0" width="53.6" height="22.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="1399.6" y="1242.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">5600</text>
+<line x1="286.0" y1="1242.0" x2="286.0" y2="1274.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1534.0" y1="1242.0" x2="1534.0" y2="1274.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="286.0" y1="1280.0" x2="1534.0" y2="1280.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="280.0" y1="1286.0" x2="292.0" y2="1274.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="286.0" y1="1272.0" x2="286.0" y2="1288.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="1528.0" y1="1286.0" x2="1540.0" y2="1274.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1534.0" y1="1272.0" x2="1534.0" y2="1288.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="810.4" y="1269.0" width="199.2" height="22.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="910.0" y="1280.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">总宽 26000 mm (8间轴线)</text>
+<line x1="1538.0" y1="224.0" x2="1629.0" y2="224.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1538.0" y1="584.0" x2="1629.0" y2="584.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1635.0" y1="224.0" x2="1635.0" y2="584.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="1629.0" y1="230.0" x2="1641.0" y2="218.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1627.0" y1="224.0" x2="1643.0" y2="224.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="1629.0" y1="590.0" x2="1641.0" y2="578.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1627.0" y1="584.0" x2="1643.0" y2="584.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="1624.0" y="379.2" width="22.0" height="49.6" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="1635.0" y="404.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 1635.0 404.0)">7500</text>
+<line x1="1538.0" y1="584.0" x2="1629.0" y2="584.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1538.0" y1="1136.0" x2="1629.0" y2="1136.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1635.0" y1="584.0" x2="1635.0" y2="1136.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="1629.0" y1="590.0" x2="1641.0" y2="578.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1627.0" y1="584.0" x2="1643.0" y2="584.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="1629.0" y1="1142.0" x2="1641.0" y2="1130.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1627.0" y1="1136.0" x2="1643.0" y2="1136.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="1624.0" y="830.0" width="22.0" height="60.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="1635.0" y="860.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 1635.0 860.0)">11500</text>
+<line x1="1635.0" y1="224.0" x2="1679.0" y2="224.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1635.0" y1="1136.0" x2="1679.0" y2="1136.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1685.0" y1="224.0" x2="1685.0" y2="1136.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="1679.0" y1="230.0" x2="1691.0" y2="218.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1677.0" y1="224.0" x2="1693.0" y2="224.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="1679.0" y1="1142.0" x2="1691.0" y2="1130.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1677.0" y1="1136.0" x2="1693.0" y2="1136.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="1674.0" y="613.6" width="22.0" height="132.8" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="1685.0" y="680.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 1685.0 680.0)">总进深 19000 mm</text>
+<rect x="286.0" y="224.0" width="268.8" height="196.8" fill="#143252" stroke="#38648c" stroke-width="1"/>
+<rect x="286.0" y="420.8" width="153.6" height="144.0" fill="#163a5c" stroke="#38648c" stroke-width="1"/>
+<rect x="439.6" y="420.8" width="115.2" height="144.0" fill="#132c48" stroke="#38648c" stroke-width="1"/>
+<rect x="286.0" y="564.8" width="268.8" height="249.6" fill="#153555" stroke="#38648c" stroke-width="1"/>
+<rect x="286.0" y="814.4" width="268.8" height="321.6" fill="#132d4a" stroke="#38648c" stroke-width="1"/>
+<rect x="554.8" y="224.0" width="979.2" height="76.8" fill="#143252" stroke="#38648c" stroke-width="1"/>
+<rect x="554.8" y="300.8" width="96.0" height="158.4" fill="#163a5c" stroke="#38648c" stroke-width="1"/>
+<rect x="554.8" y="459.2" width="96.0" height="124.8" fill="#132c48" stroke="#38648c" stroke-width="1"/>
+<rect x="650.8" y="300.8" width="412.8" height="283.2" fill="#14304e" stroke="#38648c" stroke-width="1"/>
+<rect x="1063.6" y="300.8" width="201.6" height="283.2" fill="#132d4a" stroke="#38648c" stroke-width="1"/>
+<rect x="1063.6" y="300.8" width="100.8" height="110.4" fill="#163a5c" stroke="#38648c" stroke-width="1"/>
+<rect x="1265.2" y="300.8" width="76.8" height="446.4" fill="#143252" stroke="#38648c" stroke-width="1"/>
+<rect x="1342.0" y="300.8" width="192.0" height="187.2" fill="#132d4a" stroke="#38648c" stroke-width="1"/>
+<rect x="1342.0" y="488.0" width="192.0" height="96.0" fill="#163a5c" stroke="#38648c" stroke-width="1"/>
+<rect x="1342.0" y="584.0" width="192.0" height="163.2" fill="#132d4a" stroke="#38648c" stroke-width="1"/>
+<rect x="1265.2" y="747.2" width="268.8" height="163.2" fill="#14314f" stroke="#38648c" stroke-width="1"/>
+<rect x="1265.2" y="910.4" width="268.8" height="225.6" fill="#132d4a" stroke="#38648c" stroke-width="1"/>
+<rect x="554.8" y="584.0" width="710.4" height="96.0" fill="#122742" stroke="#38648c" stroke-width="1"/>
+<rect x="233.2" y="252.8" width="52.8" height="115.2" fill="#122742" stroke="#38648c" stroke-width="1"/>
+<rect x="559.6" y="680.0" width="700.8" height="456.0" fill="#0e2239" stroke="#294e73" stroke-width="1"/>
+<rect x="598.0" y="737.6" width="192.0" height="156.0" fill="#15324e" stroke="#5e9ad4" stroke-width="1.2"/>
+<text x="694.0" y="814.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#7eb4e6" text-anchor="middle" dominant-baseline="central">中庭露餐甲板</text>
+<rect x="614.3" y="908.5" width="164.2" height="66.2" fill="#0b3c54" stroke="#3fb8e8" stroke-width="1.4"/>
+<text x="696.4" y="941.6" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="normal" fill="#6ee0ff" text-anchor="middle" dominant-baseline="central">镜面锦鲤池</text>
+<rect x="1049.2" y="809.6" width="139.2" height="112.8" fill="none" stroke="#f0be7a" stroke-width="1.4" stroke-dasharray="4,3"/>
+<text x="1118.8" y="864.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#f0be7a" text-anchor="middle" dominant-baseline="central">中庭秋千</text>
+<rect x="734.8" y="339.2" width="187.2" height="170.4" fill="#0d233d" stroke="#5ec2ff" stroke-width="1.6"/>
+<text x="828.4" y="423.2" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#8fe0ff" text-anchor="middle" dominant-baseline="central">下沉围炉沙发区 (-0.240)</text>
+<rect x="650.8" y="404.0" width="36.0" height="60.0" fill="url(#hatch)" stroke="#ff8d4d" stroke-width="2.2"/>
+<text x="684.4" y="488.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="normal" fill="#ff9f66" text-anchor="middle" dominant-baseline="central">真火壁炉</text>
+<rect x="998.8" y="293.6" width="62.4" height="225.6" fill="#112a46" stroke="#e8c888" stroke-width="1.6"/>
+<line x1="998.8" y1="506.7" x2="1061.2" y2="506.7" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="494.1" x2="1061.2" y2="494.1" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="481.6" x2="1061.2" y2="481.6" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="469.1" x2="1061.2" y2="469.1" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="456.5" x2="1061.2" y2="456.5" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="444.0" x2="1061.2" y2="444.0" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="431.5" x2="1061.2" y2="431.5" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="418.9" x2="1061.2" y2="418.9" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="406.4" x2="1061.2" y2="406.4" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="393.9" x2="1061.2" y2="393.9" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="381.3" x2="1061.2" y2="381.3" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="368.8" x2="1061.2" y2="368.8" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="356.3" x2="1061.2" y2="356.3" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="343.7" x2="1061.2" y2="343.7" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="331.2" x2="1061.2" y2="331.2" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="318.7" x2="1061.2" y2="318.7" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="998.8" y1="306.1" x2="1061.2" y2="306.1" stroke="#88b8e6" stroke-width="1.0"/>
+<line x1="1030.0" y1="509.6" x2="1030.0" y2="305.6" stroke="#ffda75" stroke-width="2.2"/>
+<polygon points="1030.0,298.4 1020.4,322.4 1039.6,322.4" fill="#ffda75" stroke="none" stroke-width="2"/>
+<text x="1030.0" y="538.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold" fill="#ffda75" text-anchor="middle" dominant-baseline="central">上 2F (18步)</text>
+<line x1="286.0" y1="224.0" x2="1534.0" y2="224.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="286.0" y1="1136.0" x2="286.0" y2="224.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="286.0" y1="1136.0" x2="554.8" y2="1136.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="554.8" y1="1136.0" x2="554.8" y2="584.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="554.8" y1="584.0" x2="1265.2" y2="584.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="1265.2" y1="1136.0" x2="1265.2" y2="300.8" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="1265.2" y1="1136.0" x2="1534.0" y2="1136.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="1534.0" y1="1136.0" x2="1534.0" y2="224.0" stroke="#dcecff" stroke-width="11.52"/>
+<line x1="286.0" y1="420.8" x2="449.2" y2="420.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="286.0" y1="564.8" x2="439.6" y2="564.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="439.6" y1="564.8" x2="439.6" y2="420.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="554.8" y1="300.8" x2="650.8" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1063.6" y1="300.8" x2="1265.2" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1342.0" y1="300.8" x2="1534.0" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="554.8" y1="459.2" x2="650.8" y2="459.2" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="650.8" y1="497.6" x2="650.8" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1063.6" y1="584.0" x2="1063.6" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1063.6" y1="411.2" x2="1164.4" y2="411.2" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1164.4" y1="411.2" x2="1164.4" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1342.0" y1="747.2" x2="1342.0" y2="300.8" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1342.0" y1="488.0" x2="1534.0" y2="488.0" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1342.0" y1="584.0" x2="1534.0" y2="584.0" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1342.0" y1="747.2" x2="1534.0" y2="747.2" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="1447.6" y1="910.4" x2="1534.0" y2="910.4" stroke="#9ac4e8" stroke-width="6.720000000000001"/>
+<line x1="775.6" y1="584.0" x2="910.0" y2="584.0" stroke="#45d6ff" stroke-width="5.5"/>
+<line x1="554.8" y1="1078.4" x2="554.8" y2="780.8" stroke="#45d6ff" stroke-width="5.5"/>
+<line x1="1265.2" y1="1078.4" x2="1265.2" y2="593.6" stroke="#45d6ff" stroke-width="5.5"/>
+<line x1="286.0" y1="1088.0" x2="286.0" y2="857.6" stroke="#45d6ff" stroke-width="5.5"/>
+<line x1="1534.0" y1="1088.0" x2="1534.0" y2="291.2" stroke="#45d6ff" stroke-width="5.5"/>
+<line x1="324.4" y1="1136.0" x2="468.4" y2="1136.0" stroke="#45d6ff" stroke-width="5.5"/>
+<line x1="286.0" y1="344.0" x2="319.6" y2="344.0" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 286.0 310.4 A 33.6 33.6 0 0 1 319.6 344.0" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="286.0" y1="276.8" x2="319.6" y2="276.8" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 286.0 310.4 A 33.6 33.6 0 0 0 319.6 276.8" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="439.6" y1="516.8" x2="485.2" y2="516.8" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 439.6 471.2 A 45.6 45.6 0 0 1 485.2 516.8" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="578.8" y1="300.8" x2="578.8" y2="346.4" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 624.4 300.8 A 45.6 45.6 0 0 1 578.8 346.4" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="1183.6" y1="300.8" x2="1183.6" y2="351.2" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 1234.0 300.8 A 50.4 50.4 0 0 1 1183.6 351.2" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="1342.0" y1="468.8" x2="1387.6" y2="468.8" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 1342.0 423.2 A 45.6 45.6 0 0 1 1387.6 468.8" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="1342.0" y1="560.0" x2="1387.6" y2="560.0" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 1342.0 514.4 A 45.6 45.6 0 0 1 1387.6 560.0" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="1342.0" y1="651.2" x2="1387.6" y2="651.2" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 1342.0 605.6 A 45.6 45.6 0 0 1 1387.6 651.2" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<line x1="1375.6" y1="224.0" x2="1375.6" y2="156.8" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 1442.8 224.0 A 67.2 67.2 0 0 0 1375.6 156.8" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<text x="420.4" y="311.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">入户玄关</text>
+<text x="420.4" y="331.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">22.9 m²</text>
+<text x="362.8" y="483.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">独立洗衣房</text>
+<text x="362.8" y="503.8" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">9.6 m²</text>
+<text x="497.2" y="483.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">西玄关走廊</text>
+<text x="497.2" y="503.8" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">7.2 m²</text>
+<text x="420.4" y="680.6" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">中西餐厨区</text>
+<text x="420.4" y="700.6" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">29.1 m²</text>
+<text x="420.4" y="968.6" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">8人观湖餐厅</text>
+<text x="420.4" y="988.6" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">37.5 m²</text>
+<text x="602.8" y="373.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">公共客卫1</text>
+<text x="602.8" y="393.4" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">6.6 m²</text>
+<text x="857.2" y="373.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">围炉大客厅</text>
+<text x="857.2" y="393.4" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">50.7 m²</text>
+<text x="910.0" y="253.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">北向采光长廊 (+0.360)</text>
+<text x="910.0" y="273.4" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">32.6 m²</text>
+<text x="1178.8" y="479.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">长辈套房(卧1)</text>
+<text x="1178.8" y="499.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">19.9 m²</text>
+<text x="1114.0" y="347.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">套卫2</text>
+<text x="1114.0" y="367.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">4.8 m²</text>
+<text x="1303.6" y="517.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">东厢采光廊</text>
+<text x="1303.6" y="537.4" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">14.9 m²</text>
+<text x="1438.0" y="383.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">北东次卧2</text>
+<text x="1438.0" y="403.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">15.6 m²</text>
+<text x="1438.0" y="527.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">公卫3</text>
+<text x="1438.0" y="547.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">8.0 m²</text>
+<text x="1438.0" y="656.6" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">东庭次卧3</text>
+<text x="1438.0" y="676.6" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">13.6 m²</text>
+<text x="1399.6" y="819.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">观林书房</text>
+<text x="1399.6" y="839.8" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">19.0 m²</text>
+<text x="1399.6" y="1011.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">健身区</text>
+<text x="1399.6" y="1031.8" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">26.3 m²</text>
+<text x="910.0" y="623.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">南向风雨回廊 (+0.340)</text>
+<text x="910.0" y="643.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">29.6 m²</text>
+<text x="1826.0" y="158.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="bold" fill="#8ad4ff" text-anchor="start" dominant-baseline="central">B · 二层主卧露台、吊桥及树屋书房平面图  2F &amp; TREEHOUSE  (1:100)</text>
+<text x="1826.0" y="192.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">二层标高 +4.050m  |  树屋标高 +3.850m  |  全室内直通露台与安全吊桥</text>
+<rect x="1929.0" y="610.0" width="992.0" height="358.0" fill="#122b46" stroke="#7dc8ff" stroke-width="2.0"/>
+<rect x="2209.0" y="590.0" width="432.0" height="292.0" fill="#163759" stroke="#dcecff" stroke-width="3.5"/>
+<rect x="2209.0" y="590.0" width="196.0" height="92.0" fill="#174166" stroke="#9ac4e8" stroke-width="2.0"/>
+<rect x="2209.0" y="682.0" width="92.0" height="80.0" fill="#143250" stroke="#9ac4e8" stroke-width="2.0"/>
+<rect x="2207.4" y="745.2" width="29.6" height="40.0" fill="url(#hatch)" stroke="#ff8d4d" stroke-width="2.0"/>
+<text x="2257.0" y="738.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#ff9f66" text-anchor="middle" dominant-baseline="central">穿屋顶烟道</text>
+<rect x="2497.8" y="648.0" width="54.4" height="194.0" fill="#0b1829" stroke="#e8c888" stroke-width="1.8"/>
+<line x1="2497.8" y1="648.0" x2="2552.2" y2="842.0" stroke="#e8c888" stroke-width="1.0" stroke-dasharray="4,3"/>
+<text x="2525.0" y="746.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="normal" fill="#e8c888" text-anchor="middle" dominant-baseline="central">楼梯洞口</text>
+<rect x="1939.0" y="620.0" width="112.0" height="96.0" fill="#0d4a5e" stroke="#48d8ff" stroke-width="2.2"/>
+<text x="1995.0" y="668.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#7ee8ff" text-anchor="middle" dominant-baseline="central">露天玄武岩私汤</text>
+<rect x="2683.0" y="652.0" width="204.0" height="204.0" fill="none" stroke="#d9a66c" stroke-width="1.6" stroke-dasharray="6,4"/>
+<text x="2785.0" y="754.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#f0c38e" text-anchor="middle" dominant-baseline="central">二层东露台雪松凉棚</text>
+<line x1="2209.0" y1="674.0" x2="2245.0" y2="674.0" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 2209.0 638.0 A 36.0 36.0 0 0 1 2245.0 674.0" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<text x="2153.0" y="658.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#ffd27d" text-anchor="middle" dominant-baseline="central">私汤磨砂玻璃门</text>
+<line x1="2848.2" y1="610.0" x2="2848.2" y2="659.6" stroke="#ffd27d" stroke-width="2.2"/>
+<path d="M 2897.8 610.0 A 49.6 49.6 0 0 1 2848.2 659.6" fill="none" stroke="#ffd27d" stroke-width="1.4" stroke-dasharray="5,4"/>
+<text x="2729.0" y="546.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold" fill="#ffd27d" text-anchor="middle" dominant-baseline="central">Door_Skybridge_2F (可锁安全门)</text>
+<rect x="2847.0" y="473.2" width="52.0" height="136.8" fill="#1a4168" stroke="#ffda75" stroke-width="2.2"/>
+<text x="2873.0" y="542.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold" fill="#ffda75" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 2873.0 542.0)">空中安全吊桥</text>
+<rect x="2837.0" y="408.0" width="72.0" height="66.0" fill="#1a4168" stroke="#ffda75" stroke-width="2.0"/>
+<polygon points="2989.4,249.8 2921.2,181.6 2824.8,181.6 2756.6,249.8 2756.6,346.2 2824.8,414.4 2921.2,414.4 2989.4,346.2" fill="#143252" stroke="#7dc8ff" stroke-width="2.0"/>
+<polygon points="2950.6,265.9 2905.1,220.4 2840.9,220.4 2795.4,265.9 2795.4,330.1 2840.9,375.6 2905.1,375.6 2950.6,330.1" fill="#19456b" stroke="#ffffff" stroke-width="2.4"/>
+<circle cx="2893.0" cy="280.0" r="20.0" fill="#3b2c20" stroke="#e8b878" stroke-width="1.8"/>
+<text x="2873.0" y="142.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#7ee8ff" text-anchor="middle" dominant-baseline="central">东北古树树屋书房 (+3.850m) · 2F独享入口(已取消地面梯)</text>
+<text x="2353.0" y="770.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">二层主卧 (卧4)</text>
+<text x="2353.0" y="788.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">37.4 m²</text>
+<text x="2305.0" y="630.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">森林泡浴主卫4</text>
+<text x="2305.0" y="648.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">11.3 m²</text>
+<text x="2597.0" y="730.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">二层茶歇雅座</text>
+<text x="2597.0" y="748.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">15.8 m²</text>
+<text x="2069.0" y="810.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">二层西露台</text>
+<text x="2069.0" y="828.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">55.8 m²</text>
+<text x="2425.0" y="918.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">南向观湖大阳台</text>
+<text x="2425.0" y="936.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">23.8 m²</text>
+<text x="2781.0" y="810.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">二层东露台</text>
+<text x="2781.0" y="828.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="12" font-weight="normal" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">55.8 m²</text>
+<line x1="1929.0" y1="970.0" x2="1929.0" y2="1024.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="2921.0" y1="970.0" x2="2921.0" y2="1024.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="1929.0" y1="1030.0" x2="2921.0" y2="1030.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="1923.0" y1="1036.0" x2="1935.0" y2="1024.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="1929.0" y1="1022.0" x2="1929.0" y2="1038.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="2915.0" y1="1036.0" x2="2927.0" y2="1024.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="2921.0" y1="1022.0" x2="2921.0" y2="1038.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="2330.6" y="1019.0" width="188.8" height="22.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="2425.0" y="1030.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central">二层全通露台总宽 24800 mm</text>
+<line x1="2965.0" y1="298.0" x2="3039.0" y2="298.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="2965.0" y1="610.0" x2="3039.0" y2="610.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="3045.0" y1="298.0" x2="3045.0" y2="610.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="3039.0" y1="304.0" x2="3051.0" y2="292.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="3037.0" y1="298.0" x2="3053.0" y2="298.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="3039.0" y1="616.0" x2="3051.0" y2="604.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="3037.0" y1="610.0" x2="3053.0" y2="610.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="3034.0" y="398.0" width="22.0" height="112.0" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="3045.0" y="454.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 3045.0 454.0)">吊桥+树屋 7800</text>
+<line x1="2965.0" y1="610.0" x2="3039.0" y2="610.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="2965.0" y1="968.0" x2="3039.0" y2="968.0" stroke="#7dc8ff" stroke-width="1.1" opacity="0.65"/>
+<line x1="3045.0" y1="610.0" x2="3045.0" y2="968.0" stroke="#7dc8ff" stroke-width="1.6"/>
+<line x1="3039.0" y1="616.0" x2="3051.0" y2="604.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="3037.0" y1="610.0" x2="3053.0" y2="610.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<line x1="3039.0" y1="974.0" x2="3051.0" y2="962.0" stroke="#7dc8ff" stroke-width="2.2"/>
+<line x1="3037.0" y1="968.0" x2="3053.0" y2="968.0" stroke="#7dc8ff" stroke-width="1.3"/>
+<rect x="3034.0" y="738.2" width="22.0" height="101.6" fill="#0c1b2e" stroke="none" stroke-width="2"/>
+<text x="3045.0" y="789.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="15" font-weight="bold" fill="#7dc8ff" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 3045.0 789.0)">2F进深 8950</text>
+<text x="78.0" y="1358.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="bold" fill="#8ad4ff" text-anchor="start" dominant-baseline="central">C · 场地总平面及园林安全规划图  SITE &amp; LANDSCAPE MASTER PLAN  (1:350)</text>
+<rect x="75.0" y="1951.4" width="1095.0" height="168.6" fill="#0b354d" stroke="#3898c8" stroke-width="1.5"/>
+<text x="844.2" y="2016.2" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#6ee0ff" text-anchor="middle" dominant-baseline="central">南侧 262m 天然大湖 WATER_NATURAL (-1.150m)</text>
+<rect x="375.8" y="1399.2" width="62.1" height="317.2" fill="#1a2636" stroke="#7d8ea3" stroke-width="1.2"/>
+<rect x="231.4" y="1495.1" width="144.4" height="118.8" fill="#1d2f42" stroke="#9ab8d8" stroke-width="1.4"/>
+<rect x="243.5" y="1499.2" width="108.0" height="112.1" fill="none" stroke="#ffda75" stroke-width="1.8" stroke-dasharray="4,3"/>
+<text x="297.5" y="1469.5" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="normal" fill="#ffda75" text-anchor="middle" dominant-baseline="central">后柱悬挑车棚(东侧零立柱)</text>
+<rect x="350.8" y="1541.7" width="91.8" height="33.8" fill="#1d3d5c" stroke="#8ce0ff" stroke-width="1.2"/>
+<text x="397.4" y="1524.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#8ce0ff" text-anchor="middle" dominant-baseline="central">跨车道雨棚 H=3.16m</text>
+<polygon points="423.9,1821.8 424.3,1807.6 420.8,1794.2 414.4,1782.4 406.7,1772.4 398.8,1763.7 391.1,1755.6 383.5,1747.9 375.5,1741.0 366.6,1735.8 357.1,1732.9 347.4,1732.6 338.0,1733.9 328.9,1735.4 319.6,1736.3 309.6,1736.3 298.5,1736.6 286.9,1738.8 275.9,1744.5 267.3,1754.3 262.4,1767.4 261.4,1782.3 263.5,1796.9 266.9,1810.1 270.0,1821.8 271.7,1832.7 272.1,1843.8 272.2,1855.7 273.4,1868.3 276.7,1880.4 282.3,1891.2 289.8,1900.0 298.5,1907.0 307.7,1912.9 317.3,1918.1 327.3,1922.7 338.0,1925.6 349.0,1925.5 359.4,1921.5 368.5,1913.4 375.5,1902.6 380.6,1890.9 384.8,1880.0 389.4,1871.0 395.7,1863.3 403.6,1855.6 412.1,1846.5 419.5,1835.2" fill="#0e4f66" stroke="#52d6ff" stroke-width="2.0"/>
+<polygon points="417.4,1821.8 417.4,1806.7 417.4,1792.4 417.4,1779.8 412.9,1769.2 404.3,1760.0 396.0,1751.4 387.7,1743.1 378.9,1735.8 369.2,1730.2 358.9,1727.2 348.3,1726.8 338.0,1728.2 328.0,1729.8 317.9,1730.7 307.0,1730.8 294.9,1731.1 282.2,1733.4 270.3,1739.5 260.9,1749.9 255.5,1763.9 254.4,1779.7 256.7,1795.3 260.4,1809.4 263.8,1821.8 265.7,1833.4 266.1,1845.2 266.2,1857.9 267.5,1871.3 271.1,1884.2 277.2,1895.7 285.4,1905.1 294.9,1912.5 305.0,1918.8 315.4,1924.4 326.4,1929.2 338.0,1932.3 350.0,1932.2 361.4,1927.9 371.3,1919.4 378.9,1907.8 384.4,1895.4 389.0,1883.8 394.1,1874.2 400.9,1866.0 409.6,1857.8 417.4,1848.1 417.4,1836.0" fill="none" stroke="#ff8f5e" stroke-width="2.0" stroke-dasharray="6,3"/>
+<circle cx="338.0" cy="1821.8" r="37.8" fill="#70231e" stroke="#ff826e" stroke-width="1.8"/>
+<text x="338.0" y="1821.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold" fill="#ffd6ce" text-anchor="middle" dominant-baseline="central">飞檐红亭</text>
+<text x="338.0" y="1937.9" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold" fill="#ff9f76" text-anchor="middle" dominant-baseline="central">滨水防坠安全围栏 H=1.05m</text>
+<polygon points="459.5,1790.8 535.1,1790.8 535.1,1635.5 734.9,1635.5 734.9,1790.8 810.5,1790.8 810.5,1534.2 459.5,1534.2" fill="#193b5c" stroke="#e8f3ff" stroke-width="2.0"/>
+<text x="635.0" y="1586.9" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">主合院别墅 (4室4卫)</text>
+<text x="635.0" y="1730.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="normal" fill="#9bd0ff" text-anchor="middle" dominant-baseline="central">中心水景庭院</text>
+<rect x="614.8" y="1935.2" width="40.5" height="110.7" fill="#4f3926" stroke="#e8be86" stroke-width="1.4"/>
+<rect x="599.9" y="2045.9" width="70.2" height="48.6" fill="#4f3926" stroke="#e8be86" stroke-width="1.4"/>
+<text x="635.0" y="2070.2" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#ffdca8" text-anchor="middle" dominant-baseline="central">亲水栈台 + 小舟</text>
+<text x="489.2" y="1900.1" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#cce8ff" text-anchor="middle" dominant-baseline="central">西南观景长椅</text>
+<circle cx="776.8" cy="1900.1" r="31.0" fill="#24313f" stroke="#ff964f" stroke-width="1.6"/>
+<text x="776.8" y="1900.1" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#ffb37a" text-anchor="middle" dominant-baseline="central">星空篝火坑</text>
+<rect x="851.0" y="1576.1" width="64.8" height="97.2" fill="#253b45" stroke="#cce6e2" stroke-width="1.6"/>
+<text x="883.4" y="1624.7" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="bold" fill="#e6fffa" text-anchor="middle" dominant-baseline="central">东林苔石
+枯山水</text>
+<rect x="910.4" y="1684.1" width="59.4" height="56.7" fill="#3e3325" stroke="#f0c38e" stroke-width="1.6"/>
+<text x="940.1" y="1712.5" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#f0c38e" text-anchor="middle" dominant-baseline="central">东林茶歇平台</text>
+<circle cx="853.0" cy="1695.6" r="9.4" fill="#195c68" stroke="#7ce8ff" stroke-width="1.5"/>
+<text x="853.0" y="1681.4" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="10" font-weight="normal" fill="#7ce8ff" text-anchor="middle" dominant-baseline="central">惊鹿竹泉</text>
+<circle cx="1125.0" cy="1410.0" r="32.0" fill="#112945" stroke="#7dc8ff" stroke-width="1.8"/>
+<polygon points="1125.0,1384.0 1113.0,1416.0 1125.0,1408.0 1137.0,1416.0" fill="#ffda75" stroke="none" stroke-width="2"/>
+<text x="1125.0" y="1432.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">N</text>
+<text x="1236.0" y="1358.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="bold" fill="#8ad4ff" text-anchor="start" dominant-baseline="central">D · 南向建筑立面及安缦立边金属屋顶剖面标高图  SOUTH ELEVATION &amp; SECTION</text>
+<line x1="1221.5" y1="2005.0" x2="2058.5" y2="2005.0" stroke="#62b578" stroke-width="2.2"/>
+<line x1="1221.5" y1="1995.3" x2="2058.5" y2="1995.3" stroke="#3c6b96" stroke-width="1.0" stroke-dasharray="6,4"/>
+<line x1="1221.5" y1="1895.7" x2="2058.5" y2="1895.7" stroke="#3c6b96" stroke-width="1.0" stroke-dasharray="6,4"/>
+<line x1="1221.5" y1="1809.2" x2="2058.5" y2="1809.2" stroke="#3c6b96" stroke-width="1.0" stroke-dasharray="6,4"/>
+<line x1="1221.5" y1="1769.0" x2="2058.5" y2="1769.0" stroke="#3c6b96" stroke-width="1.0" stroke-dasharray="6,4"/>
+<rect x="1289.0" y="1899.7" width="151.2" height="95.6" fill="#163554" stroke="#dcecff" stroke-width="2.0"/>
+<rect x="1839.8" y="1899.7" width="151.2" height="95.6" fill="#163554" stroke="#dcecff" stroke-width="2.0"/>
+<rect x="1440.2" y="1899.7" width="399.6" height="95.6" fill="#163554" stroke="#dcecff" stroke-width="2.0"/>
+<rect x="1494.2" y="1809.2" width="291.6" height="86.4" fill="#163554" stroke="#dcecff" stroke-width="2.0"/>
+<rect x="1286.3" y="1894.6" width="707.4" height="5.9" fill="#244a70" stroke="#e8f3ff" stroke-width="1.6"/>
+<rect x="1305.2" y="1866.5" width="669.6" height="28.1" fill="#235e78" stroke="#7ce8ff" stroke-width="1.2" opacity="0.45"/>
+<rect x="1814.2" y="1823.6" width="137.7" height="3.8" fill="none" stroke="#e8be86" stroke-width="1.8"/>
+<line x1="1814.2" y1="1894.6" x2="1814.2" y2="1823.6" stroke="#e8be86" stroke-width="2.0"/>
+<line x1="1951.8" y1="1894.6" x2="1951.8" y2="1823.6" stroke="#e8be86" stroke-width="2.0"/>
+<polygon points="1270.6,1899.7 1364.6,1882.2 1458.6,1899.7 1458.6,1896.5 1364.6,1878.9 1270.6,1896.5" fill="#2a3542" stroke="#ffda75" stroke-width="2.0"/>
+<polygon points="1821.4,1899.7 1915.4,1882.2 2009.4,1899.7 2009.4,1896.5 1915.4,1878.9 1821.4,1896.5" fill="#2a3542" stroke="#ffda75" stroke-width="2.0"/>
+<polygon points="1457.8,1809.2 1822.2,1809.2 1822.2,1806.0 1457.8,1806.0" fill="#364252" stroke="#ffda75" stroke-width="2.0"/>
+<polygon points="1457.8,1806.0 1822.2,1806.0 1788.5,1769.0 1491.5,1769.0" fill="#1e2a38" stroke="#8ad4ff" stroke-width="2.0"/>
+<line x1="1505.0" y1="1806.0" x2="1518.5" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1532.0" y1="1806.0" x2="1542.8" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1559.0" y1="1806.0" x2="1567.1" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1586.0" y1="1806.0" x2="1591.4" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1613.0" y1="1806.0" x2="1615.7" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1640.0" y1="1806.0" x2="1640.0" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1667.0" y1="1806.0" x2="1664.3" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1694.0" y1="1806.0" x2="1688.6" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1721.0" y1="1806.0" x2="1712.9" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1748.0" y1="1806.0" x2="1737.2" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<line x1="1775.0" y1="1806.0" x2="1761.5" y2="1769.0" stroke="#4f7496" stroke-width="1.1"/>
+<rect x="1491.0" y="1731.0" width="21.6" height="78.3" fill="url(#hatch)" stroke="#ff8d4d" stroke-width="2.2"/>
+<text x="1548.2" y="1736.3" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#ff9f66" text-anchor="start" dominant-baseline="central">穿屋顶石材烟囱 +10.150 (高出屋脊 +1.0m)</text>
+<line x1="1273.9" y1="1899.7" x2="1273.9" y2="2000.7" stroke="#d99464" stroke-width="2.2" stroke-dasharray="5,4"/>
+<line x1="2006.1" y1="1899.7" x2="2006.1" y2="2000.7" stroke="#d99464" stroke-width="2.2" stroke-dasharray="5,4"/>
+<line x1="1465.0" y1="1809.2" x2="1465.0" y2="1891.6" stroke="#d99464" stroke-width="2.2" stroke-dasharray="5,4"/>
+<line x1="1815.0" y1="1809.2" x2="1815.0" y2="1891.6" stroke="#d99464" stroke-width="2.2" stroke-dasharray="5,4"/>
+<text x="2030.0" y="2016.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="13" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">±0.000 地坪</text>
+<text x="2030.0" y="1984.3" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="13" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">+0.360 一层</text>
+<text x="2030.0" y="1895.7" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="13" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">+4.050 二层</text>
+<text x="2030.0" y="1809.2" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="13" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">+7.250 檐口</text>
+<text x="2030.0" y="1769.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="13" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">+8.740 主屋脊</text>
+<text x="2030.0" y="1731.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="13" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">+10.150 烟囱顶</text>
+<text x="2248.0" y="1358.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="bold" fill="#8ad4ff" text-anchor="start" dominant-baseline="central">E · 建筑面积表、安全设计总说明及图签</text>
+<rect x="2248.0" y="1390.0" width="874.0" height="240.0" fill="#10253f" stroke="#4d82b0" stroke-width="1.4"/>
+<rect x="2248.0" y="1390.0" width="874.0" height="40.0" fill="#193b5c" stroke="#4d82b0" stroke-width="1.2"/>
+<text x="2264.0" y="1412.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">空间分区</text>
+<text x="2515.0" y="1412.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">包含房间 / 设施</text>
+<text x="3105.0" y="1412.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="end" dominant-baseline="central">面积 (m²)</text>
+<line x1="2248.0" y1="1432.0" x2="3122.0" y2="1432.0" stroke="#294e73" stroke-width="1.0"/>
+<text x="2264.0" y="1450.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#d8e9fa" text-anchor="start" dominant-baseline="central">一层室内总面积</text>
+<text x="2515.0" y="1450.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">玄关/洗衣/厨餐/大客厅/长辈套/东2卧/书房健身</text>
+<text x="3105.0" y="1450.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="end" dominant-baseline="central">317.8 m²</text>
+<line x1="2248.0" y1="1470.0" x2="3122.0" y2="1470.0" stroke="#294e73" stroke-width="1.0"/>
+<text x="2264.0" y="1488.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#d8e9fa" text-anchor="start" dominant-baseline="central">二层室内总面积</text>
+<text x="2515.0" y="1488.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">全景大主卧(卧4) + 步入衣帽 + 泡浴主卫4 + 茶歇区</text>
+<text x="3105.0" y="1488.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="end" dominant-baseline="central">64.5 m²</text>
+<line x1="2248.0" y1="1508.0" x2="3122.0" y2="1508.0" stroke="#294e73" stroke-width="1.0"/>
+<text x="2264.0" y="1526.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#d8e9fa" text-anchor="start" dominant-baseline="central">二层空中全通露台</text>
+<text x="2515.0" y="1526.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">270°连通西私汤露台 + 南观湖阳台 + 东凉棚露台</text>
+<text x="3105.0" y="1526.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="end" dominant-baseline="central">135.4 m²</text>
+<line x1="2248.0" y1="1546.0" x2="3122.0" y2="1546.0" stroke="#294e73" stroke-width="1.0"/>
+<text x="2264.0" y="1564.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#d8e9fa" text-anchor="start" dominant-baseline="central">东北古树树屋书房</text>
+<text x="2515.0" y="1564.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">空中安全吊桥独占直连 · 极简书房 + 环绕观景台</text>
+<text x="3105.0" y="1564.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#7dc8ff" text-anchor="end" dominant-baseline="central">31.2 m²</text>
+<line x1="2248.0" y1="1584.0" x2="3122.0" y2="1584.0" stroke="#294e73" stroke-width="1.0"/>
+<text x="2264.0" y="1602.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">合院建筑总计规模</text>
+<text x="2515.0" y="1602.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#a3c3e0" text-anchor="start" dominant-baseline="central">4室4卫 · 全室内无穿行双动线 + 安缦立边金属屋顶</text>
+<text x="3105.0" y="1602.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="bold" fill="#ffda75" text-anchor="end" dominant-baseline="central">548.9 m²</text>
+<text x="2248.0" y="1662.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="16" font-weight="bold" fill="#ffda75" text-anchor="start" dominant-baseline="central">建筑结构与儿童/夜间安全专项设计说明：</text>
+<text x="2248.0" y="1696.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">1. 飞檐红亭人工湖安全防护：湖岸周圈增设 H=1.05m 青铜胡桃木滨水安全围栏</text>
+<text x="2248.0" y="1723.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   （立杆净距 ≤100mm），3座跨湖木桥配全高夹胶玻璃及密排竖杆，防跌水滑落。</text>
+<text x="2248.0" y="1750.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">2. 树屋专属安防动线：取消地面露天梯，仅由2F东露台经可上锁青铜玻璃门</text>
+<text x="2248.0" y="1777.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   （Door_Skybridge_2F）进入；吊桥与树屋平台配 H=1.14m 安全玻璃 + ≤100mm 竖杆。</text>
+<text x="2248.0" y="1804.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">3. 安缦立边金属屋顶：13.5°–15.4° 低坡深炭钛锌板 + 110mm 超薄刀锋檐口 +</text>
+<text x="2248.0" y="1831.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   雪松木平吊顶；真火壁炉独立穿屋顶石材烟道高出屋脊 +1.00m（3-2-10 规范）。</text>
+<text x="2248.0" y="1858.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">4. 西北悬挑车库动线：6.6m 宽回转通道 + 西侧单排钢柱深悬挑车棚（车前零立柱）+</text>
+<text x="2248.0" y="1885.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   H=3.16m 无中柱入户雨棚，SUV/轿车均可顺畅转弯出入 3 个标准车位。</text>
+<text x="2248.0" y="1912.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">5. 东林景观重塑：取消原水沟，改建「东林苔石竹苑」枯山水微景、曲径青石汀步</text>
+<text x="2248.0" y="1939.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   与林荫茶歇木平台（紧贴自然林地），保留书房窗外一隅禅意惊鹿竹泉。</text>
+<rect x="2248.0" y="1986.0" width="874.0" height="140.0" fill="#10253f" stroke="#6eb3e8" stroke-width="1.8"/>
+<line x1="2660.0" y1="1986.0" x2="2660.0" y2="2126.0" stroke="#4d82b0" stroke-width="1.4"/>
+<line x1="2248.0" y1="2056.0" x2="3122.0" y2="2056.0" stroke="#4d82b0" stroke-width="1.4"/>
+<text x="2268.0" y="2021.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">项目名称：山水幽居 · Dream House v7</text>
+<text x="2268.0" y="2091.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">图纸内容：一/二层平面 · 场地安全总图 · 立面剖面</text>
+<text x="2680.0" y="2021.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#d8e9fa" text-anchor="start" dominant-baseline="central">主创设计：Antigravity Architectural AI</text>
+<text x="2680.0" y="2091.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="normal" fill="#ffda75" text-anchor="start" dominant-baseline="central">图号：A-01  |  日期：2026-11-29  |  状态：定稿</text>
+</svg>
