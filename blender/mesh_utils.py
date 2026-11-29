@@ -6,14 +6,16 @@ import math
 import bpy
 import bmesh
 from mathutils import Vector, Matrix
-from config import link_obj, set_smooth
+from config import COLLECTIONS, link_obj, set_smooth
 
 
-def apply_box_uv(bm: bmesh.types.BMesh, uv_scale: float = 0.5):
-    """Apply clean world-metric tri-planar Box UV mapping onto all loops of `bm`."""
+def apply_box_uv(bm: bmesh.types.BMesh, uv_scale: float = 0.5, material_indices=None):
+    """Apply clean world-metric tri-planar Box UV mapping onto `bm` faces (optionally filtered by material index)."""
     uv_layer = bm.loops.layers.uv.verify()
     bm.normal_update()
     for face in bm.faces:
+        if material_indices is not None and face.material_index not in material_indices:
+            continue
         n = face.normal
         ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
         for loop in face.loops:
@@ -306,6 +308,36 @@ def add_wall_with_openings(
         else:
             bm.free()
     return created
+
+
+def add_walkable_collider_box(
+    name: str,
+    center: tuple,
+    size: tuple,
+    mat,
+    rot_euler=(0.0, 0.0, 0.0),
+) -> bpy.types.Object:
+    """Create an invisible walkable collider box registered in Colliders_Walkable."""
+    obj = add_box(name, center, size, mat=mat, collection=COLLECTIONS["collidersWalkable"])
+    obj.rotation_euler = rot_euler
+    obj["collider_only"] = True
+    return obj
+
+
+def add_walkable_collider_bounds(
+    name: str,
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z0: float,
+    z1: float,
+    mat,
+) -> bpy.types.Object:
+    """Create an axis-aligned invisible walkable collider box from bounds."""
+    obj = add_box_bounds(name, x0, x1, y0, y1, z0, z1, mat=mat, collection=COLLECTIONS["collidersWalkable"])
+    obj["collider_only"] = True
+    return obj
 
 
 def instantiate_mesh(

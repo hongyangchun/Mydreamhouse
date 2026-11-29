@@ -38,7 +38,7 @@
 | 批次 | 内容 | 状态 | Commit |
 | :--- | :--- | :--- | :--- |
 | Batch 1 | 隔离 worktree、`shared/scene_spec.json` SSOT、架构/ADR/进度文档、Python 基线测试 | `done` | Batch 1 |
-| Batch 2 | 纯 Python 领域层 `blender/scene_spec.py` + `config`/`mesh_utils`/`materials`/`fetch_assets` 基础设施归一 | `pending` | - |
+| Batch 2 | 纯 Python 领域层 `blender/scene_spec.py` + `config`/`mesh_utils`/`materials`/`fetch_assets` 基础设施归一 | `done` | Batch 2 |
 | Batch 3 | `architecture`/`interiors`/`terrain_water`/`courtyard_bridge`/`treehouse_forest`/`generate_blueprint` 解耦与 Blender 5.3 验证 | `pending` | - |
 | Batch 4 | `web/src/` 分层深模块重构（`config`/`state`/`engine`/`scene`/`world`/`physics`/`audio`/`ui`/`main`）+ 前端单测 | `pending` | - |
 | Batch 5 | `web/src/style.css` 设计系统归一、`web/index.html` 契约对齐、`README.md` 同步 | `pending` | - |
@@ -59,3 +59,4 @@
 ## 4. 批次执行日志
 
 - **Batch 1**：创建隔离 worktree `/Users/hongyangchun/Codebase/Mydreamhouse-arch-governance`（分支 `refactor/architecture-governance`），建立 `shared/scene_spec.json`、`ARCHITECTURE.md`、`ADR.md`、`PROGRESS.md` 与 `tests/python/test_scene_spec.py`（4 个单元测试通过）。
+- **Batch 2**：提取纯 Python 领域层 `blender/scene_spec.py`，统一 `config.py`、`mesh_utils.py`、`materials.py`、`fetch_assets.py`、`gen_foliage_textures.py`、`build_scene.py`、`lighting_cameras.py`、`render_stills.py`、`render_video.py`、`assemble_video.py`，消除重复 `set_collection_render_visible`、重复着色器连线、重复路径引导并实现 `manifest.json` 可移植路径解析（8 个单元测试通过）。

@@ -1,5 +1,5 @@
 """
-v2 Master Scene Builder:
+Master Scene Builder:
 Builds Scheme A (4-Bed/4-Bath + Foyer + Corridor + 2F Master Suite), textured PBR materials,
 botanical branching trees, detailed flying-eave pavilion & ancient treehouse, interactive doors,
 and walkable stair colliders; saves dream_house.blend and exports textured dream_house.glb!
@@ -8,22 +8,23 @@ import os
 import sys
 import bpy
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-if SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, SCRIPT_DIR)
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 
-from config import clear_scene, COLLECTION_NAMES, configure_cycles_metal
-from materials import build_materials, prepare_materials_for_gltf
-from terrain_water import build_terrain_and_water
-from architecture import build_architecture
-from interiors import build_interiors
-from courtyard_bridge import build_courtyard_and_bridge
-from treehouse_forest import build_treehouse_and_forest
-from lighting_cameras import apply_lighting_preset, build_cameras
+from scene_spec import BLEND_FILE, COLLECTION_NAMES, COLLECTIONS, GLB_FILE  # noqa: E402
+from config import clear_scene, configure_cycles_metal  # noqa: E402
+from materials import build_materials, prepare_materials_for_gltf  # noqa: E402
+from terrain_water import build_terrain_and_water  # noqa: E402
+from architecture import build_architecture  # noqa: E402
+from interiors import build_interiors  # noqa: E402
+from courtyard_bridge import build_courtyard_and_bridge  # noqa: E402
+from treehouse_forest import build_treehouse_and_forest  # noqa: E402
+from lighting_cameras import apply_lighting_preset, build_cameras  # noqa: E402
 
 
-def main():
+def build_in_memory():
+    """Construct the full Blender scene in memory without writing files to disk."""
     clear_scene()
     mats = build_materials()
 
@@ -38,11 +39,16 @@ def main():
     configure_cycles_metal(samples=64, use_denoising=True, adaptive_threshold=0.025)
 
     # Hide invisible ramp colliders from Blender Cycles/EEVEE renders (Three.js reads them via userData.collider_only!)
-    col_colliders = bpy.data.collections.get("Colliders_Walkable")
+    col_colliders = bpy.data.collections.get(COLLECTIONS["collidersWalkable"])
     if col_colliders:
         col_colliders.hide_render = True
+    return mats, col_colliders
 
-    print("\n=== v2 Photorealistic Scene Summary ===")
+
+def main():
+    _, col_colliders = build_in_memory()
+
+    print("\n=== Photorealistic Scene Summary ===")
     total_objs = 0
     for cname in COLLECTION_NAMES:
         col = bpy.data.collections.get(cname)
@@ -52,10 +58,9 @@ def main():
     print(f"  Total Objects: {total_objs}")
 
     # Save master .blend
-    blend_path = os.path.join(PROJECT_DIR, "assets", "dream_house.blend")
-    os.makedirs(os.path.dirname(blend_path), exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-    print(f"Saved Blender scene: {blend_path}")
+    os.makedirs(os.path.dirname(BLEND_FILE), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND_FILE)
+    print(f"Saved Blender scene: {BLEND_FILE}")
 
     # Export textured .glb (keeping real Poly Haven PBR image textures + JPEG compression for compact fast WebGL!)
     prepare_materials_for_gltf()
@@ -78,10 +83,9 @@ def main():
             except Exception:
                 pass
 
-    glb_path = os.path.join(PROJECT_DIR, "web", "public", "models", "dream_house.glb")
-    os.makedirs(os.path.dirname(glb_path), exist_ok=True)
+    os.makedirs(os.path.dirname(GLB_FILE), exist_ok=True)
     bpy.ops.export_scene.gltf(
-        filepath=glb_path,
+        filepath=GLB_FILE,
         export_format="GLB",
         use_selection=False,
         export_apply=True,
@@ -95,8 +99,8 @@ def main():
         export_lights=False,
         export_extras=True,
     )
-    size_mb = os.path.getsize(glb_path) / (1024.0 * 1024.0)
-    print(f"Exported Textured GLB: {glb_path} ({size_mb:.2f} MB)")
+    size_mb = os.path.getsize(GLB_FILE) / (1024.0 * 1024.0)
+    print(f"Exported Textured GLB: {GLB_FILE} ({size_mb:.2f} MB)")
 
 
 if __name__ == "__main__":

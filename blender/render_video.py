@@ -1,5 +1,5 @@
 """
-v2 Photorealistic Showcase Video Renderer (EEVEE Next + Smooth Blended Glass + Real Poly Haven PBR & HDRIs).
+Photorealistic Showcase Video Renderer (EEVEE Next + Smooth Blended Glass + Real Poly Haven PBR & HDRIs).
 Renders 6 choreographed shots including:
 - Shot 1: Clay/AO -> Full PBR Diagonal Wipe (Hero 3/4 orbit)
 - Shot 2: Morning Mist Flying-Eave Red Pavilion & Waterfall
@@ -8,28 +8,21 @@ Renders 6 choreographed shots including:
 - Shot 5: Golden Sunset NE Ancient Treehouse & 2F Viewing Terrace
 - Shot 6: Golden Sunset Grand Pull-Back from Wooden Bridge
 """
+import argparse
 import os
+import shutil
 import sys
 import time
-import shutil
-import argparse
 import bpy
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-if SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, SCRIPT_DIR)
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 
-from config import configure_eevee, set_bsdf_input
-from materials import apply_clay_override, restore_materials
-from lighting_cameras import apply_lighting_preset
-
-
-def set_collection_render_visible(name: str, visible: bool):
-    col = bpy.data.collections.get(name)
-    if col:
-        col.hide_render = not visible
-        col.hide_viewport = not visible
+from scene_spec import BLEND_FILE, COLLECTIONS, VIDEO_FRAMES_DIR  # noqa: E402
+from config import configure_eevee, set_bsdf_input, set_collection_render_visible  # noqa: E402
+from materials import apply_clay_override, restore_materials  # noqa: E402
+from lighting_cameras import apply_lighting_preset  # noqa: E402
 
 
 def prepare_eevee_glass():
@@ -120,9 +113,9 @@ def render_sampled_shot(
         raise RuntimeError(f"Missing camera: {cam_name}")
     scene.camera = cam
 
-    set_collection_render_visible("Roof_Main", roof_visible)
-    set_collection_render_visible("Second_Floor", second_visible)
-    set_collection_render_visible("Colliders_Walkable", False)
+    set_collection_render_visible(COLLECTIONS["roofMain"], roof_visible)
+    set_collection_render_visible(COLLECTIONS["secondFloor"], second_visible)
+    set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)
 
     saved = {}
@@ -156,11 +149,10 @@ def main():
     parser.add_argument("--shot", type=str, default="all")
     args = parser.parse_args(argv)
 
-    blend_path = os.path.join(PROJECT_DIR, "assets", "dream_house.blend")
-    bpy.ops.wm.open_mainfile(filepath=blend_path)
+    bpy.ops.wm.open_mainfile(filepath=BLEND_FILE)
 
     setup_fast_eevee(samples=6)
-    frames_root = os.path.join(PROJECT_DIR, "renders", "video_frames")
+    frames_root = VIDEO_FRAMES_DIR
 
     # 466-frame (~17s @ 24fps) v2 photorealistic architectural showcase reel:
     # (name, cam, preset, kend, total_steps, s0, s1, roof_vis, second_vis, clay)

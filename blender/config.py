@@ -1,51 +1,34 @@
 """
-v2 Configuration: Scheme A (4-Bed / 4-Bath Luxury Neo-Chinese + Modern Glass Courtyard House)
-Metric right-handed system: 1 unit = 1 meter (+Y North, -Y South, -X West, +X East, +Z Up).
+Blender Runtime Configuration & Scene Helpers.
+
+Re-exports canonical architectural constants from `scene_spec` so existing
+Blender modules share one source of truth while keeping `bpy` runtime helpers isolated here.
 """
 import math
 import bpy
 
-# ---------------------------------------------------------------------------
-# Vertical Elevations (meters)
-# ---------------------------------------------------------------------------
-GROUND_Z = 0.0
-PLINTH_H = 0.36
-FLOOR1_Z = 0.36
-WALL1_H = 3.40
-SLAB2_Z = FLOOR1_Z + WALL1_H  # 3.76
-SLAB2_T = 0.29
-FLOOR2_Z = SLAB2_Z + SLAB2_T  # 4.05
-WALL2_H = 3.20
-TOP2_Z = FLOOR2_Z + WALL2_H   # 7.25
-
-EXT_WALL_T = 0.26
-INT_WALL_T = 0.14
-
-# Water surfaces
-NAT_LAKE_Z = -1.15
-ART_LAKE_Z = -0.35
-
-# Landmarks
-TREEHOUSE_POS = (11.2, 21.8, 0.0)
-TREEHOUSE_DECK_Z = 3.85
-PAVILION_POS = (-22.0, -6.8, 0.05)
-
-COLLECTION_NAMES = [
-    "Terrain",
-    "Water",
-    "Roads_Parking",
-    "Ground_Floor",
-    "Doors_Interactive",
-    "Colliders_Walkable",
-    "Interior_Furniture",
-    "Second_Floor",
-    "Roof_Main",
-    "Courtyard_Bridge",
-    "Pavilion",
-    "Treehouse",
-    "Forest",
-    "Lighting_Cameras",
-]
+from scene_spec import (  # noqa: F401
+    ART_LAKE_Z,
+    CHIMNEY_TOP_Z,
+    COLLECTION_NAMES,
+    COLLECTIONS,
+    EXT_WALL_T,
+    FLOOR1_Z,
+    FLOOR2_Z,
+    GROUND_Z,
+    INT_WALL_T,
+    MAIN_RIDGE_Z,
+    NAT_LAKE_Z,
+    PAVILION_POS,
+    PLINTH_H,
+    SLAB2_T,
+    SLAB2_Z,
+    TOP2_Z,
+    TREEHOUSE_DECK_Z,
+    TREEHOUSE_POS,
+    WALL1_H,
+    WALL2_H,
+)
 
 
 def get_or_create_collection(name: str, parent=None) -> bpy.types.Collection:
@@ -69,6 +52,14 @@ def link_obj(obj: bpy.types.Object, collection_name: str) -> bpy.types.Object:
     col.objects.link(obj)
     obj["collection"] = collection_name
     return obj
+
+
+def set_collection_render_visible(name: str, visible: bool):
+    """Toggle viewport and render visibility of a named Blender collection."""
+    col = bpy.data.collections.get(name)
+    if col:
+        col.hide_render = not visible
+        col.hide_viewport = not visible
 
 
 def clear_scene():

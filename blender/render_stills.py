@@ -1,5 +1,5 @@
 """
-v2 High-Resolution Cycles Stills Renderer (64 samples + OIDN + Real 2K Poly Haven HDRIs).
+High-Resolution Cycles Stills Renderer (48 samples + OIDN + Real 2K Poly Haven HDRIs).
 Renders 8 views including both 2F+1F cutaway and Ground-Floor-only floor-plan cutaway!
 """
 import os
@@ -7,21 +7,14 @@ import sys
 import time
 import bpy
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-if SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, SCRIPT_DIR)
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 
-from config import configure_cycles_metal
-from materials import apply_clay_override, restore_materials
-from lighting_cameras import apply_lighting_preset
-
-
-def set_collection_render_visible(name: str, visible: bool):
-    col = bpy.data.collections.get(name)
-    if col:
-        col.hide_render = not visible
-        col.hide_viewport = not visible
+from scene_spec import BLEND_FILE, COLLECTIONS, STILLS_DIR  # noqa: E402
+from config import configure_cycles_metal, set_collection_render_visible  # noqa: E402
+from materials import apply_clay_override, restore_materials  # noqa: E402
+from lighting_cameras import apply_lighting_preset  # noqa: E402
 
 
 def render_still(cam_name: str, out_path: str, preset: str, roof_vis: bool = True, sec_vis: bool = True, clay: bool = False):
@@ -31,9 +24,9 @@ def render_still(cam_name: str, out_path: str, preset: str, roof_vis: bool = Tru
         raise RuntimeError(f"Camera not found: {cam_name}")
     scene.camera = cam
 
-    set_collection_render_visible("Roof_Main", roof_vis)
-    set_collection_render_visible("Second_Floor", sec_vis)
-    set_collection_render_visible("Colliders_Walkable", False)
+    set_collection_render_visible(COLLECTIONS["roofMain"], roof_vis)
+    set_collection_render_visible(COLLECTIONS["secondFloor"], sec_vis)
+    set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)
 
     saved_mats = {}
@@ -56,13 +49,11 @@ def render_still(cam_name: str, out_path: str, preset: str, roof_vis: bool = Tru
 
 
 def main():
-    blend_path = os.path.join(PROJECT_DIR, "assets", "dream_house.blend")
-    bpy.ops.wm.open_mainfile(filepath=blend_path)
+    bpy.ops.wm.open_mainfile(filepath=BLEND_FILE)
 
     configure_cycles_metal(samples=48, use_denoising=True, adaptive_threshold=0.03)
 
-    stills_dir = os.path.join(PROJECT_DIR, "renders", "stills")
-    os.makedirs(stills_dir, exist_ok=True)
+    os.makedirs(STILLS_DIR, exist_ok=True)
 
     jobs = [
         ("Cam_Still_01_Aerial", "01_aerial_afternoon.png", "afternoon", True, True, False),
@@ -75,7 +66,7 @@ def main():
         ("Cam_Still_06_LivingInterior", "06_living_interior_afternoon.png", "afternoon", True, True, False),
     ]
     for cam_name, fname, preset, roof_vis, sec_vis, clay in jobs:
-        render_still(cam_name, os.path.join(stills_dir, fname), preset, roof_vis, sec_vis, clay)
+        render_still(cam_name, os.path.join(STILLS_DIR, fname), preset, roof_vis, sec_vis, clay)
 
 
 if __name__ == "__main__":

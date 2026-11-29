@@ -1,7 +1,7 @@
 """
-v2 Lighting & Cameras powered by real Poly Haven 2K HDRI Environment Maps
+Lighting & Cameras powered by real Poly Haven 2K HDRI Environment Maps
 (meadow_2 afternoon, kloofendal_misty_morning, sunset_meadow_path) + directional Key Sun
-+ warm interior/pavilion/treehouse/pier point lights + 7 QA still & 6 animated showcase cameras.
++ warm interior/pavilion/treehouse/pier point lights + 6 QA still & 6 animated showcase cameras.
 """
 import os
 import math
@@ -9,10 +9,7 @@ import bpy
 from mathutils import Vector
 
 from config import link_obj, set_color_management
-
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-HDRI_DIR = os.path.join(PROJECT_DIR, "assets", "hdri")
+from scene_spec import HDRI_DIR, PAVILION_POS, TREEHOUSE_POS, SWING_POS, SE_FIREPIT_POS, ONSEN_2F_POS
 
 
 def _get_or_create_world() -> bpy.types.World:
@@ -84,16 +81,16 @@ def _ensure_practical_lights():
         ("Light_Master2F", (-1.2, 10.2, 6.6), 115.0, 0.50),
         ("Light_Tea2F", (4.4, 11.0, 6.5), 95.0, 0.45),
         ("Light_Veranda", (0.0, 6.0, 3.35), 80.0, 0.50),
-        ("Light_Pavilion", (-22.0, -6.8, 2.50), 125.0, 0.35),
-        ("Light_Treehouse", (11.2, 21.8, 5.85), 125.0, 0.40),
+        ("Light_Pavilion", (PAVILION_POS[0], PAVILION_POS[1], 2.50), 125.0, 0.35),
+        ("Light_Treehouse", (TREEHOUSE_POS[0], TREEHOUSE_POS[1], 5.85), 125.0, 0.40),
         ("Light_Pier", (0.0, -23.5, 1.35), 75.0, 0.35),
-        ("Light_CourtyardSwing", (4.35, 1.15, 2.25), 65.0, 0.35),
+        ("Light_CourtyardSwing", (SWING_POS[0], SWING_POS[1], 2.25), 65.0, 0.35),
         ("Light_LakesideBench", (-10.8, -12.6, 1.10), 50.0, 0.30),
         ("Light_EastForestDeck", (24.6, 1.50, 1.50), 70.0, 0.35),
         ("Light_Pergola2F", (8.8, 10.4, 6.45), 75.0, 0.40),
         ("Light_Carport", (-23.5, 13.0, 2.75), 90.0, 0.45),
-        ("Light_SEFirePit", (10.5, -12.6, 0.85), 95.0, 0.30),
-        ("Light_Onsen2F", (-10.75, 12.55, 5.15), 75.0, 0.35),
+        ("Light_SEFirePit", (SE_FIREPIT_POS[0], SE_FIREPIT_POS[1], 0.85), 95.0, 0.30),
+        ("Light_Onsen2F", (ONSEN_2F_POS[0], ONSEN_2F_POS[1], 5.15), 75.0, 0.35),
         ("Light_Skybridge", (11.2, 15.7, 5.05), 55.0, 0.30),
         ("Light_LakeBoat", (5.05, -27.0, -0.25), 55.0, 0.25),
     ]

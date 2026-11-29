@@ -9,11 +9,11 @@ v2 Showcase Video Assembler via FFmpeg:
 """
 import os
 import subprocess
+from scene_spec import SHOWCASE_MP4, VIDEO_FRAMES_DIR, ensure_script_dir
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-FRAMES_ROOT = os.path.join(PROJECT_DIR, "renders", "video_frames")
-OUT_MP4 = os.path.join(PROJECT_DIR, "renders", "dream_house_showcase.mp4")
+ensure_script_dir()
+FRAMES_ROOT = VIDEO_FRAMES_DIR
+OUT_MP4 = SHOWCASE_MP4
 
 
 def run(cmd: list):

@@ -1,9 +1,14 @@
 import json
+import os
 import pathlib
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "shared" / "scene_spec.json"
+sys.path.insert(0, str(ROOT / "blender"))
+
+import scene_spec  # noqa: E402
 
 
 class TestSharedSceneSpec(unittest.TestCase):
@@ -41,6 +46,37 @@ class TestSharedSceneSpec(unittest.TestCase):
         self.assertNotIn("Pit_Step_", skips)
         self.assertNotIn("HerbTuft", skips)
         self.assertIn("Stair_Tread", skips)
+
+
+class TestBlenderSceneSpecModule(unittest.TestCase):
+    def test_smoothstep_clamping_and_midpoint(self):
+        self.assertEqual(scene_spec.smoothstep(0.0, 10.0, -5.0), 0.0)
+        self.assertEqual(scene_spec.smoothstep(0.0, 10.0, 15.0), 1.0)
+        self.assertAlmostEqual(scene_spec.smoothstep(0.0, 10.0, 5.0), 0.5, places=6)
+
+    def test_water_math_functions(self):
+        self.assertAlmostEqual(scene_spec.natural_shore_y(0.0), -15.8, places=6)
+        w0 = scene_spec.art_lake_wobble(0.0)
+        self.assertGreater(w0, 1.0)
+        px, py = scene_spec.art_lake_point(0.0, 5.7, 7.1)
+        self.assertAlmostEqual(px, -22.0 + 5.7 * w0, places=6)
+        self.assertAlmostEqual(py, -6.8, places=6)
+
+    def test_blender_to_three_axis_mapping(self):
+        self.assertEqual(scene_spec.blender_to_three(1.0, 2.0, 3.0), (1.0, 3.0, -2.0))
+
+    def test_resolve_asset_path_relative_and_legacy_fallback(self):
+        rel_resolved = scene_spec.resolve_asset_path("textures/plaster/diff.jpg")
+        self.assertEqual(
+            rel_resolved,
+            os.path.join(scene_spec.ASSETS_DIR, "textures", "plaster", "diff.jpg"),
+        )
+        legacy_abs = "/nonexistent/clone/assets/textures/plaster/diff.jpg"
+        self.assertEqual(
+            scene_spec.resolve_asset_path(legacy_abs),
+            os.path.join(scene_spec.ASSETS_DIR, "textures", "plaster", "diff.jpg"),
+        )
+        self.assertEqual(scene_spec.resolve_asset_path(""), "")
 
 
 if __name__ == "__main__":

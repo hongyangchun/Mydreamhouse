@@ -3,20 +3,17 @@ Download real CC0 1K/2K PBR textures (Diffuse, Normal, Roughness) and 3 HDRI ski
 from Poly Haven's public API (https://api.polyhaven.com) using curl --compressed --retry 3,
 plus generate a seamless 512x512 water normal map PNG for Three.js Water shader.
 """
-import os
 import json
 import math
-import zlib
+import os
 import struct
 import subprocess
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-TEX_DIR = os.path.join(PROJECT_DIR, "assets", "textures")
-HDRI_DIR = os.path.join(PROJECT_DIR, "assets", "hdri")
-WEB_HDRI_DIR = os.path.join(PROJECT_DIR, "web", "public", "hdri")
-WEB_TEX_DIR = os.path.join(PROJECT_DIR, "web", "public", "textures")
+from scene_spec import ASSETS_DIR, HDRI_DIR, TEX_DIR, TEX_MANIFEST, WEB_HDRI_DIR, WEB_TEX_DIR, ensure_script_dir
+
+ensure_script_dir()
 
 
 def fetch_json(url: str) -> dict:
@@ -76,7 +73,7 @@ def download_texture_set(slot: str, asset_id: str, res: str = "1k"):
                 url = fmt_dict[fmt]["url"]
                 dst = os.path.join(slot_dir, f"{kind}.{fmt}")
                 download_file(url, dst)
-                saved[kind] = dst
+                saved[kind] = os.path.relpath(dst, ASSETS_DIR).replace(os.sep, "/")
                 break
     print(f"  [TEX] {slot:12s} <- {asset_id:28s} ({list(saved.keys())})", flush=True)
     return saved
@@ -192,8 +189,8 @@ def main():
 
     generate_water_normals_png(os.path.join(WEB_TEX_DIR, "waternormals.png"), size=256)
 
-    manifest_path = os.path.join(TEX_DIR, "manifest.json")
-    with open(manifest_path, "w") as f:
+    manifest_path = TEX_MANIFEST
+    with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
     print(f"Saved manifest: {manifest_path}", flush=True)
 

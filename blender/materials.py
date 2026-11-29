@@ -1,17 +1,14 @@
 """
-v2 Photorealistic PBR Material Library powered by real CC0 Poly Haven image textures
+Photorealistic PBR Material Library powered by real CC0 Poly Haven image textures
 (Base Color + Roughness + Normal Map) with glTF-native node wiring so both Blender Cycles
 and Three.js WebGL render identical high-detail materials.
 """
-import os
 import json
+import os
 import bpy
 from config import set_bsdf_input
 from gen_foliage_textures import ensure_foliage_textures
-
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
-TEX_MANIFEST = os.path.join(PROJECT_DIR, "assets", "textures", "manifest.json")
+from scene_spec import TEX_MANIFEST, resolve_asset_path
 
 _MANIFEST_CACHE = None
 
@@ -20,7 +17,7 @@ def _get_manifest() -> dict:
     global _MANIFEST_CACHE
     if _MANIFEST_CACHE is None:
         if os.path.exists(TEX_MANIFEST):
-            with open(TEX_MANIFEST, "r") as f:
+            with open(TEX_MANIFEST, "r", encoding="utf-8") as f:
                 _MANIFEST_CACHE = json.load(f)
         else:
             _MANIFEST_CACHE = {"textures": {}, "hdris": {}}
@@ -28,9 +25,10 @@ def _get_manifest() -> dict:
 
 
 def _load_image(path: str, colorspace: str = "sRGB"):
-    if not path or not os.path.exists(path):
+    resolved = resolve_asset_path(path)
+    if not resolved or not os.path.exists(resolved):
         return None
-    img = bpy.data.images.load(path, check_existing=True)
+    img = bpy.data.images.load(resolved, check_existing=True)
     try:
         img.colorspace_settings.name = colorspace
     except Exception:
@@ -53,6 +51,35 @@ def _clear_and_get_bsdf(mat: bpy.types.Material):
     bsdf.location = (200, 0)
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return nt, bsdf, out
+
+
+def _wire_tinted_image(nt: bpy.types.NodeTree, tex_node: bpy.types.Node, target_input, tint: tuple = None, mix_loc=(-60, 220)):
+    """Connect an image texture color output to BSDF Base Color, optionally multiplied by `tint`."""
+    if tint is not None:
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.blend_type = "MULTIPLY"
+        mix.location = mix_loc
+        mix.inputs[0].default_value = 1.0
+        mix.inputs[7].default_value = (*tint[:3], 1.0)
+        nt.links.new(tex_node.outputs["Color"], mix.inputs[6])
+        nt.links.new(mix.outputs[2], target_input)
+    else:
+        nt.links.new(tex_node.outputs["Color"], target_input)
+
+
+def _ensure_clay_material() -> bpy.types.Material:
+    """Create or retrieve the canonical ClayOverride material."""
+    clay = bpy.data.materials.get("ClayOverride")
+    if clay is not None and clay.use_nodes:
+        return clay
+    clay = _new_mat("ClayOverride")
+    clay.use_fake_user = True
+    _, bsdf, _ = _clear_and_get_bsdf(clay)
+    set_bsdf_input(bsdf, "Base Color", (0.85, 0.84, 0.82, 1.0))
+    set_bsdf_input(bsdf, "Roughness", 0.78)
+    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.35)
+    return clay
 
 
 def make_textured_mat(
@@ -90,17 +117,7 @@ def make_textured_mat(
         tex_d.image = diff_img
         tex_d.location = (-360, 220)
         nt.links.new(mp.outputs["Vector"], tex_d.inputs["Vector"])
-        if tint is not None:
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type = "RGBA"
-            mix.blend_type = "MULTIPLY"
-            mix.location = (-60, 220)
-            mix.inputs[0].default_value = 1.0
-            mix.inputs[7].default_value = (*tint[:3], 1.0)
-            nt.links.new(tex_d.outputs["Color"], mix.inputs[6])
-            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
-        else:
-            nt.links.new(tex_d.outputs["Color"], bsdf.inputs["Base Color"])
+        _wire_tinted_image(nt, tex_d, bsdf.inputs["Base Color"], tint=tint, mix_loc=(-60, 220))
     elif tint is not None:
         set_bsdf_input(bsdf, "Base Color", (*tint[:3], 1.0))
 
@@ -187,17 +204,7 @@ def make_foliage_card_mat(
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image = img
         tex.location = (-360, 120)
-        if tint is not None:
-            mix = nt.nodes.new("ShaderNodeMix")
-            mix.data_type = "RGBA"
-            mix.blend_type = "MULTIPLY"
-            mix.location = (-80, 180)
-            mix.inputs[0].default_value = 1.0
-            mix.inputs[7].default_value = (*tint[:3], 1.0)
-            nt.links.new(tex.outputs["Color"], mix.inputs[6])
-            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
-        else:
-            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        _wire_tinted_image(nt, tex, bsdf.inputs["Base Color"], tint=tint, mix_loc=(-80, 180))
         nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
 
     if hasattr(mat, "blend_method"):
@@ -382,25 +389,14 @@ def build_materials() -> dict:
     mats["koi_white"] = make_solid_mat("KoiWhite", (0.95, 0.94, 0.92), roughness=0.20, coat=0.60)
 
     # Clay Override Material (Fake User keeps it persisted in .blend)
-    clay = _new_mat("ClayOverride")
-    clay.use_fake_user = True
-    _, bsdf, _ = _clear_and_get_bsdf(clay)
-    set_bsdf_input(bsdf, "Base Color", (0.85, 0.84, 0.82, 1.0))
-    set_bsdf_input(bsdf, "Roughness", 0.78)
-    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.35)
-    mats["clay_override"] = clay
+    mats["clay_override"] = _ensure_clay_material()
 
     return mats
 
 
 def apply_clay_override(enable: bool = True) -> dict:
     """Swap non-glass, non-water mesh materials to architectural clay (keyed per unique mesh)."""
-    clay_mat = bpy.data.materials.get("ClayOverride")
-    if clay_mat is None:
-        clay_mat = _new_mat("ClayOverride")
-        _, bsdf, _ = _clear_and_get_bsdf(clay_mat)
-        set_bsdf_input(bsdf, "Base Color", (0.85, 0.84, 0.82, 1.0))
-        set_bsdf_input(bsdf, "Roughness", 0.78)
+    clay_mat = _ensure_clay_material()
     saved = {}
     if enable:
         for obj in bpy.data.objects:

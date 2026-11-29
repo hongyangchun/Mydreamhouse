@@ -9,9 +9,7 @@ import math
 import random
 import numpy as np
 import bpy
-
-
-FOLIAGE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "textures", "foliage")
+from scene_spec import FOLIAGE_DIR
 
 
 def _paint_ellipse_leaf(buf: np.ndarray, cx: float, cy: float, angle: float, length: float, width: float, col_base: tuple, col_tip: tuple):
