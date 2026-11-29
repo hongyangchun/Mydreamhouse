@@ -176,17 +176,32 @@ def _add_living_fireplace(wx: float, cy: float, z: float, z_ceil: float, mats: d
         f_obj.location = Vector((fx, fy, fz))
         f_obj.rotation_euler = (math.radians(tilt), math.radians(4.0), 0.0)
 
-    # 4. Sleek Low Bronze Hearth Curb Trim (keeps glowing logs, embers & 3D flames 100% vividly visible!)
+    # 4. Sleek Low Bronze Hearth Curb + Inset Firewood Alcove (North) + Ash Cleanout Door + Wrought-Iron Tool Stand (South)!
     add_box_bounds("Fireplace_BronzeTrim", wx + 0.52, wx + 0.57, cy - 0.56, cy + 0.56, z + 0.24, z + 0.30, mat=bronze, collection=col)
-    # Decorative Stacked Firewood Niche on South Hearth Plinth
-    for wi, wz in enumerate((z + 0.31, z + 0.39, z + 0.47)):
-        add_cylinder(
-            f"Fireplace_WoodStack_{wi}",
-            (wx + 0.64, cy - 0.88, wz),
-            0.042, 0.30,
-            mat=mats["wood_cedar"], collection=col, segments=8,
-            rot_euler=(0.0, math.radians(90.0), 0.0),
-        )
+    add_box("Fireplace_AshDoor", (wx + 0.79, cy, z + 0.12), (0.03, 0.32, 0.14), mat=black, collection=col)
+    add_box("Fireplace_AshHandle", (wx + 0.81, cy + 0.10, z + 0.12), (0.02, 0.04, 0.02), mat=mats["brass_handle"], collection=col)
+
+    # Inset North Firewood Storage Alcove beside chimney breast (Y = cy+0.68..cy+1.10)
+    add_box_bounds("Fireplace_WoodAlcoveBack", wx, wx + 0.42, cy + 0.68, cy + 1.12, z + 0.24, z + 0.96, mat=granite, collection=col)
+    add_box_bounds("Fireplace_WoodAlcoveTop", wx + 0.02, wx + 0.50, cy + 0.66, cy + 1.14, z + 0.94, z + 1.00, mat=travertine, collection=col)
+    add_box_bounds("Fireplace_WoodAlcoveSide", wx + 0.02, wx + 0.48, cy + 1.10, cy + 1.16, z + 0.24, z + 0.96, mat=travertine, collection=col)
+    for r_row in range(3):
+        for r_col in range(2):
+            add_cylinder(
+                f"Fireplace_AlcoveLog_{r_row}_{r_col}",
+                (wx + 0.28, cy + 0.80 + r_col * 0.16, z + 0.33 + r_row * 0.14),
+                0.055, 0.38,
+                mat=mats["wood_cedar"], collection=col, segments=8,
+                rot_euler=(0.0, math.radians(90.0), 0.0),
+            )
+
+    # Wrought-Iron Fireplace Tool Stand + 3 Hanging Tools (Poker/Shovel/Brush) on South Hearth Plinth
+    tx_t, ty_t = wx + 0.64, cy - 0.88
+    add_cylinder("Fireplace_ToolBase", (tx_t, ty_t, z + 0.26), 0.11, 0.03, mat=black, collection=col, segments=12)
+    add_cylinder("Fireplace_ToolStem", (tx_t, ty_t, z + 0.62), 0.014, 0.72, mat=black, collection=col, segments=8)
+    add_cylinder("Fireplace_ToolRing", (tx_t, ty_t, z + 0.96), 0.08, 0.02, mat=bronze, collection=col, segments=12)
+    for ti, ty_o in enumerate((-0.05, 0.0, 0.05)):
+        add_cylinder(f"Fireplace_Tool_{ti}", (tx_t + 0.04, ty_t + ty_o, z + 0.64), 0.009, 0.60, mat=black, collection=col, segments=6)
 
     # 5. Floating Solid Walnut Mantel Shelf + Ceramic Vessels + Framed Ink Mountain Art
     add_box_bounds("Fireplace_MantelShelf", wx + 0.02, wx + 0.72, cy - 1.06, cy + 1.06, z + 1.18, z + 1.29, mat=walnut, collection=col)
@@ -373,8 +388,8 @@ def build_interiors(mats: dict):
     add_box("Master2F_Rug", (-1.25, 10.35, z2 + 0.045), (3.2, 2.8, 0.02), mat=sage, collection=col2)
     add_box("Master2F_Bench", (-1.25, 9.40, z2 + 0.26), (1.60, 0.42, 0.42), mat=walnut, collection=col2, bevel=0.02)
 
-    # 2F Walk-in Closet Dressing Vestibule (X in [-5.4, -3.1], Y in [10.2, 12.2])
-    add_box_bounds("Master2F_ClosetW", -5.22, -4.68, 10.3, 12.0, z2 + 0.03, z2 + 2.45, mat=walnut, collection=col2)
+    # 2F Walk-in Closet Dressing Vestibule (X in [-5.4, -3.1], Y in [10.75, 12.05], cleanly north of 2F chimney breast!)
+    add_box_bounds("Master2F_ClosetW", -5.22, -4.68, 10.75, 12.05, z2 + 0.03, z2 + 2.45, mat=walnut, collection=col2)
 
     # 2F Master En-suite Bath 4 w/ Forest-View Freestanding Soaking Tub (X in [-5.4, -0.5], Y in [12.2, 14.5])
     _add_bathroom_fixtures("Bath4_Master2F", -0.92, 13.35, z2 + 0.035, 180.0, mats, with_tub=True, col=col2)
@@ -388,19 +403,19 @@ def build_interiors(mats: dict):
     add_cylinder("Tea2_Lantern", (4.35, 11.45, z2 + 2.55), 0.24, 0.34, mat=lantern, collection=col2, segments=16)
     add_cylinder("Master2F_Lantern", (-1.25, 10.2, z2 + 2.65), 0.28, 0.24, mat=lantern, collection=col2, segments=18)
 
-    # 2F East & West Viewing Terrace Loungers & Outdoor Tables
-    _add_lounger("Terrace2_Lounger_W1", -8.8, 10.6, z2 + 0.04, 15.0, teak, linen, collection=col2)
-    _add_lounger("Terrace2_Lounger_W2", -7.3, 10.6, z2 + 0.04, 15.0, teak, linen, collection=col2)
-    _add_lounger("Terrace2_Lounger_E1", 7.3, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
-    _add_lounger("Terrace2_Lounger_E2", 8.8, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
-    add_cylinder("Terrace2_Table_W", (-8.05, 9.2, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
-    add_cylinder("Terrace2_Table_E", (8.05, 9.2, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
+    # 2F 270° Sky Deck Loungers & Pergola Tea Lounge (keeping Y=5.2..7.2 promenade 100% open end-to-end!)
+    _add_lounger("Terrace2_Lounger_W1", -9.6, 10.6, z2 + 0.04, 15.0, teak, linen, collection=col2)
+    _add_lounger("Terrace2_Lounger_W2", -8.0, 10.6, z2 + 0.04, 15.0, teak, linen, collection=col2)
+    _add_lounger("Terrace2_Lounger_E1", 8.0, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
+    _add_lounger("Terrace2_Lounger_E2", 9.6, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
+    add_cylinder("Terrace2_Table_W", (-8.8, 9.15, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
+    add_cylinder("Terrace2_Table_E", (8.8, 9.15, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
 
     for pname, px, py in (
-        ("Terrace2_Planter_W", -10.3, 7.8),
-        ("Terrace2_Planter_E", 10.3, 7.8),
-        ("Terrace2_Planter_F1", -4.7, 5.65),
-        ("Terrace2_Planter_F2", 4.7, 5.65),
+        ("Terrace2_Planter_SW", -11.7, 5.75),
+        ("Terrace2_Planter_SE", 11.7, 5.75),
+        ("Terrace2_Planter_NW", -11.7, 13.3),
+        ("Terrace2_Planter_NE", 11.7, 13.3),
     ):
         add_box(f"{pname}_Pot", (px, py, z2 + 0.28), (0.56, 0.56, 0.48), mat=mats["plinth_granite"], collection=col2, bevel=0.02)
         for sx, sy, h in ((0, 0, 1.35), (0.12, 0.08, 1.15), (-0.11, -0.09, 1.25)):

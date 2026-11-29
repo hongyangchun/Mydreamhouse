@@ -145,6 +145,11 @@ const practicalLightSpecs = [
   [-22.0, 2.5, 6.8, 9.5, 20, '#ffba66', false],    // Red Pavilion
   [11.2, 5.85, -21.8, 9.5, 20, '#ffba66', false],  // NE Treehouse Study
   [0, 1.4, 23.5, 5.5, 14, '#ffba66', false],       // Wooden Pier
+  [4.35, 2.25, -1.15, 5.5, 14, '#ffba66', false],  // Courtyard Swing
+  [-10.8, 1.1, 12.6, 4.5, 12, '#ffba66', false],   // SW Lakeside Viewing Bench
+  [24.6, 1.5, -1.5, 6.0, 14, '#ffba66', false],    // East Woodland Creek Tea Deck
+  [8.8, 6.45, -10.4, 6.0, 14, '#ffba66', false],   // 2F East Pergola
+  [-23.5, 2.75, -13.0, 7.0, 16, '#ffba66', false], // NW Slatted Carport
 ];
 
 const practicalLights = practicalLightSpecs.map(([x, y, z, baseIntensity, distance, color, alwaysWarm]) => {
@@ -432,20 +437,59 @@ function registerMesh(mesh, colliderGroup) {
     bbox.getCenter(center);
 
     const isArtLake = mesh.name.includes('Artificial');
-    const waterGeom = isArtLake
-      ? new THREE.CircleGeometry(Math.max(size.x, size.z) * 0.52, 48)
-      : new THREE.PlaneGeometry(size.x, size.z);
+    const isEastCreek = mesh.name.includes('EastCreek');
+    const isMirrorPool = mesh.name.includes('MirrorPool');
+    const isFountain = mesh.name.includes('BambooFountain_Water');
+
+    let waterGeom;
+    if (isEastCreek) {
+      // Preserve exact winding stream geometry mapped into Water's local XY plane
+      const srcPos = mesh.geometry.attributes.position;
+      const srcIdx = mesh.geometry.index;
+      const tmp = new THREE.Vector3();
+      const verts = [];
+      const uvs = [];
+      const pushVert = (vi) => {
+        tmp.fromBufferAttribute(srcPos, vi).applyMatrix4(mesh.matrixWorld);
+        verts.push(tmp.x - center.x, -(tmp.z - center.z), 0);
+        uvs.push((tmp.x - center.x) * 0.25, -(tmp.z - center.z) * 0.25);
+      };
+      if (srcIdx) {
+        for (let k = 0; k < srcIdx.count; k += 3) {
+          const i0 = srcIdx.getX(k), i1 = srcIdx.getX(k + 1), i2 = srcIdx.getX(k + 2);
+          const p0 = new THREE.Vector3().fromBufferAttribute(srcPos, i0).applyMatrix4(mesh.matrixWorld);
+          const p1 = new THREE.Vector3().fromBufferAttribute(srcPos, i1).applyMatrix4(mesh.matrixWorld);
+          const p2 = new THREE.Vector3().fromBufferAttribute(srcPos, i2).applyMatrix4(mesh.matrixWorld);
+          const crossZ = (p1.x - p0.x) * (-(p2.z - p0.z)) - (-(p1.z - p0.z)) * (p2.x - p0.x);
+          if (crossZ >= 0) { pushVert(i0); pushVert(i1); pushVert(i2); }
+          else { pushVert(i0); pushVert(i2); pushVert(i1); }
+        }
+      } else {
+        for (let k = 0; k < srcPos.count; k += 3) {
+          pushVert(k); pushVert(k + 1); pushVert(k + 2);
+        }
+      }
+      waterGeom = new THREE.BufferGeometry();
+      waterGeom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      waterGeom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      waterGeom.computeVertexNormals();
+    } else if (isArtLake || isFountain) {
+      waterGeom = new THREE.CircleGeometry(Math.max(size.x, size.z) * 0.52, isFountain ? 24 : 48);
+    } else {
+      waterGeom = new THREE.PlaneGeometry(size.x, size.z);
+    }
+
     const water = new Water(waterGeom, {
-      textureWidth: isArtLake ? 512 : 1024,
-      textureHeight: isArtLake ? 512 : 1024,
+      textureWidth: isArtLake || isEastCreek || isMirrorPool ? 512 : 1024,
+      textureHeight: isArtLake || isEastCreek || isMirrorPool ? 512 : 1024,
       waterNormals: waterNormalTex,
       sunDirection: sunLight.position.clone().normalize(),
       sunColor: 0xfff5e2,
-      waterColor: isArtLake ? 0x105560 : 0x0a3c48,
-      distortionScale: isArtLake ? 1.8 : 2.8,
+      waterColor: isMirrorPool ? 0x061f26 : isArtLake || isEastCreek ? 0x105560 : 0x0a3c48,
+      distortionScale: isMirrorPool ? 0.45 : isEastCreek ? 1.4 : isArtLake ? 1.8 : 2.8,
       fog: true,
     });
-    if (!isArtLake && water.material?.uniforms?.size) {
+    if (!isArtLake && !isEastCreek && !isMirrorPool && water.material?.uniforms?.size) {
       water.material.uniforms.size.value = 1.65;
     }
     water.rotation.x = -Math.PI / 2;
@@ -490,6 +534,9 @@ function registerMesh(mesh, colliderGroup) {
     mesh.name.includes('Treehouse_AncientTree') ||
     mesh.name.includes('Bridge_Plank_') ||
     mesh.name.includes('SteppingStone_') ||
+    mesh.name.includes('Swing_Rope') ||
+    mesh.name.includes('HerbTuft') ||
+    mesh.name.includes('GardenBollard') ||
     mesh.name.includes('Lotus') ||
     mesh.name.includes('Reed') ||
     mesh.name.includes('Lantern');

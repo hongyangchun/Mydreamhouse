@@ -501,15 +501,27 @@ def build_architecture(mats: dict):
     add_box_bounds("Slab2_Main_E", 3.18, 13.1, 6.9, 14.6, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_Stair_N", 1.82, 3.18, 13.80, 14.6, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
     add_box_bounds("Slab2_Stair_S", 1.82, 3.18, 6.9, 8.20, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
-    add_box_bounds("Slab2_Veranda_Cover", -7.45, 7.45, 5.0, 6.9, SLAB2_Z, FLOOR2_Z - 0.03, mat=plaster, collection="Second_Floor")
+    # Extended 2F Roof-Terrace Cover Slab spanning full North + Veranda width (supports continuous 270° wrap-around sky deck!)
+    add_box_bounds("Slab2_Veranda_Cover", -13.10, 13.10, 5.0, 6.95, SLAB2_Z, FLOOR2_Z - 0.03, mat=plaster, collection="Second_Floor")
+    # Crisp dark-bronze & granite stone coping around outer 2F Sky Deck fascia perimeter
+    add_box_bounds("Terrace2_Fascia_S", -13.14, 13.14, 4.94, 5.04, SLAB2_Z - 0.02, FLOOR2_Z + 0.045, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Terrace2_Fascia_W", -13.14, -12.96, 5.0, 14.64, SLAB2_Z - 0.02, FLOOR2_Z + 0.045, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Terrace2_Fascia_E", 12.96, 13.14, 5.0, 14.64, SLAB2_Z - 0.02, FLOOR2_Z + 0.045, mat=bronze, collection="Second_Floor")
 
     # West & East wing ceiling slabs (in Roof_Main so hiding Roof_Main exposes full 1F cutaway!)
     add_box_bounds("Ceiling_WestWing", -13.05, -7.35, -4.55, 6.95, SLAB2_Z, SLAB2_Z + 0.16, mat=plaster, collection="Roof_Main")
     add_box_bounds("Ceiling_EastWing", 7.35, 13.05, -4.55, 6.95, SLAB2_Z, SLAB2_Z + 0.16, mat=plaster, collection="Roof_Main")
 
-    # 2nd-Floor Teak Viewing Terraces & Master Suite Continuous Flush Oak Floors (all finish at top_z = FLOOR2_Z + 0.03)
-    add_box_bounds("Terrace2_Teak_W", -11.0, -5.4, 7.1, 13.8, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
-    add_box_bounds("Terrace2_Teak_E", 5.4, 11.0, 7.1, 13.8, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
+    # South Veranda Neo-Chinese Beauty Benches (`美人靠`) along Y=5.12..5.56 (flanking central veranda steps cleanly!)
+    for bside, bx0, bx1 in (("W", -6.45, -3.95), ("E", 3.95, 6.45)):
+        add_box_bounds(f"Veranda_BenchSeat_{bside}", bx0, bx1, 5.14, 5.56, FLOOR1_Z + 0.38, FLOOR1_Z + 0.44, mat=walnut, collection="Ground_Floor")
+        add_box_bounds(f"Veranda_BenchBack_{bside}", bx0, bx1, 5.10, 5.16, FLOOR1_Z + 0.44, FLOOR1_Z + 0.86, mat=walnut, collection="Ground_Floor")
+        add_box(f"Veranda_BenchLegL_{bside}", (bx0 + 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
+        add_box(f"Veranda_BenchLegR_{bside}", (bx1 - 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
+
+    # 2nd-Floor 270° Continuous Wrap-Around Teak Sky Deck (West Terrace <-> South Balcony <-> East Terrace — NO divider bars!)
+    add_box_bounds("Terrace2_Teak_W", -12.4, -5.4, 5.05, 14.0, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
+    add_box_bounds("Terrace2_Teak_E", 5.4, 12.4, 5.05, 14.0, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_Front", -5.4, 5.4, 5.05, 7.25, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Floor2_MasterOak_W", -5.4, 1.82, 7.2, 12.2, FLOOR2_Z - 0.01, top_z, mat=oak, collection="Second_Floor")
     add_box_bounds("Floor2_Hall_N", -0.5, 1.82, 12.2, 14.4, FLOOR2_Z - 0.01, top_z, mat=oak, collection="Second_Floor")
@@ -536,12 +548,12 @@ def build_architecture(mats: dict):
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
-    # West Wall shifted door south (Y=7.6..9.4) so Fireplace Stone Chimney Stack rises cleanly at Y=9.70..10.60!
+    # West Wall keeps door south (Y=7.6..9.4) and Closet window north (Y=10.9..12.0), clear of interior chimney flue (Y=9.62..10.62)!
     add_wall_with_openings(
         "Wall2_Master_West", (-5.4, 7.2), (-5.4, 14.5), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
             {"u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True}, # To West Terrace (Y=7.6..9.4)
-            {"u0": 3.6, "u1": 4.8, "z0": 0.35, "z1": 2.70, "type": "window", "mullions": 1},                   # Closet window (Y=10.8..12.0)
+            {"u0": 3.7, "u1": 4.8, "z0": 0.35, "z1": 2.70, "type": "window", "mullions": 1},                   # Closet window (Y=10.9..12.0)
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
@@ -554,13 +566,17 @@ def build_architecture(mats: dict):
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
 
-    # Architectural Fireplace Chimney Stack rising seamlessly from 1F Fireplace (Y=10.15) up past 2F Eaves!
-    add_box_bounds("Fireplace_ChimneyStack", -5.92, -5.42, 9.70, 10.60, FLOOR2_Z, TOP2_Z + 1.45, mat=travertine, collection="Second_Floor")
-    add_box_bounds("Fireplace_ChimneyCollar", -5.98, -5.38, 9.64, 10.66, TOP2_Z + 1.38, TOP2_Z + 1.50, mat=plinth, collection="Second_Floor")
-    add_box_bounds("Fireplace_ChimneyCap", -5.94, -5.42, 9.68, 10.62, TOP2_Z + 1.66, TOP2_Z + 1.74, mat=bronze, collection="Second_Floor")
-    for cx_p in (-5.90, -5.46):
-        for cy_p in (9.72, 10.58):
-            add_box(f"Fireplace_CapPost_{cx_p:.2f}_{cy_p:.2f}", (cx_p, cy_p, TOP2_Z + 1.58), (0.04, 0.04, 0.18), mat=bronze, collection="Second_Floor")
+    # Code-Compliant Full-Height Through-Roof Stone Chimney (3-2-10 Rule: exits Roof_Master_2F & rises +0.82m above ridge!)
+    # Passes cleanly inside 2F Closet West wall (Y=9.62..10.62) completely avoiding 2F terrace & doors/windows!
+    add_box_bounds("Fireplace_Chimney2F_Interior", -5.44, -4.70, 9.62, 10.62, FLOOR2_Z, TOP2_Z + 0.35, mat=travertine, collection="Second_Floor")
+    add_box_bounds("Fireplace_ChimneyStack", -5.52, -4.72, 9.65, 10.60, TOP2_Z + 0.10, 10.45, mat=travertine, collection="Second_Floor")
+    add_box_bounds("Fireplace_ChimneyFlashing", -5.64, -4.60, 9.54, 10.72, TOP2_Z + 1.55, TOP2_Z + 1.92, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Fireplace_ChimneyCrown", -5.60, -4.64, 9.57, 10.68, 10.42, 10.56, mat=plinth, collection="Second_Floor")
+    add_cylinder("Fireplace_FlueLiner", (-5.12, 10.125, 10.62), 0.18, 0.20, mat=mats["black_matte"], collection="Second_Floor", segments=16)
+    add_box_bounds("Fireplace_ChimneyCap", -5.56, -4.68, 9.61, 10.64, 10.76, 10.85, mat=bronze, collection="Second_Floor")
+    for cx_p in (-5.48, -4.76):
+        for cy_p in (9.68, 10.56):
+            add_box(f"Fireplace_CapPost_{cx_p:.2f}_{cy_p:.2f}", (cx_p, cy_p, 10.66), (0.045, 0.045, 0.24), mat=bronze, collection="Second_Floor")
 
     # 2F Interior Partitions
     add_wall_with_openings("Part2_MasterBath_S", (-5.4, 12.2), (-0.5, 12.2), FLOOR2_Z, WALL2_H, INT_WALL_T,
@@ -579,18 +595,28 @@ def build_architecture(mats: dict):
     for lx in (-5.25, -4.98, -4.71, 4.71, 4.98, 5.25):
         add_box_bounds(f"Louver2_{lx:.2f}", lx - 0.032, lx + 0.032, 7.02, 7.16, FLOOR2_Z, TOP2_Z, mat=cedar, collection="Second_Floor")
 
-    # Frameless Glass Railings around 2F Terraces & Balcony
+    # 2F East Terrace Slatted Cedar Pergola (lightweight shade canopy over East sky lounge, X=6.4..11.6, Y=7.8..13.0)
+    perg_z = FLOOR2_Z + 2.65
+    for px_p in (6.45, 11.55):
+        for py_p in (7.85, 12.95):
+            add_box_bounds(f"Pergola2_Post_{px_p:.2f}_{py_p:.2f}", px_p - 0.055, px_p + 0.055, py_p - 0.055, py_p + 0.055, FLOOR2_Z + 0.04, perg_z, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Pergola2_Beam_W", 6.38, 6.52, 7.78, 13.02, perg_z - 0.05, perg_z + 0.12, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Pergola2_Beam_E", 11.48, 11.62, 7.78, 13.02, perg_z - 0.05, perg_z + 0.12, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Pergola2_Beam_S", 6.45, 11.55, 7.78, 7.92, perg_z - 0.05, perg_z + 0.12, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Pergola2_Beam_N", 6.45, 11.55, 12.88, 13.02, perg_z - 0.05, perg_z + 0.12, mat=bronze, collection="Second_Floor")
+    add_box_bounds("Pergola2_CoveStrip", 6.52, 6.56, 8.20, 12.60, perg_z - 0.04, perg_z + 0.02, mat=mats["warm_cove"], collection="Second_Floor")
+    for si in range(15):
+        sy_p = 8.05 + (12.75 - 8.05) * (si / 14.0)
+        add_box_bounds(f"Pergola2_Slat_{si}", 6.42, 11.58, sy_p - 0.025, sy_p + 0.025, perg_z + 0.03, perg_z + 0.14, mat=cedar, collection="Second_Floor")
+
+    # Continuous U-Shaped Frameless Glass Railings enclosing the 270° Wrap-Around Sky Deck!
     rail_h = 1.08
     rail_segments = [
-        ((-5.4, 5.08), (5.4, 5.08)),
-        ((-11.0, 7.12), (-5.4, 7.12)),
-        ((-11.0, 7.12), (-11.0, 13.8)),
-        ((-11.0, 13.8), (-5.4, 13.8)),
-        ((5.4, 7.12), (11.0, 7.12)),
-        ((11.0, 7.12), (11.0, 13.8)),
-        ((5.4, 13.8), (11.0, 13.8)),
-        ((-5.4, 5.08), (-5.4, 7.12)),
-        ((5.4, 5.08), (5.4, 7.12)),
+        ((-12.4, 5.08), (12.4, 5.08)),
+        ((-12.4, 5.08), (-12.4, 14.0)),
+        ((-12.4, 14.0), (-5.4, 14.0)),
+        ((12.4, 5.08), (12.4, 14.0)),
+        ((5.4, 14.0), (12.4, 14.0)),
     ]
     for idx, (p0, p1) in enumerate(rail_segments):
         v0, v1 = Vector((p0[0], p0[1], 0.0)), Vector((p1[0], p1[1], 0.0))
@@ -601,10 +627,11 @@ def build_architecture(mats: dict):
         add_box(f"Rail2_Top_{idx}", (mid.x, mid.y, FLOOR2_Z + rail_h), (seg.length + 0.04, 0.055, 0.048), mat=bronze, collection="Second_Floor", rot_z_deg=ang)
 
     # =========================================================================
-    # 6. DETAILED NEO-CHINESE ROOFS WITH 3D BARREL TILES & RAFTERS (`Roof_Main`)
+    # 6. COHESIVE 3-TIER NEO-CHINESE ROOFS WITH GRAND EAVES (`Roof_Main`)
     # =========================================================================
-    _add_neo_chinese_roof("Roof_Master_2F", -5.5, 5.5, 7.1, 14.6, TOP2_Z, 1.95, "X", 0.72, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
-    _add_neo_chinese_roof("Roof_NorthOuter_W", -13.1, -10.9, 6.9, 14.6, SLAB2_Z + 0.24, 1.15, "X", 0.52, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
-    _add_neo_chinese_roof("Roof_NorthOuter_E", 10.9, 13.1, 6.9, 14.6, SLAB2_Z + 0.24, 1.15, "X", 0.52, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
-    _add_neo_chinese_roof("Roof_WestWing", -13.1, -7.3, -4.6, 6.65, SLAB2_Z + 0.15, 0.96, "Y", 0.48, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
-    _add_neo_chinese_roof("Roof_EastWing", 7.3, 13.1, -4.6, 6.65, SLAB2_Z + 0.15, 0.96, "Y", 0.48, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
+    # Grand Main 2F Roof with generous 1.15m overhang; side North Wing roofs removed to unveil clean flat 270° Sky Deck!
+    _add_neo_chinese_roof("Roof_Master_2F", -5.5, 5.5, 7.1, 14.6, TOP2_Z, 2.05, "X", 1.15, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
+    _add_neo_chinese_roof("Roof_WestWing", -13.1, -7.3, -4.6, 4.95, SLAB2_Z + 0.15, 0.85, "Y", 0.50, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
+    _add_neo_chinese_roof("Roof_EastWing", 7.3, 13.1, -4.6, 4.95, SLAB2_Z + 0.15, 0.85, "Y", 0.50, roof_slate, roof_ridge, plaster, cedar, walnut, "Roof_Main")
+    add_box_bounds("Roof_Flash_W", -13.15, -7.30, 4.90, 5.05, SLAB2_Z + 0.10, FLOOR2_Z + 0.04, mat=bronze, collection="Roof_Main")
+    add_box_bounds("Roof_Flash_E", 7.30, 13.15, 4.90, 5.05, SLAB2_Z + 0.10, FLOOR2_Z + 0.04, mat=bronze, collection="Roof_Main")

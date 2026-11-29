@@ -405,6 +405,16 @@ def _is_clear_zone(x: float, y: float) -> bool:
     # House footprint, open south courtyard & continuous East Garden Path
     if -15.5 <= x <= 18.2 and -16.0 <= y <= 18.2:
         return False
+    # Keep East Woodland Bamboo Creek channel, Study Bamboo Fountain, East Shade Deck, and Kitchen Herb Garden clear!
+    creek_cx = 19.6 + 1.65 * math.sin(y * 0.14 + 0.55)
+    if -16.8 <= y <= 23.5 and abs(x - creek_cx) < 2.55:
+        return False
+    if 21.8 <= x <= 26.8 and -1.2 <= y <= 4.2:
+        return False
+    if 15.0 <= x <= 18.0 and 0.6 <= y <= 4.0:
+        return False
+    if -26.4 <= x <= -19.6 and 3.0 <= y <= 8.0:
+        return False
     # Generous 7.2m visual breathing ring around Treehouse & its staircase so the treehouse stands crystal-clear!
     if math.hypot(x - TREEHOUSE_POS[0], y - TREEHOUSE_POS[1]) < 7.2:
         return False
@@ -527,9 +537,24 @@ def build_treehouse_and_forest(mats: dict):
         ("bamboo", -13.5, 17.6, 1.10),
         ("bamboo", 15.8, 13.8, 1.05),
         ("bamboo", 15.8, 11.4, 1.00),
+        ("bamboo", 16.85, 3.55, 1.02),  # Framing Study Zen Bamboo Fountain cleanly behind stepping stones!
+        ("bamboo", 15.65, 3.40, 0.92),
+        ("bamboo", 22.8, 5.2, 1.08),   # East Creek Valley bamboo groves
+        ("bamboo", 22.5, -2.2, 1.04),
+        ("bamboo", 23.2, 11.5, 1.06),
+        ("bamboo", 17.4, 12.6, 0.98),
         ("maple", -29.2, 5.2, 0.92),
-        ("maple", 17.2, 6.2, 0.92),
-        # Stately tall framing trees spaced cleanly outside the house, paths, and treehouse sightlines!
+        ("maple", 17.2, 6.2, 0.88),
+        ("maple", 24.4, 4.2, 0.86),    # Canopy maple beside East Shade Tea Deck
+        ("maple", 17.4, -5.2, 0.84),
+        ("maple", -6.0, -4.4, 0.54),   # Accent maple on open SW lawn clear of West Mirror Reflecting Pool!
+        ("fern", 22.4, 3.8, 1.15),
+        ("fern", 22.2, -1.0, 1.15),
+        ("fern", 17.8, 5.0, 1.10),
+        ("fern", 17.2, -2.5, 1.15),
+        ("fern", 5.8, 2.2, 1.05),      # Framing Courtyard Swing!
+        ("fern", -12.8, -12.4, 1.10),  # Framing Lakeside Bench!
+        # Stately tall framing trees spaced cleanly outside the house, paths, East Creek, and treehouse sightlines!
         ("broadleaf_a", -31.8, -9.5, 1.18),
         ("broadleaf_b", -32.2, -1.5, 1.20),
         ("pine", -33.0, 6.5, 1.18),
@@ -538,11 +563,11 @@ def build_treehouse_and_forest(mats: dict):
         ("pine", -12.0, 21.5, 1.16),
         ("broadleaf_a", -4.5, 21.2, 1.18),
         ("pine", 2.0, 22.8, 1.15),
-        ("broadleaf_a", 21.2, 22.0, 1.18),
-        ("broadleaf_b", 21.0, 13.5, 1.16),
-        ("broadleaf_a", 20.4, 3.2, 1.18),
-        ("broadleaf_b", 20.6, -5.5, 1.18),
-        ("pine", 22.0, -11.5, 1.18),
+        ("broadleaf_a", 23.8, 22.0, 1.18),
+        ("broadleaf_b", 24.4, 13.5, 1.16),
+        ("broadleaf_a", 27.2, 3.8, 1.18),
+        ("broadleaf_b", 23.6, -5.5, 1.18),
+        ("pine", 23.2, -11.5, 1.18),
         ("broadleaf_b", -34.5, -12.5, 1.18),
     ]
     for idx, (kind, cx, cy, sc) in enumerate(curated):
