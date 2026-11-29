@@ -45,3 +45,19 @@
 - **背景**：规范若只停留在文档中，后续迭代或 Agent 并行修改极易重新引入循环依赖、文件膨胀、未注册契约或死代码。
 - **决策**：新增 `scripts/check_architecture.py`（Python AST 检查循环依赖、`bpy` 隔离、重复函数与未用导入）、`scripts/check_web_architecture.mjs`（ESM 依赖边界、单文件行数上限、HTML↔JS 契约一致性、HDRI 资产存在性）、`scripts/verify_all.sh` 与 `.github/workflows/ci.yml`。
 - **后果**：核心架构约束变为机器可执行门禁。
+
+---
+
+## ADR-007：视频管线镜头规范与 BMesh 基础原语收口
+
+- **背景**：`render_video.py` 与 `assemble_video.py` 各自硬编码同一组视频帧数/淡入淡出时长，且建筑/庭院/树屋构建代码中存在 14 处重复 `bmesh.ops.create_cube` 变换样板及长达 237~453 行的巨型生成函数。
+- **决策**：将 `VIDEO_FPS`、`VIDEO_SHOTS`、`VIDEO_CLIPS` 与 `compute_crossfade_offsets` 收口至纯 Python 的 `blender/scene_spec.py`；在 `mesh_utils.py` 新增权威原语 `append_bm_box`；拆分 `build_blueprint_svg` 与 `build_terrain_and_water`；在 `check_architecture.py` 固化函数上限（`<= 220` 行）、纹理槽位与视频相机静态交叉检查。
+- **后果**：新增或调整视频镜头只需修改单处 `VIDEO_SHOTS`/`VIDEO_CLIPS`；单函数复杂度可被 CI 自动拦截。
+
+---
+
+## ADR-008：Web 氛围粒子解耦、相机控制收口与构建产物分包
+
+- **背景**：`environmentSystem.js`（306 行）混杂了 HDRI/主光与 5 类氛围粒子；`main.js` 仍手写 `lookEuler`、相机插值与重复集合显隐；Vite 默认将 Three.js 核心打入单个 681 kB 包触发 >500 kB 告警；`walkController` / `materialEffects` / `spatialAudio` 尚缺单元测试。
+- **决策**：拆分 `web/src/world/atmosphereParticles.js` 专注星空/萤火/降雪/炊烟/热泉；将相机动画/视角旋转/PointerLock 收口至 `rendererContext.js`；将 `manualChunks` 切分为 `three-core` / `three-engine` / `three-addons` 并为 `materialEffects` / `spatialAudio` 引入可选依赖注入参数以支持 Node 单测；将 `check_web_architecture.mjs` 模块上限收紧至 320 行并禁止 `main.js` 使用 `querySelector`/`All`。
+- **后果**：前后端模块粒度、依赖方向与构建产物体积全部纳入硬守卫门禁。

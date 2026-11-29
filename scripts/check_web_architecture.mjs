@@ -9,7 +9,7 @@ const WEB_SRC = path.join(ROOT, 'web', 'src');
 const WEB_HTML = path.join(ROOT, 'web', 'index.html');
 const PUBLIC_HDRI_DIR = path.join(ROOT, 'web', 'public', 'hdri');
 
-const MAX_LINES_PER_MODULE = 450;
+const MAX_LINES_PER_MODULE = 320;
 const FORBIDDEN_LEGACY_TOKENS = ['[v6 Perf]', 'Pit_Step_', 'HerbTuft'];
 
 function collectJsFiles(dir) {
@@ -102,6 +102,12 @@ function main() {
     if (['world', 'physics', 'audio', 'scene'].includes(layer)) {
       if (/\bdocument\.(getElementById|querySelector|querySelectorAll)\b/.test(source)) {
         errors.push(`${rel}: ${layer}/ layer must not query HUD DOM elements directly`);
+      }
+    }
+
+    if (rel === 'main.js') {
+      if (/\bdocument\.(querySelector|querySelectorAll)\b/.test(source)) {
+        errors.push(`${rel}: composition root must not use document.querySelector/All (belongs in ui/)`);
       }
     }
 

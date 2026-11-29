@@ -23,6 +23,8 @@ BLENDER_DIR = os.path.join(ROOT, "blender")
 if BLENDER_DIR not in sys.path:
     sys.path.insert(0, BLENDER_DIR)
 
+MAX_FUNCTION_LINES = 220
+
 PURE_PYTHON_MODULES = {
     "scene_spec",
     "generate_blueprint",
@@ -32,6 +34,9 @@ PURE_PYTHON_MODULES = {
 
 CANONICAL_FUNCTIONS = {
     "set_collection_render_visible": "config",
+    "append_bm_box": "mesh_utils",
+    "frames_to_seconds": "scene_spec",
+    "compute_crossfade_offsets": "scene_spec",
     "smoothstep": "scene_spec",
     "_smoothstep": "scene_spec",
     "natural_shore_y": "scene_spec",
@@ -79,6 +84,12 @@ def check_dependencies_and_constraints(parsed):
         # Track top-level imports & check unused imports / forbidden bpy imports
         imported_names = []
         for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and getattr(node, "end_lineno", None):
+                fn_lines = node.end_lineno - node.lineno + 1
+                if fn_lines > MAX_FUNCTION_LINES:
+                    errors.append(
+                        f"{path}:{node.lineno}: function `{node.name}` is {fn_lines} lines (limit {MAX_FUNCTION_LINES})"
+                    )
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     root_mod = alias.name.split(".")[0]
@@ -133,6 +144,52 @@ def check_dependencies_and_constraints(parsed):
         if mod not in visited:
             dfs(mod, [])
 
+    errors.extend(check_cross_module_contracts(parsed))
+    return errors
+
+
+def check_cross_module_contracts(parsed):
+    """Enforce texture-slot parity (materials <-> fetch_assets) and video camera parity."""
+    import scene_spec
+
+    errors = []
+
+    if "fetch_assets" in parsed and "materials" in parsed:
+        _, _, fetch_tree = parsed["fetch_assets"]
+        _, _, mat_tree = parsed["materials"]
+
+        tex_queries = set()
+        for node in ast.walk(fetch_tree):
+            if isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name) and tgt.id == "tex_queries" and isinstance(node.value, ast.Dict):
+                        for k in node.value.keys:
+                            if isinstance(k, ast.Constant) and isinstance(k.value, str):
+                                tex_queries.add(k.value)
+
+        for node in ast.walk(mat_tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "make_textured_mat":
+                if len(node.args) >= 2 and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
+                    slot = node.args[1].value
+                    if slot not in tex_queries:
+                        errors.append(
+                            f"blender/materials.py:{node.lineno}: texture slot `{slot}` missing from fetch_assets.py `tex_queries`"
+                        )
+
+    if "lighting_cameras" in parsed:
+        _, _, lc_tree = parsed["lighting_cameras"]
+        cam_names = set()
+        for node in ast.walk(lc_tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_animate_camera":
+                if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                    cam_names.add(node.args[0].value)
+
+        for shot in scene_spec.VIDEO_SHOTS:
+            if shot["camera"] not in cam_names:
+                errors.append(
+                    f"blender/scene_spec.py: VIDEO_SHOTS `{shot['name']}` references unknown camera `{shot['camera']}` in lighting_cameras.py"
+                )
+
     return errors
 
 
@@ -152,7 +209,9 @@ def main():
         for err in errors:
             print(f"  - {err}")
         sys.exit(1)
-    print(f"[ARCH OK] Python modules verified ({len(py_files)} files, 0 cycles, pure-Python isolation intact)")
+    print(
+        f"[ARCH OK] Python modules verified ({len(py_files)} files, 0 cycles, max {MAX_FUNCTION_LINES} lines/fn, contracts & pure-Python isolation intact)"
+    )
 
 
 if __name__ == "__main__":

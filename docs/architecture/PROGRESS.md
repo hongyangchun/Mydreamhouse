@@ -45,7 +45,7 @@
 | Batch 6 | Python AST & Web 边界自动化守卫、`verify_all.sh`、GitHub Actions CI 与最终复审 | `done` | Batch 6 |
 | Batch 7 | 视频镜头 SSOT 归一、`append_bm_box` 原语与 `generate_blueprint`/`terrain_water` 拆分 | `done` | Batch 7 |
 | Batch 8 | Web 粒子系统解耦、可见性同步统一、Vite 分块优化与核心测试补全 | `done` | Batch 8 |
-| Batch 9 | 收紧 Python/Web 架构守卫阈值、更新 ADR/进度与全量收官验证 | `pending` | - |
+| Batch 9 | 收紧 Python/Web 架构守卫阈值、更新 ADR/进度与全量收官验证 | `done` | Batch 9 |
 
 ---
 
@@ -69,30 +69,32 @@
 - **Batch 6**：建立 Python AST 架构守卫 `scripts/check_architecture.py`、Web 边界与契约守卫 `scripts/check_web_architecture.mjs`、一键验证脚本 `scripts/verify_all.sh` 及 `.github/workflows/ci.yml`，同步修正 `ARCHITECTURE.md` 依赖图，并通过全部自动化检查与 Blender 5.3.0 无头全量验证。
 - **Batch 7**：将视频镜头列表/帧率/淡入淡出偏移收口到 `blender/scene_spec.py` (`VIDEO_FPS`、`VIDEO_SHOTS`、`VIDEO_CLIPS`、`compute_crossfade_offsets`) 并由 `render_video.py` 与 `assemble_video.py` 共用；新增 `mesh_utils.append_bm_box` 消除 14+ 处 `bmesh.ops.create_cube` 样板；拆分 `terrain_water.build_terrain_and_water` 与 `generate_blueprint.build_blueprint_svg` 为单职责辅助函数；清理旧版本注释并新增 `tests/python/test_video_pipeline.py`。
 - **Batch 8**：将 `environmentSystem.js` 内的星空/萤火/降雪/炊烟/温泉蒸汽拆入 `web/src/world/atmosphereParticles.js`；将巡湖航拍参数与小舟基准高度接入 `BOAT_CRUISE_CONFIG` / `LANDMARKS.lakeBoat`；将相机平滑飞渡/第一人称视角旋转/PointerLock 收口至 `rendererContext.js`，并以 `applySceneVisibility()` 统一 `main.js` 可见性与阴影刷新；为 `materialEffects.js`、`spatialAudio.js`、`walkController.js` 补齐测试，并在 `vite.config.js` 增加 `manualChunks` 消除构建超大包告警。
+- **Batch 9**：将 `scripts/check_architecture.py` 增强为单函数 `<= 220` 行硬上限、`append_bm_box`/`compute_crossfade_offsets` 唯一定义检查，以及 `materials.py` 贴图槽位与 `VIDEO_SHOTS` 相机名的跨模块 AST 校验；将 `scripts/check_web_architecture.mjs` 模块上限收紧至 320 行并禁止 `main.js` 直接调用 `document.querySelector/All`；补充 ADR-007/ADR-008 并通过全部收官验证。
 
 ---
 
 ## 5. 治理前后核心指标对比
 
-| 维度 | 治理前基线 (`22cc8e2`) | 治理后状态 (`refactor/architecture-governance`) |
+| 维度 | 治理前基线 (`22cc8e2`) | 第 2 轮收敛后状态 (`refactor/architecture-governance`) |
 | :--- | :--- | :--- |
-| 跨端权威数据源 | 分散在 5+ 个 Py/JS 文件硬编码，含 v8 废弃残留 | 唯一 `shared/scene_spec.json` + Python/JS 双端投影 |
-| 前端入口 `web/src/main.js` | 1,651 行单文件巨型单体 | 262 行组合根 + 14 个单向分层深模块（最大 306 行） |
-| 循环依赖与跨层访问 | 未受控；`applySnowRoofAndGroundTint` 隐式读取 DOM | **0 循环依赖**；`ui/` 禁 `three`，`config/`/`state/` 禁 `three` & DOM |
+| 跨端权威数据源 | 分散在 5+ 个 Py/JS 文件硬编码，含 v8 废弃残留 | 唯一 `shared/scene_spec.json` + Python/JS 双端投影 + 视频镜头/巡湖参数 SSOT |
+| Python 模块与函数复杂度 | 最长函数 568 行（`architecture`/`courtyard`/`blueprint`/`terrain`），大量重复盒体变换 | 17 个 Python 文件、0 循环依赖、最长函数 181 行（守卫上限 220 行） |
+| 前端入口与模块划分 | `web/src/main.js` 1,651 行单文件巨型单体 | 213 行组合根 + 15 个单向分层深模块（共 16 文件、最长 248 行、守卫上限 320 行） |
+| Vite 生产打包体积 | 单体主包 > 680 kB，触发超大 chunk 告警 | `index` 43.63 kB + `three-addons` 109.26 kB + `three-core` 211.29 kB + `three-engine` 322.08 kB（0 告警） |
+| 循环依赖与跨层访问 | 未受控；`applySnowRoofAndGroundTint` 隐式读取 DOM | **0 循环依赖**；`ui/` 禁 `three`，`config/`/`state/` 禁 `three` & DOM，`main.js` 禁 `querySelector` |
 | 状态所有权 | 多处全局 `let` 与 DOM 属性混杂 | 唯一权威 `viewerStore.js` 状态机 + 订阅同步 |
-| 重复实现 & 死代码 | 9 组重复逻辑（岸线/湖泊公式、Box UV、节点连线、CSS 卡片等）+ 5 处死变量 | 全部收敛为权威单实现并删除被替代旧逻辑 |
-| 热路径性能隐患 | 音频 `update()` 每帧分配 5 个 `Vector3`；锦鲤重复 8 份材质 | 音频/物理热路径预分配零堆分配；锦鲤按颜色复用材质 |
-| 自动化测试覆盖 | 0 测试、0 CI | 9 项 Python 单测 + 9 项 Node/Three.js 单测 + Blender 5.3.0 全量校验 + CI |
+| 重复实现 & 死代码 | 多组重复逻辑 + 5 处死变量 + 14 处 BMesh 盒体样板 + 过时 v2~v7 注释 | 全部收敛为权威单实现并删除被替代旧逻辑 |
+| 自动化测试与验证覆盖 | 0 测试、0 CI | 13 项 Python 单测 + 12 项 Node/Three.js 单测 + Blender 5.3.0 全量校验 + CI |
 
 ---
 
 ## 6. 验收标准逐项核对
 
-- [x] **每种核心业务概念拥有明确的权威实现**：标高/地标/集合/契约归口 `shared/scene_spec.json`；水体公式归口 `scene_spec.py`；视图状态归口 `viewerStore.js`。
+- [x] **每种核心业务概念拥有明确的权威实现**：标高/地标/集合/契约归口 `shared/scene_spec.json`；水体公式与视频镜头表归口 `scene_spec.py`；视图状态归口 `viewerStore.js`。
 - [x] **每个核心模块拥有清晰的职责和公开接口**：Blender 与 Web 均有明确分层边界、低扇出导出函数与状态所有权地图。
-- [x] **同一语义不存在未经说明的多套实现**：消除重复 `set_collection_render_visible`、重复水体/岸线公式、重复 Box UV、重复 `ClayOverride` 与重复 CSS 面板样式。
-- [x] **核心模块间不存在未经批准的循环依赖**：`check_architecture.py`（17 个 Python 模块）与 `check_web_architecture.mjs`（15 个 ESM 模块）静态校验均为 0 循环依赖。
+- [x] **同一语义不存在未经说明的多套实现**：消除重复 `set_collection_render_visible`、重复水体/岸线公式、重复 Box UV、重复 `bmesh.ops.create_cube`、重复视频时序、重复 `ClayOverride` 与重复 CSS 面板样式。
+- [x] **核心模块间不存在未经批准的循环依赖**：`check_architecture.py`（17 个 Python 模块）与 `check_web_architecture.mjs`（16 个 ESM 模块）静态校验均为 0 循环依赖。
 - [x] **业务逻辑与 UI、存储、框架和外部服务合理解耦**：纯 Python 领域层与 `bpy` 解耦；纯 JS `config/`/`state/` 与 `three`/DOM 解耦；`ui/hudController.js` 与 `three` 解耦。
 - [x] **新增功能可以在明确的模块边界内完成**：多 Agent 可按 `config` / `state` / `scene` / `world` / `physics` / `audio` / `ui` 及 Blender 分区独立并行开发。
 - [x] **已确定的关键架构规范具备自动化防回归检查**：`scripts/verify_all.sh` 与 `.github/workflows/ci.yml` 强制门禁。
-- [x] **所有现有功能、数据兼容性和对外契约得到保留**：14 个 Blender 集合、2,464 个对象、18 扇交互门、13 个机位、5 种光影 HDRI 预设及 `vite build` 静态产出完全保持等价。
+- [x] **所有现有功能、数据兼容性和对外契约得到保留**：14 个 Blender 集合、2,464 个对象、18 扇交互门、13 个碰撞体、77 个材质、13 个机位、5 种光影 HDRI 预设及 `vite build` 静态产出完全保持等价。
