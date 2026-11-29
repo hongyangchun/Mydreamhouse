@@ -136,8 +136,8 @@ def generate():
     b.rect(24, 24, 3152, 2152, stroke="#6eb3e8", sw=3)
     b.rect(34, 34, 3132, 2132, stroke="#3c6b96", sw=1.5)
     b.rect(34, 34, 3132, 74, fill="#10253f", stroke="#4d82b0", sw=1.5)
-    b.text(72, 71, "山水幽居 v8 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（CONSTRUCTION BLUEPRINT）", size=28, fill="#ffffff", anchor="west", weight="bold")
-    b.text(3120, 71, "比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 设计阶段: 施工图全套", size=18, fill="#9bd0ff", anchor="east", mono=True)
+    b.text(72, 71, "山水幽居 v9 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（方案A · 上坡下平）", size=28, fill="#ffffff", anchor="west", weight="bold")
+    b.text(3120, 71, "比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 阶段: v9 施工详图", size=18, fill="#9bd0ff", anchor="east", mono=True)
 
     # Panel dividers
     b.rect(52, 128, 1730, 1180, fill="#0d2038", stroke="#38648c", sw=1.6)   # Panel A: 1F Floor Plan
@@ -184,10 +184,10 @@ def generate():
     b.dim_v(1685, p1(0, 14.5)[1], p1(0, -4.5)[1], "总进深 19000 mm", ext_x=1635)
 
     # Interior Room Subtle Zones (under wall outlines)
-    def room_box(x0, x1, y0, y1, fill="#122b47", stroke="#38648c", sw=1):
+    def room_box(x0, x1, y0, y1, fill="#122b47", stroke="#38648c", sw=1, dash=None):
         sx0, sy1 = p1(x0, y1)
         sx1, sy0 = p1(x1, y0)
-        b.rect(sx0, sy1, sx1 - sx0, sy0 - sy1, fill=fill, stroke=stroke, sw=sw)
+        b.rect(sx0, sy1, sx1 - sx0, sy0 - sy1, fill=fill, stroke=stroke, sw=sw, dash=dash)
 
     # Rooms 1F
     room_box(-13.0, -7.4, 10.4, 14.5, fill="#143252") # Foyer
@@ -219,9 +219,13 @@ def generate():
     b.rect(p1(2.9, 2.3)[0], p1(2.9, 2.3)[1], 2.9 * s1, 2.35 * s1, fill="none", stroke="#f0be7a", sw=1.4, dash="4,3")
     b.text(*p1(4.35, 1.15), "中庭秋千", size=13, fill="#f0be7a")
 
-    # Sunken Living Conversation Pit + Architectural Fireplace + Chimney Flue
-    room_box(-3.65, 0.25, 8.55, 12.10, fill="#0d233d", stroke="#5ec2ff", sw=1.6)
-    b.text(*p1(-1.7, 10.35), "下沉围炉沙发区 (-0.240)", size=13, fill="#8fe0ff")
+    # Flat Flush 50m² Living Lounge + North-Wall Study Bookshelf + Architectural Fireplace & Chimney Flue
+    room_box(-3.65, 0.25, 8.55, 12.10, fill="#112b49", stroke="#4d82b0", sw=1.2, dash="5,4")
+    b.text(*p1(-1.7, 10.35), "平层围炉沙发区 (±0.000 · 全平无缝)", size=13, fill="#8fe0ff")
+    # Relocated Study Bookshelf flush on solid North Study wall (Y=3.05..3.50, X=9.35..12.35) freeing East window!
+    sx_bk0, sy_bk1 = p1(9.35, 3.50)
+    b.rect(sx_bk0, sy_bk1, 3.00 * s1, 0.45 * s1, fill="#3b2f24", stroke="#e8be86", sw=1.4)
+    b.text(*p1(10.85, 3.25), "北墙书柜", size=10, fill="#ffdca8")
     # Fireplace at X=-5.4..-4.65, Y=9.5..10.75
     sx_f0, sy_f1 = p1(-5.4, 10.75)
     b.rect(sx_f0, sy_f1, 0.75 * s1, 1.25 * s1, fill="url(#hatch)", stroke="#ff8d4d", sw=2.2)
@@ -259,10 +263,12 @@ def generate():
     ):
         wall_seg(*seg, thick=0.14, col="#9ac4e8")
 
-    # Glazing & Sliding Portals (Cyan double-lines)
+    # Glazing & Sliding Portals (Cyan double-lines — realigned v9 East Wing openings clear of walls!)
     for gx0, gy0, gx1, gy1 in (
         (-2.8, 7.0, 0.0, 7.0), (-7.4, -3.3, -7.4, 2.9), (7.4, -3.3, 7.4, 6.8),
-        (-13.0, -3.5, -13.0, 1.3), (13.0, -3.5, 13.0, 13.1), (-12.2, -4.5, -9.2, -4.5),
+        (-13.0, -3.5, -13.0, 1.3), (-12.2, -4.5, -9.2, -4.5), (8.2, -4.5, 12.2, -4.5),
+        (13.0, -3.6, 13.0, -0.4), (13.0, 0.8, 13.0, 3.0), (13.0, 4.2, 13.0, 6.4),
+        (13.0, 7.4, 13.0, 8.6), (13.0, 9.6, 13.0, 12.3), (13.0, 13.3, 13.0, 14.1),
     ):
         b.line(*p1(gx0, gy0), *p1(gx1, gy1), stroke="#45d6ff", sw=5.5)
 
@@ -303,79 +309,88 @@ def generate():
         b.text(sx, sy + 11, rarea, size=12, fill="#7dc8ff", mono=True)
 
     # =========================================================================
-    # PANEL B: 2F & TREEHOUSE PLAN (X in [-13.0, 14.5], Y in [5.0, 25.0] -> Scale 40 px/m)
+    # PANEL B: 2F & TREEHOUSE PLAN (X in [-13.0, 14.5], Y in [-4.5, 25.0] -> Scale 33.0 px/m)
     # =========================================================================
-    s2 = 40.0
-    ox2, oy2 = 2425.0, 1170.0  # X=-13->1905, X=14.5->3005; Y=25->170, Y=5->970
+    s2 = 33.0
+    ox2, oy2 = 2425.0, 1085.0  # X=-13->1996, X=14.5->2904; Y=25->260, Y=-4.5->1233.5 (cleanly inside y in [128..1308]!)
 
     def p2(x, y):
         return (ox2 + x * s2, oy2 - y * s2)
 
-    b.text(1826, 158, "B · 二层主卧露台、吊桥及树屋书房平面图  2F & TREEHOUSE  (1:100)", size=21, fill="#8ad4ff", anchor="west", weight="bold")
-    b.text(1826, 192, "二层标高 +4.050m  |  树屋标高 +3.850m  |  全室内直通露台与安全吊桥", size=15, fill="#a3c3e0", anchor="west", mono=True)
+    b.text(1826, 158, "B · 二层全通屋顶露台、主卧隐私隔墙及树屋图  2F & TREEHOUSE  (1:100)", size=20, fill="#8ad4ff", anchor="west", weight="bold")
+    b.text(1826, 192, "二层标高 +4.050m  |  东西厢屋顶拉平全通 254.6m² U型空中花园  |  树屋 +3.850m", size=14, fill="#a3c3e0", anchor="west", mono=True)
 
-    # 270-degree Wrap-around Teak Sky Deck
+    # U-Shaped Continuous Teak Sky Terrace (~255m2 connecting 2F + West Wing + East Wing flat roofs!)
     def room2(x0, x1, y0, y1, fill="#15324e", stroke="#5e9ad4", sw=1.4, dash=None):
         sx0, sy1 = p2(x0, y1)
         sx1, sy0 = p2(x1, y0)
         b.rect(sx0, sy1, sx1 - sx0, sy0 - sy1, fill=fill, stroke=stroke, sw=sw, dash=dash)
 
-    room2(-12.4, 12.4, 5.05, 14.0, fill="#122b46", stroke="#7dc8ff", sw=2.0)  # Full Sky Deck base
-    room2(-5.4, 5.4, 7.2, 14.5, fill="#163759", stroke="#dcecff", sw=3.5)     # Master Suite
-    room2(-5.4, -0.5, 12.2, 14.5, fill="#174166", stroke="#9ac4e8", sw=2.0)   # Bath 4
-    room2(-5.4, -3.1, 10.2, 12.2, fill="#143250", stroke="#9ac4e8", sw=2.0)   # Walk-in Closet
-    # Through-roof chimney shaft inside closet wall
-    cx0, cy1 = p2(-5.44, 10.62)
-    b.rect(cx0, cy1, 0.74 * s2, 1.0 * s2, fill="url(#hatch)", stroke="#ff8d4d", sw=2.0)
-    b.text(*p2(-4.2, 10.8), "穿屋顶烟道", size=11, fill="#ff9f66")
+    room2(-13.0, -7.4, -4.5, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)  # West Wing Flat Roof Terrace
+    room2(7.4, 13.0, -4.5, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)    # East Wing Flat Roof Terrace
+    room2(-13.0, 13.0, 5.05, 14.0, fill="#122b46", stroke="#7dc8ff", sw=2.0)  # North Wrap Sky Deck
+    room2(-12.55, -7.85, -4.28, -3.72, fill="#193c34", stroke="#62c288", sw=1.4) # West Planter
+    room2(7.85, 12.55, -4.28, -3.72, fill="#193c34", stroke="#62c288", sw=1.4)   # East Planter
+    room2(-5.4, 5.4, 7.2, 14.5, fill="#163759", stroke="#dcecff", sw=3.2)     # 2F Core Volume
+    room2(-5.4, -0.5, 12.2, 14.5, fill="#174166", stroke="#9ac4e8", sw=1.8)   # Bath 4
+    room2(-5.4, -3.1, 10.2, 12.2, fill="#143250", stroke="#9ac4e8", sw=1.8)   # Walk-in Closet
+    # New Solid Master Suite Privacy Wall (X=1.72, Y=7.2..14.5) + Partial South Balcony Cedar Louver Screen
+    b.line(*p2(1.72, 7.2), *p2(1.72, 14.5), stroke="#ffffff", sw=4.2)
+    b.line(*p2(1.72, 6.28), *p2(1.72, 7.16), stroke="#d9a66c", sw=3.2, dash="5,3")
+    b.door_arc(*p2(1.72, 13.05), 0.96 * s2, -90, 0, sweep=1)
+    b.text(*p2(0.55, 13.45), "主卧套房门", size=10, fill="#ffd27d")
+    # Through-roof chimney shaft cleanly flush inside closet wall
+    cx0, cy1 = p2(-5.29, 10.62)
+    b.rect(cx0, cy1, 0.59 * s2, 1.0 * s2, fill="url(#hatch)", stroke="#ff8d4d", sw=1.8)
+    b.text(*p2(-4.15, 9.65), "穿屋顶烟道", size=10, fill="#ff9f66")
 
     # 2F Stairwell void
     stx0, sty1 = p2(1.82, 13.05)
-    b.rect(stx0, sty1, 1.36 * s2, 4.85 * s2, fill="#0b1829", stroke="#e8c888", sw=1.8)
+    b.rect(stx0, sty1, 1.36 * s2, 4.85 * s2, fill="#0b1829", stroke="#e8c888", sw=1.6)
     b.line(*p2(1.82, 13.05), *p2(3.18, 8.20), stroke="#e8c888", sw=1.0, dash="4,3")
-    b.text(*p2(2.50, 10.6), "楼梯洞口", size=12, fill="#e8c888")
+    b.text(*p2(2.50, 10.6), "楼梯井", size=11, fill="#e8c888")
 
     # 2F Outdoor Basalt Onsen Tub + Pergola
-    room2(-12.15, -9.35, 11.35, 13.75, fill="#0d4a5e", stroke="#48d8ff", sw=2.2)
-    b.text(*p2(-10.75, 12.55), "露天玄武岩私汤", size=13, fill="#7ee8ff", weight="bold")
-    room2(6.45, 11.55, 7.85, 12.95, fill="none", stroke="#d9a66c", sw=1.6, dash="6,4")
-    b.text(*p2(9.0, 10.4), "二层东露台雪松凉棚", size=13, fill="#f0c38e")
+    room2(-12.15, -9.35, 11.35, 13.75, fill="#0d4a5e", stroke="#48d8ff", sw=2.0)
+    b.text(*p2(-10.75, 12.55), "露天私汤", size=12, fill="#7ee8ff", weight="bold")
+    room2(6.45, 11.55, 7.85, 12.95, fill="none", stroke="#d9a66c", sw=1.5, dash="6,4")
+    b.text(*p2(9.0, 10.4), "东露台凉棚", size=12, fill="#f0c38e")
 
     # Door_Onsen_2F + Door_Skybridge_2F (Lockable Security Gate!)
     b.door_arc(*p2(-5.4, 12.4), 0.90 * s2, -90, 0, sweep=1)
-    b.text(*p2(-6.8, 12.8), "私汤磨砂玻璃门", size=11, fill="#ffd27d")
     b.door_arc(*p2(10.58, 14.0), 1.24 * s2, 0, 90, sweep=1)
-    b.text(*p2(7.6, 15.6), "Door_Skybridge_2F (可锁安全门)", size=12, fill="#ffd27d", weight="bold")
+    b.text(*p2(7.3, 15.8), "Door_Skybridge_2F (可锁安全门)", size=11, fill="#ffd27d", weight="bold")
 
     # Canopy Skybridge + Enclosed Landing + Octagonal Treehouse Forest Study (11.2, 21.8)
-    room2(10.55, 11.85, 14.00, 17.42, fill="#1a4168", stroke="#ffda75", sw=2.2)
-    b.text(*p2(11.2, 15.7), "空中安全吊桥", size=12, fill="#ffda75", rot=-90, weight="bold")
-    room2(10.30, 12.10, 17.40, 19.05, fill="#1a4168", stroke="#ffda75", sw=2.0)
-    # Octagonal treehouse deck & cabin
+    room2(10.55, 11.85, 14.00, 17.42, fill="#1a4168", stroke="#ffda75", sw=2.0)
+    b.text(*p2(11.2, 15.7), "空中安全吊桥", size=11, fill="#ffda75", rot=-90, weight="bold")
+    room2(10.30, 12.10, 17.40, 19.05, fill="#1a4168", stroke="#ffda75", sw=1.8)
     tx, ty = 11.2, 21.8
     deck_pts = [p2(tx + 3.15 * math.cos(math.radians(i * 45 + 22.5)), ty + 3.15 * math.sin(math.radians(i * 45 + 22.5))) for i in range(8)]
     cab_pts = [p2(tx + 2.10 * math.cos(math.radians(i * 45 + 22.5)), ty + 2.10 * math.sin(math.radians(i * 45 + 22.5))) for i in range(8)]
-    b.polygon(deck_pts, fill="#143252", stroke="#7dc8ff", sw=2.0)
-    b.polygon(cab_pts, fill="#19456b", stroke="#ffffff", sw=2.4)
-    b.circle(*p2(tx + 0.50, ty + 0.45), 0.50 * s2, fill="#3b2c20", stroke="#e8b878", sw=1.8)
-    b.text(*p2(tx, ty + 3.9), "东北古树树屋书房 (+3.850m) · 2F独享入口(已取消地面梯)", size=14, fill="#7ee8ff", weight="bold")
+    b.polygon(deck_pts, fill="#143252", stroke="#7dc8ff", sw=1.8)
+    b.polygon(cab_pts, fill="#19456b", stroke="#ffffff", sw=2.2)
+    b.circle(*p2(tx + 0.50, ty + 0.45), 0.50 * s2, fill="#3b2c20", stroke="#e8b878", sw=1.6)
+    b.text(*p2(tx, ty + 3.85), "东北树屋书房 (+3.850m) · 2F独享入口", size=13, fill="#7ee8ff", weight="bold")
 
-    # 2F Room Labels
+    # 2F & Wing-Roof Sky Terrace Labels
     for rx, ry, rname, rarea in (
-        (-1.8, 9.8, "二层主卧 (卧4)", "37.4 m²"),
+        (-1.6, 9.6, "独立私密主卧 (卧4)", "37.4 m²"),
         (-3.0, 13.3, "森林泡浴主卫4", "11.3 m²"),
-        (4.3, 10.8, "二层茶歇雅座", "15.8 m²"),
-        (-8.9, 8.8, "二层西露台", "55.8 m²"),
-        (0.0, 6.1, "南向观湖大阳台", "23.8 m²"),
-        (8.9, 8.8, "二层东露台", "55.8 m²"),
+        (4.3, 10.8, "公共梯厅/茶座", "26.5 m²"),
+        (-8.9, 8.8, "二层西露台", "60.4 m²"),
+        (0.0, 6.1, "南向观湖连廊", "23.8 m²"),
+        (8.9, 7.6, "二层东露台", "63.4 m²"),
+        (-10.2, 0.3, "西厢平顶落日露台", "53.5 m²"),
+        (10.2, 0.3, "东厢平顶星空甲板", "53.5 m²"),
     ):
         sx, sy = p2(rx, ry)
-        b.text(sx, sy - 8, rname, size=13, fill="#ffffff", weight="bold")
-        b.text(sx, sy + 10, rarea, size=12, fill="#7dc8ff", mono=True)
+        b.text(sx, sy - 7, rname, size=12, fill="#ffffff", weight="bold")
+        b.text(sx, sy + 9, rarea, size=11, fill="#7dc8ff", mono=True)
 
-    b.dim_h(p2(-12.4, 0)[0], p2(12.4, 0)[0], 1030, "二层全通露台总宽 24800 mm", ext_y=970)
-    b.dim_v(3045, p2(0, 21.8)[1], p2(0, 14.0)[1], "吊桥+树屋 7800", ext_x=2965)
-    b.dim_v(3045, p2(0, 14.0)[1], p2(0, 5.05)[1], "2F进深 8950", ext_x=2965)
+    b.dim_h(p2(-13.0, 0)[0], p2(13.0, 0)[0], 1266, "二层全通U型露台总宽 26000 mm", ext_y=1234)
+    b.dim_v(2955, p2(0, 21.8)[1], p2(0, 14.0)[1], "吊桥+树屋 7800", ext_x=2905)
+    b.dim_v(2955, p2(0, 14.0)[1], p2(0, -4.5)[1], "U型进深 18500", ext_x=2905)
 
     # =========================================================================
     # PANEL C: SITE & LANDSCAPE MASTER PLAN (X in [-32, 30], Y in [-29, 25] -> Scale 13.5 px/m)
@@ -455,53 +470,53 @@ def generate():
     def p4(x, z):
         return (ox4 + x * s4, oy4 - z * s4)
 
-    b.text(1236, 1358, "D · 南向建筑立面及安缦立边金属屋顶剖面标高图  SOUTH ELEVATION & SECTION", size=19, fill="#8ad4ff", anchor="west", weight="bold")
+    b.text(1236, 1358, "D · 南向建筑立面及方案A「上坡下平」屋顶剖面标高图  SOUTH ELEVATION", size=19, fill="#8ad4ff", anchor="west", weight="bold")
 
     # Ground datum & water datum lines
     b.line(*p4(-15.5, 0.0), *p4(15.5, 0.0), stroke="#62b578", sw=2.2)
     b.line(*p4(-15.5, 0.36), *p4(15.5, 0.36), stroke="#3c6b96", sw=1.0, dash="6,4")
+    b.line(*p4(-15.5, 3.21), *p4(15.5, 3.21), stroke="#45d6ff", sw=1.0, dash="4,4")
     b.line(*p4(-15.5, 4.05), *p4(15.5, 4.05), stroke="#3c6b96", sw=1.0, dash="6,4")
     b.line(*p4(-15.5, 7.25), *p4(15.5, 7.25), stroke="#3c6b96", sw=1.0, dash="6,4")
     b.line(*p4(-15.5, 8.74), *p4(15.5, 8.74), stroke="#3c6b96", sw=1.0, dash="6,4")
 
-    # 1F West/East Wings + 2F Master Box + 2F Sky Deck Glass Rail
+    # 1F West/East Wings + 2F Master Box + Unified 2.85m/2.75m South Glazing Lines
     for wx0, wx1, hz0, hz1 in (
-        (-13.0, -7.4, 0.36, 3.90), (7.4, 13.0, 0.36, 3.90),
-        (-7.4, 7.4, 0.36, 3.90), (-5.4, 5.4, 4.05, 7.25),
+        (-13.0, -7.4, 0.36, 3.85), (7.4, 13.0, 0.36, 3.85),
+        (-7.4, 7.4, 0.36, 3.85), (-5.4, 5.4, 4.05, 7.25),
     ):
         sx0, sy1 = p4(wx0, hz1)
         sx1, sy0 = p4(wx1, hz0)
         b.rect(sx0, sy1, sx1 - sx0, sy0 - sy1, fill="#163554", stroke="#dcecff", sw=2.0)
 
-    # 2F Sky Deck slab + glass railing + East Pergola
-    b.rect(*p4(-13.1, 4.09), 26.2 * s4, 0.22 * s4, fill="#244a70", stroke="#e8f3ff", sw=1.6)
-    b.rect(*p4(-12.4, 5.13), 24.8 * s4, 1.04 * s4, fill="#235e78", stroke="#7ce8ff", sw=1.2, opacity=0.45)
+    # Full 26.0m Flush Wing-Roof + 2F Sky Deck Slab + Continuous 1.10m Glass Railings + East Pergola
+    b.rect(*p4(-13.14, 4.10), 26.28 * s4, 0.25 * s4, fill="#244a70", stroke="#ffda75", sw=1.8)
+    b.rect(*p4(-12.96, 5.15), 25.92 * s4, 1.06 * s4, fill="#235e78", stroke="#7ce8ff", sw=1.4, opacity=0.52)
     b.rect(*p4(6.45, 6.72), 5.10 * s4, 0.14 * s4, fill="none", stroke="#e8be86", sw=1.8)
     b.line(*p4(6.45, 4.09), *p4(6.45, 6.72), stroke="#e8be86", sw=2.0)
     b.line(*p4(11.55, 4.09), *p4(11.55, 6.72), stroke="#e8be86", sw=2.0)
 
-    # Aman Knife-Edge Standing-Seam Metal Roof Profiles (13.5° wings + 15.4° 2F Master)
-    b.polygon([p4(-13.68, 3.90), p4(-10.2, 4.55), p4(-6.72, 3.90), p4(-6.72, 4.02), p4(-10.2, 4.67), p4(-13.68, 4.02)], fill="#2a3542", stroke="#ffda75", sw=2.0)
-    b.polygon([p4(6.72, 3.90), p4(10.2, 4.55), p4(13.68, 3.90), p4(13.68, 4.02), p4(10.2, 4.67), p4(6.72, 4.02)], fill="#2a3542", stroke="#ffda75", sw=2.0)
+    # Scheme A: Aman Knife-Edge Standing-Seam Metal Roof over 2F Master Volume ONLY (15.4°; Wings are Flat Sky Terraces!)
     b.polygon([p4(-6.75, 7.25), p4(6.75, 7.25), p4(6.75, 7.37), p4(-6.75, 7.37)], fill="#364252", stroke="#ffda75", sw=2.0)
     b.polygon([p4(-6.75, 7.37), p4(6.75, 7.37), p4(5.50, 8.74), p4(-5.50, 8.74)], fill="#1e2a38", stroke="#8ad4ff", sw=2.0)
     for rx in range(-5, 6):
         b.line(*p4(rx * 1.0, 7.37), *p4(rx * 0.9, 8.74), stroke="#4f7496", sw=1.1)
 
-    # Through-roof Stone Chimney (X=-5.52..-4.72, Z=7.25..10.15)
-    b.rect(*p4(-5.52, 10.15), 0.80 * s4, 2.90 * s4, fill="url(#hatch)", stroke="#ff8d4d", sw=2.2)
+    # Through-roof Stone Chimney (X=-5.50..-4.72, Z=7.25..10.15)
+    b.rect(*p4(-5.50, 10.15), 0.78 * s4, 2.90 * s4, fill="url(#hatch)", stroke="#ff8d4d", sw=2.2)
     b.text(*p4(-3.4, 9.95), "穿屋顶石材烟囱 +10.150 (高出屋脊 +1.0m)", size=13, fill="#ff9f66", anchor="west")
 
-    # Rain chains at eaves
-    for rx_c, rz_t, rz_b in ((-13.56, 3.90, 0.16), (13.56, 3.90, 0.16), (-6.48, 7.25, 4.20), (6.48, 7.25, 4.20)):
+    # Rain chains from flat terrace scuppers & 2F master eaves
+    for rx_c, rz_t, rz_b in ((-13.22, 3.89, 0.16), (13.22, 3.89, 0.16), (-6.48, 7.25, 4.20), (6.48, 7.25, 4.20)):
         b.line(*p4(rx_c, rz_t), *p4(rx_c, rz_b), stroke="#d99464", sw=2.2, dash="5,4")
 
     # Elevation labels on right (clean vertical spacing)
     for zv, dy_off, zlbl in (
         (0.0, 11, "±0.000 地坪"),
         (0.36, -11, "+0.360 一层"),
-        (4.05, 0, "+4.050 二层"),
-        (7.25, 0, "+7.250 檐口"),
+        (3.21, 0, "+3.210 1F窗顶"),
+        (4.05, 0, "+4.050 平顶露台"),
+        (7.25, 0, "+7.250 主檐口"),
         (8.74, 0, "+8.740 主屋脊"),
         (10.15, 0, "+10.150 烟囱顶"),
     ):
@@ -510,17 +525,17 @@ def generate():
     # =========================================================================
     # PANEL E: AREA SCHEDULE, SAFETY & ENGINEERING SPECS, TITLE BLOCK
     # =========================================================================
-    b.text(2248, 1358, "E · 建筑面积表、安全设计总说明及图签", size=20, fill="#8ad4ff", anchor="west", weight="bold")
+    b.text(2248, 1358, "E · 建筑面积表、v9改造技术说明及图签", size=20, fill="#8ad4ff", anchor="west", weight="bold")
 
     # Area table
     b.rect(2248, 1390, 874, 240, fill="#10253f", stroke="#4d82b0", sw=1.4)
     rows = [
         ("空间分区", "包含房间 / 设施", "面积 (m²)"),
-        ("一层室内总面积", "玄关/洗衣/厨餐/大客厅/长辈套/东2卧/书房健身", "317.8 m²"),
-        ("二层室内总面积", "全景大主卧(卧4) + 步入衣帽 + 泡浴主卫4 + 茶歇区", "64.5 m²"),
-        ("二层空中全通露台", "270°连通西私汤露台 + 南观湖阳台 + 东凉棚露台", "135.4 m²"),
+        ("一层室内总面积", "玄关/洗衣/厨餐/平层客厅/长辈套/东2卧/书房健身", "317.8 m²"),
+        ("二层室内总面积", "独立隐私主卧(卧4)+衣帽+主卫4 / 公共梯厅茶座", "75.2 m²"),
+        ("二层U型屋顶大露台", "东西厢全通平顶大露台(107m²) + 私汤观湖连廊(147.6m²)", "254.6 m²"),
         ("东北古树树屋书房", "空中安全吊桥独占直连 · 极简书房 + 环绕观景台", "31.2 m²"),
-        ("合院建筑总计规模", "4室4卫 · 全室内无穿行双动线 + 安缦立边金属屋顶", "548.9 m²"),
+        ("合院建筑总计规模", "4室4卫 · v9方案A上坡下平 + 独立主卧隐私隔区", "678.8 m²"),
     ]
     for idx, (c1, c2, c3) in enumerate(rows):
         ry = 1412 + idx * 38
@@ -533,18 +548,17 @@ def generate():
         b.text(3105, ry, c3, size=14, fill="#ffda75" if idx == 5 else "#7dc8ff", anchor="east", mono=True, weight="bold")
 
     # Engineering & Safety Specs
-    b.text(2248, 1662, "建筑结构与儿童/夜间安全专项设计说明：", size=16, fill="#ffda75", anchor="west", weight="bold")
+    b.text(2248, 1662, "v9 深度建筑改造与工程技术总说明：", size=16, fill="#ffda75", anchor="west", weight="bold")
     notes = [
-        "1. 飞檐红亭人工湖安全防护：湖岸周圈增设 H=1.05m 青铜胡桃木滨水安全围栏",
-        "   （立杆净距 ≤100mm），3座跨湖木桥配全高夹胶玻璃及密排竖杆，防跌水滑落。",
-        "2. 树屋专属安防动线：取消地面露天梯，仅由2F东露台经可上锁青铜玻璃门",
-        "   （Door_Skybridge_2F）进入；吊桥与树屋平台配 H=1.14m 安全玻璃 + ≤100mm 竖杆。",
-        "3. 安缦立边金属屋顶：13.5°–15.4° 低坡深炭钛锌板 + 110mm 超薄刀锋檐口 +",
-        "   雪松木平吊顶；真火壁炉独立穿屋顶石材烟道高出屋脊 +1.00m（3-2-10 规范）。",
-        "4. 西北悬挑车库与67m退界：北向主路外推至距宅67m并以深林隔噪；岔路口设「山水幽居」景石碑",
-        "   及对灯门柱；车库6.6m宽回转通道 + 后置悬挑车棚 + H=3.16m无中柱雨棚（已取消菜园）。",
-        "5. 东林景观重塑：取消原水沟，改建「东林苔石竹苑」枯山水微景、曲径青石汀步",
-        "   与林荫茶歇木平台（紧贴自然林地），保留书房窗外一隅禅意惊鹿竹泉。",
+        "1. 方案A「上坡下平」屋顶与254.6m² U型露台：东西厢取消坡顶改平顶露台与2F全通（设",
+        "   落日酒廊与星空茶台/瑜伽区）；二楼主卧保留15.4°安缦立边金属坡顶与光伏瓦。",
+        "2. 2F主卧隐私重构：于X=1.72m增设通高隔音实墙及可交互实木套房门（保留楼梯0卡顿",
+        "   通行），彻底分隔「公共梯厅/树屋动线」与「私密主卧/私汤」，南廊增设雪松隔栅。",
+        "3. 全屋门窗平整模数：无共面零穿插窗框重构，一层窗顶统一+2.85m、二层统一+2.75m，",
+        "   补齐二层三面推拉玻璃门，合并双拼门窗，消除门套/烟道外凸。",
+        "4. 一层平层客厅：取消原-240mm下沉坑与踏步，客厅地面拉平至±0.000（+0.360m）。",
+        "5. 东厢窗位重排：书房书柜北移释放竹泉东窗；健身房/次卧2东窗避让隔墙并加北廊景窗；",
+        "   保留67m深林北路口石碑、红亭滨水1.05m安全围栏及东林苔石枯山水。",
     ]
     for ni, nline in enumerate(notes):
         b.text(2248, 1696 + ni * 27, nline, size=13, fill="#cde2f7", anchor="west")
@@ -553,8 +567,8 @@ def generate():
     b.rect(2248, 1986, 874, 140, fill="#10253f", stroke="#6eb3e8", sw=1.8)
     b.line(2660, 1986, 2660, 2126, stroke="#4d82b0", sw=1.4)
     b.line(2248, 2056, 3122, 2056, stroke="#4d82b0", sw=1.4)
-    b.text(2268, 2021, "项目名称：山水幽居 · Dream House v8", size=18, fill="#ffffff", anchor="west", weight="bold")
-    b.text(2268, 2091, "图纸内容：一/二层平面 · 场地安全总图 · 立面剖面", size=14, fill="#9bd0ff", anchor="west")
+    b.text(2268, 2021, "项目名称：山水幽居 · Dream House v9", size=18, fill="#ffffff", anchor="west", weight="bold")
+    b.text(2268, 2091, "图纸内容：一/二层平面 · 场地总图 · 方案A立面剖面", size=14, fill="#9bd0ff", anchor="west")
     b.text(2680, 2021, "主创设计：Antigravity Architectural AI", size=14, fill="#d8e9fa", anchor="west")
     b.text(2680, 2091, "图号：A-01  |  日期：2026-11-29  |  状态：定稿", size=14, fill="#ffda75", anchor="west", mono=True)
 

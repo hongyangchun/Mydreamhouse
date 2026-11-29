@@ -257,25 +257,40 @@ def add_wall_with_openings(
 
             otype = op.get("type", "window")
             ft = 0.055
-            f_depth = min(thickness * 0.58, 0.12)
+            f_depth = min(thickness * 0.62, 0.14)
             fh = 0.5 * f_depth
             if otype in ("window", "door"):
-                append_local_box(bm_frame, ua, ub, -fh, fh, z_base + oz0, z_base + oz0 + ft)
+                sill_h = ft if oz0 > 0.01 else 0.020
+                prev_is_glaze = False
+                if i > 0:
+                    prev_u_mid = 0.5 * (u_cuts[i - 1] + u_cuts[i])
+                    prev_m = [pop for pop in ops_sorted if pop["u0"] <= prev_u_mid <= pop["u1"]]
+                    if (
+                        prev_m
+                        and prev_m[0].get("type", "window") in ("window", "door")
+                        and abs(prev_m[0]["z1"] - op["z1"]) < 0.02
+                    ):
+                        prev_is_glaze = True
+                # Top head and bottom sill/track spanning full opening width
                 append_local_box(bm_frame, ua, ub, -fh, fh, z_base + oz1 - ft, z_base + oz1)
-                append_local_box(bm_frame, ua, ua + ft, -fh, fh, z_base + oz0, z_base + oz1)
-                append_local_box(bm_frame, ub - ft, ub, -fh, fh, z_base + oz0, z_base + oz1)
+                append_local_box(bm_frame, ua, ub, -fh, fh, z_base + oz0, z_base + oz0 + sill_h)
+                # Vertical jambs stop strictly between sill and head (zero corner coplanar overlap!)
+                if not prev_is_glaze:
+                    append_local_box(bm_frame, ua, ua + ft, -fh, fh, z_base + oz0 + sill_h, z_base + oz1 - ft)
+                append_local_box(bm_frame, ub - ft, ub, -fh, fh, z_base + oz0 + sill_h, z_base + oz1 - ft)
                 mullions = op.get("mullions", max(1, int((ub - ua) / 1.4)))
                 if mullions > 1:
                     span = ub - ua
                     for m in range(1, mullions):
                         mu = ua + span * (m / mullions)
-                        append_local_box(bm_frame, mu - 0.024, mu + 0.024, -fh * 0.8, fh * 0.8, z_base + oz0 + ft, z_base + oz1 - ft)
+                        append_local_box(bm_frame, mu - 0.022, mu + 0.022, -fh * 0.72, fh * 0.72, z_base + oz0 + sill_h, z_base + oz1 - ft)
                 if not op.get("leave_open", False):
-                    append_local_box(bm_glass, ua + ft * 0.8, ub - ft * 0.8, -0.012, 0.012, z_base + oz0 + ft * 0.8, z_base + oz1 - ft * 0.8)
+                    glass_u0 = ua if prev_is_glaze else ua + ft - 0.004
+                    append_local_box(bm_glass, glass_u0, ub - ft + 0.004, -0.010, 0.010, z_base + oz0 + sill_h - 0.004, z_base + oz1 - ft + 0.004)
             elif otype == "open":
-                append_local_box(bm_frame, ua, ub, -half_t - 0.012, half_t + 0.012, z_base + oz1 - 0.045, z_base + oz1)
-                append_local_box(bm_frame, ua, ua + 0.045, -half_t - 0.012, half_t + 0.012, z_base + oz0, z_base + oz1)
-                append_local_box(bm_frame, ub - 0.045, ub, -half_t - 0.012, half_t + 0.012, z_base + oz0, z_base + oz1)
+                append_local_box(bm_frame, ua, ub, -half_t - 0.008, half_t + 0.008, z_base + oz1 - 0.045, z_base + oz1)
+                append_local_box(bm_frame, ua, ua + 0.045, -half_t - 0.008, half_t + 0.008, z_base + oz0, z_base + oz1 - 0.045)
+                append_local_box(bm_frame, ub - 0.045, ub, -half_t - 0.008, half_t + 0.008, z_base + oz0, z_base + oz1 - 0.045)
 
     created = []
     world_m = Matrix.Translation((p0[0], p0[1], 0.0)) @ Matrix.Rotation(angle, 4, "Z")

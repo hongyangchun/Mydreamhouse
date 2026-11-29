@@ -626,7 +626,8 @@ function checkWalkPrompts() {
   }
   hoveredDoor = best;
   if (hoveredDoor) {
-    doorPromptText.textContent = `按 E 或点击 ${hoveredDoor.isOpen ? '关闭' : '打开'}门`;
+    const dName = hoveredDoor.label || '门';
+    doorPromptText.textContent = `按 E 或点击 ${hoveredDoor.isOpen ? '关闭' : '打开'} ${dName}`;
     doorPrompt.hidden = false;
   } else if (swingInRange) {
     doorPromptText.textContent = '按 E 坐上中庭秋千荡起来';
@@ -990,7 +991,7 @@ loader.load(
       applyMood('afternoon');
       refreshShadows();
       loadingOverlay.hidden = true;
-      statusAnnounce.textContent = '加载完成 · v8 67m深林隔噪 + 山门石碑 + 红亭护栏 + 极简无遮挡控制条';
+      statusAnnounce.textContent = '加载完成 · v9 东西厢平顶大露台(254.6m²) + 2F主卧隔音套房 + 全平客厅与平整门窗';
     }, 60);
   },
   (xhr) => {
@@ -1016,10 +1017,10 @@ const BOOKMARKS = {
   boat:      { label: '泛舟巡湖',   pos: [5.0, 1.4, 29.0],      target: [-2.0, 2.4, -2.0],     roof: true,  sec: true, cruise: true },
   skybridge: { label: '空中吊桥',   pos: [6.4, 7.6, -12.6],     target: [11.2, 4.3, -17.2],    roof: true,  sec: true },
   onsen:     { label: '二层私汤',   pos: [-7.2, 6.2, -8.8],     target: [-11.0, 4.5, -12.5],   roof: true,  sec: true },
-  living:    { label: '下沉壁炉',   pos: [0.95, 1.95, -8.2],    target: [-4.8, 1.05, -10.15],  roof: true,  sec: true },
+  living:    { label: '壁炉客厅',   pos: [0.95, 1.95, -8.2],    target: [-4.8, 1.05, -10.15],  roof: true,  sec: true },
   pavilion:  { label: '飞檐红亭',   pos: [-13.5, 4.3, 18.5],    target: [-22.0, 1.5, 6.8],     roof: true,  sec: true },
   treehouse: { label: '树屋书房',   pos: [8.4, 6.2, -13.0],     target: [10.8, 4.7, -21.5],    roof: true,  sec: true },
-  master2f:  { label: '二层主卧',   pos: [1.2, 5.8, -8.2],      target: [-1.8, 4.9, -12.2],    roof: true,  sec: true },
+  master2f:  { label: '二层主卧',   pos: [1.0, 5.8, -8.2],      target: [-1.8, 4.9, -12.2],    roof: true,  sec: true },
   bridge:    { label: '庭院木桥',   pos: [0, 2.3, 25.5],        target: [0, 2.6, -7.0],        roof: true,  sec: true },
   foyer:     { label: '入户玄关',   pos: [-15.8, 2.2, -12.6],   target: [-10.0, 1.7, -12.6],   roof: true,  sec: true },
   entrance:  { label: '山门路口',   pos: [-15.2, 3.2, -88.2],   target: [-13.5, 1.3, -79.4],   roof: true,  sec: true },
@@ -1467,13 +1468,59 @@ const audioEngine = new SpatialAudioEngine();
 // ---------------------------------------------------------------------------
 // Input & UI Event Bindings
 // ---------------------------------------------------------------------------
+let walkDragLooking = false;
+let walkLastX = 0;
+let walkLastY = 0;
+let walkDragMoved = false;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (navMode === 'walk' && !pointerLock.isLocked && e.button === 0) {
+    walkDragLooking = true;
+    walkDragMoved = false;
+    walkLastX = e.clientX;
+    walkLastY = e.clientY;
+  }
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (navMode === 'walk' && walkDragLooking && !pointerLock.isLocked) {
+    const dx = e.clientX - walkLastX;
+    const dy = e.clientY - walkLastY;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) walkDragMoved = true;
+    walkLastX = e.clientX;
+    walkLastY = e.clientY;
+    const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+    euler.setFromQuaternion(camera.quaternion);
+    euler.y -= dx * 0.0032;
+    euler.x = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, euler.x - dy * 0.0032));
+    camera.quaternion.setFromEuler(euler);
+  }
+});
+
+window.addEventListener('pointerup', () => {
+  walkDragLooking = false;
+});
+
 renderer.domElement.addEventListener('click', () => {
   if (navMode === 'walk') {
+    if (walkDragMoved) {
+      walkDragMoved = false;
+      return;
+    }
     if (hoveredDoor) {
       toggleDoor(hoveredDoor);
     }
-    if (!pointerLock.isLocked) {
-      pointerLock.lock();
+    if (!pointerLock.isLocked && renderer.domElement.requestPointerLock) {
+      try {
+        const res = renderer.domElement.requestPointerLock();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {
+            statusAnnounce.textContent = '可按住鼠标左键拖拽环顾四周 · WASD 移动 · E 开关门/荡秋千';
+          });
+        }
+      } catch (_) {
+        statusAnnounce.textContent = '可按住鼠标左键拖拽环顾四周 · WASD 移动 · E 开关门/荡秋千';
+      }
     }
   }
 });

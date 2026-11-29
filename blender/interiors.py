@@ -251,12 +251,12 @@ def build_interiors(mats: dict):
     add_box("Bath1_ShowerGlass", (-6.08, 10.35, z1 + 1.10), (0.03, 1.05, 2.15), mat=glass, collection=col)
 
     # =========================================================================
-    # 3. GRAND 50m² LIVING ROOM W/ ARCHITECTURAL FIREPLACE & SUNKEN CONVERSATION PIT (z_pit = 0.12m)
-    # Fireplace centered on solid West Wall at Y=10.15; Conversation Pit X in [-3.65, 0.25], Y in [8.55, 12.10]!
+    # 3. GRAND 50m² LIVING ROOM W/ ARCHITECTURAL FIREPLACE & FLUSH FLAT LOUNGE (z1 = 0.36m)
+    # Fireplace centered on solid West Wall at Y=10.15; flush oak floor throughout!
     # =========================================================================
     _add_living_fireplace(-5.33, 10.15, z1, SLAB2_Z, mats, col=col)
 
-    zp = 0.12  # Sunken pit floor height
+    zp = z1  # Flush flat oak floor height (v9: zero step-down)
     add_box("Living_Rug", (-1.75, 10.30, zp + 0.015), (3.30, 2.90, 0.025), mat=linen, collection=col)
     # Main 3-Seat Sofa along North side of sunken pit (faces South toward 5x Lake & West Fireplace)
     add_box("Living_Sofa_Base", (-1.65, 11.45, zp + 0.20), (2.76, 0.90, 0.34), mat=walnut, collection=col, bevel=0.015)
@@ -375,34 +375,34 @@ def build_interiors(mats: dict):
 
     # =========================================================================
     # 6. EAST WING SOUTH: LAKESIDE STUDY & PANORAMIC HOME GYM (X in [7.4, 13.0], Y in [-4.5, 3.6])
-    # Reached 100% indoors directly from East Interior Corridor (X=7.4..9.0, Y=3.6)!
+    # Realigned v9: North-wall bookshelf frees East Bamboo-Fountain window (Y=0.8..3.0); Gym gear clear of windows!
     # =========================================================================
-    # Quiet Courtyard-View Study (Y in [0.2, 3.6])
-    add_box_bounds("Study_Bookshelf", 12.35, 12.82, 0.65, 3.30, z1, z1 + 2.55, mat=walnut, collection=col)
+    # Quiet Courtyard & Bamboo-Fountain Study (Y in [0.2, 3.6])
+    add_box_bounds("Study_Bookshelf", 9.35, 12.35, 3.05, 3.50, z1, z1 + 2.55, mat=walnut, collection=col)
     book_mats = (mats["book_red"], mats["book_blue"], mats["book_ochre"])
-    for bi, by in enumerate([0.95, 1.50, 2.05, 2.60, 3.05]):
+    for bi, bx_bk in enumerate([9.65, 10.25, 10.85, 11.45, 12.02]):
         for sz in (z1 + 0.65, z1 + 1.28, z1 + 1.90):
-            add_box(f"Study_Books_{bi}_{sz:.1f}", (12.52, by, sz), (0.24, 0.38, 0.28), mat=book_mats[(bi + int(sz)) % 3], collection=col)
-    add_box("Study_Desk_Top", (10.55, 2.00, z1 + 0.75), (0.86, 1.85, 0.06), mat=walnut, collection=col, bevel=0.015)
-    add_box("Study_Desk_Ped", (10.55, 1.28, z1 + 0.37), (0.72, 0.44, 0.74), mat=walnut, collection=col)
-    add_box("Study_Desk_Leg", (10.55, 2.80, z1 + 0.37), (0.72, 0.06, 0.74), mat=bronze, collection=col)
-    add_box("Study_Monitor", (10.38, 2.00, z1 + 1.05), (0.04, 0.76, 0.44), mat=mats["tv_screen"], collection=col)
-    _add_chair("Study_Chair", 11.40, 2.00, z1, -90.0, walnut, charcoal, collection=col)
+            add_box(f"Study_Books_{bi}_{sz:.1f}", (bx_bk, 3.22, sz), (0.38, 0.24, 0.28), mat=book_mats[(bi + int(sz)) % 3], collection=col)
+    add_box("Study_Desk_Top", (10.75, 1.70, z1 + 0.75), (0.86, 1.75, 0.06), mat=walnut, collection=col, bevel=0.015)
+    add_box("Study_Desk_Ped", (10.75, 1.02, z1 + 0.37), (0.72, 0.44, 0.74), mat=walnut, collection=col)
+    add_box("Study_Desk_Leg", (10.75, 2.45, z1 + 0.37), (0.72, 0.06, 0.74), mat=bronze, collection=col)
+    add_box("Study_Monitor", (10.95, 1.70, z1 + 1.05), (0.04, 0.76, 0.44), mat=mats["tv_screen"], collection=col)
+    _add_chair("Study_Chair", 9.85, 1.70, z1, 90.0, walnut, charcoal, collection=col)
 
-    # Panoramic Lakeside Home Gym (Y in [-4.5, 0.2]) — Courtyard Door (Y=-3.3..-1.7) 100% OPEN!
-    add_box("Gym_Treadmill_Deck", (11.75, -0.75, z1 + 0.14), (1.85, 0.86, 0.16), mat=black, collection=col, bevel=0.02)
-    add_box("Gym_Treadmill_Con", (10.92, -0.75, z1 + 1.08), (0.28, 0.78, 0.38), mat=black, collection=col)
-    add_box("Gym_Treadmill_PL", (10.96, -1.11, z1 + 0.62), (0.07, 0.07, 0.96), mat=steel, collection=col)
-    add_box("Gym_Treadmill_PR", (10.96, -0.39, z1 + 0.62), (0.07, 0.07, 0.96), mat=steel, collection=col)
-    add_box("Gym_Rack_PL", (12.25, -3.55, z1 + 1.15), (0.08, 0.08, 2.30), mat=black, collection=col)
-    add_box("Gym_Rack_PR", (12.25, -2.15, z1 + 1.15), (0.08, 0.08, 2.30), mat=black, collection=col)
-    add_box("Gym_Rack_Top", (12.25, -2.85, z1 + 2.25), (0.08, 1.48, 0.08), mat=black, collection=col)
-    add_cylinder("Gym_Barbell", (11.90, -2.85, z1 + 1.35), 0.025, 2.15, mat=steel, collection=col, segments=12, rot_euler=(math.radians(90), 0.0, 0.0))
-    for py in (-3.77, -1.93):
-        add_cylinder(f"Gym_Plate_{py:.2f}", (11.90, py, z1 + 1.35), 0.22, 0.06, mat=black, collection=col, segments=16, rot_euler=(math.radians(90), 0.0, 0.0))
-    add_box("Gym_Bench", (11.15, -2.85, z1 + 0.36), (1.18, 0.38, 0.42), mat=charcoal, collection=col, bevel=0.025)
-    add_box("Gym_YogaMat_1", (9.05, -0.25, z1 + 0.015), (1.75, 0.66, 0.02), mat=sage, collection=col)
-    add_box("Gym_YogaMat_2", (9.05, -1.10, z1 + 0.015), (1.75, 0.66, 0.02), mat=terra, collection=col)
+    # Panoramic Lakeside Home Gym (Y in [-4.5, 0.2]) — Equipment clear of South & East windows and Courtyard Slider (Y=-3.3..-1.7)!
+    add_box("Gym_Rack_PL", (11.55, -0.05, z1 + 1.15), (0.08, 0.08, 2.30), mat=black, collection=col)
+    add_box("Gym_Rack_PR", (12.65, -0.05, z1 + 1.15), (0.08, 0.08, 2.30), mat=black, collection=col)
+    add_box("Gym_Rack_Top", (12.10, -0.05, z1 + 2.25), (1.18, 0.08, 0.08), mat=black, collection=col)
+    add_cylinder("Gym_Barbell", (12.10, -0.25, z1 + 1.35), 0.025, 1.85, mat=steel, collection=col, segments=12, rot_euler=(0.0, math.radians(90), 0.0))
+    for px_p in (11.28, 12.92):
+        add_cylinder(f"Gym_Plate_{px_p:.2f}", (px_p, -0.25, z1 + 1.35), 0.22, 0.06, mat=black, collection=col, segments=16, rot_euler=(0.0, math.radians(90), 0.0))
+    add_box("Gym_Bench", (12.10, -0.95, z1 + 0.36), (0.38, 1.18, 0.42), mat=charcoal, collection=col, bevel=0.025)
+    add_box("Gym_Treadmill_Deck", (11.45, -2.55, z1 + 0.14), (1.80, 0.86, 0.16), mat=black, collection=col, bevel=0.02)
+    add_box("Gym_Treadmill_Con", (12.22, -2.55, z1 + 1.08), (0.28, 0.78, 0.38), mat=black, collection=col)
+    add_box("Gym_Treadmill_PL", (12.18, -2.91, z1 + 0.62), (0.07, 0.07, 0.96), mat=steel, collection=col)
+    add_box("Gym_Treadmill_PR", (12.18, -2.19, z1 + 0.62), (0.07, 0.07, 0.96), mat=steel, collection=col)
+    add_box("Gym_YogaMat_1", (8.95, -1.35, z1 + 0.015), (1.75, 0.66, 0.02), mat=sage, collection=col)
+    add_box("Gym_YogaMat_2", (8.95, -2.25, z1 + 0.015), (1.75, 0.66, 0.02), mat=terra, collection=col)
 
     # =========================================================================
     # 7. SECOND FLOOR MASTER SUITE (BEDROOM 4) + CLOSET + MASTER BATH 4 + TEA CORNER + TERRACES
@@ -427,7 +427,7 @@ def build_interiors(mats: dict):
     add_cylinder("Tea2_Lantern", (4.35, 11.45, z2 + 2.55), 0.24, 0.34, mat=lantern, collection=col2, segments=16)
     add_cylinder("Master2F_Lantern", (-1.25, 10.2, z2 + 2.65), 0.28, 0.24, mat=lantern, collection=col2, segments=18)
 
-    # 2F 270° Sky Deck Loungers & Pergola Tea Lounge (keeping wide 2.2m West promenade X=-11.6..-9.3 clear end-to-end!)
+    # 2F U-Shaped ~255m2 Sky Deck Loungers, Wing Roof Sunset/Zen Decks & Corner Planters
     _add_lounger("Terrace2_Lounger_W1", -8.05, 8.75, z2 + 0.04, 15.0, teak, linen, collection=col2)
     _add_lounger("Terrace2_Lounger_W2", -6.55, 8.75, z2 + 0.04, 15.0, teak, linen, collection=col2)
     _add_lounger("Terrace2_Lounger_E1", 8.0, 10.6, z2 + 0.04, -15.0, teak, linen, collection=col2)
@@ -435,11 +435,37 @@ def build_interiors(mats: dict):
     add_cylinder("Terrace2_Table_W", (-7.30, 7.55, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
     add_cylinder("Terrace2_Table_E", (8.8, 9.15, z2 + 0.30), 0.38, 0.45, mat=teak, collection=col2, segments=16)
 
+    # West Wing Flat-Roof Sunset & Pavilion View Lounge (X in [-12.5, -7.9], Y in [-4.2, 3.6])
+    add_box_bounds("WingDeckW_PlanterS", -12.55, -7.85, -4.28, -3.72, z2 + 0.04, z2 + 0.52, mat=mats["plinth_granite"], collection=col2)
+    for bi in range(5):
+        bx_p = -12.05 + bi * 0.95
+        for sx, sy, h in ((0.0, 0.0, 1.05), (0.14, 0.09, 0.88), (-0.12, -0.08, 0.96)):
+            add_cylinder(f"WingDeckW_Bamboo_{bi}_{sx:.2f}", (bx_p + sx, -4.00 + sy, z2 + 0.50 + h * 0.5), 0.022, h, mat=mats["bamboo_green"], collection=col2, segments=6)
+    add_box("WingDeckW_SofaBase", (-9.15, 0.25, z2 + 0.20), (0.88, 2.25, 0.32), mat=teak, collection=col2, bevel=0.015)
+    add_box("WingDeckW_SofaSeat", (-9.20, 0.25, z2 + 0.42), (0.78, 2.14, 0.14), mat=linen, collection=col2, bevel=0.03)
+    add_box("WingDeckW_SofaBack", (-8.80, 0.25, z2 + 0.68), (0.16, 2.18, 0.46), mat=linen, collection=col2, bevel=0.03)
+    add_box("WingDeckW_CoffeeTable", (-10.45, 0.25, z2 + 0.24), (0.75, 1.35, 0.38), mat=teak, collection=col2, bevel=0.015)
+    _add_chair("WingDeckW_ChairS", -10.35, -1.10, z2 + 0.04, 15.0, teak, terra, collection=col2)
+    _add_chair("WingDeckW_ChairN", -10.35, 1.60, z2 + 0.04, 165.0, teak, sage, collection=col2)
+
+    # East Wing Flat-Roof Starlight Zen & Yoga Deck (X in [7.9, 12.5], Y in [-4.2, 3.6])
+    add_box_bounds("WingDeckE_PlanterS", 7.85, 12.55, -4.28, -3.72, z2 + 0.04, z2 + 0.52, mat=mats["plinth_granite"], collection=col2)
+    for bi in range(5):
+        bx_p = 8.35 + bi * 0.95
+        for sx, sy, h in ((0.0, 0.0, 1.05), (0.14, 0.09, 0.88), (-0.12, -0.08, 0.96)):
+            add_cylinder(f"WingDeckE_Bamboo_{bi}_{sx:.2f}", (bx_p + sx, -4.00 + sy, z2 + 0.50 + h * 0.5), 0.022, h, mat=mats["bamboo_green"], collection=col2, segments=6)
+    add_box("WingDeckE_TeaTable", (10.20, 0.80, z2 + 0.22), (1.05, 1.25, 0.32), mat=teak, collection=col2, bevel=0.015)
+    add_cylinder("WingDeckE_Teapot", (10.20, 0.80, z2 + 0.44), 0.08, 0.11, mat=ceramic, collection=col2, segments=14)
+    for cx_t, cy_t in ((9.45, 0.80), (10.95, 0.80), (10.20, 0.05), (10.20, 1.55)):
+        add_cylinder(f"WingDeckE_Cushion_{cx_t:.1f}_{cy_t:.1f}", (cx_t, cy_t, z2 + 0.09), 0.27, 0.10, mat=terra, collection=col2, segments=14)
+    add_box("WingDeckE_YogaMat1", (10.20, -1.75, z2 + 0.055), (1.75, 0.66, 0.025), mat=sage, collection=col2)
+    add_box("WingDeckE_YogaMat2", (10.20, -2.65, z2 + 0.055), (1.75, 0.66, 0.025), mat=terra, collection=col2)
+
     for pname, px, py in (
-        ("Terrace2_Planter_SW", -11.7, 5.75),
-        ("Terrace2_Planter_SE", 11.7, 5.75),
-        ("Terrace2_Planter_NW", -11.7, 13.3),
-        ("Terrace2_Planter_NE", 11.7, 13.3),
+        ("Terrace2_Planter_SW", -7.95, 4.65),
+        ("Terrace2_Planter_SE", 7.95, 4.65),
+        ("Terrace2_Planter_NW", -12.35, 13.35),
+        ("Terrace2_Planter_NE", 12.35, 13.35),
     ):
         add_box(f"{pname}_Pot", (px, py, z2 + 0.28), (0.56, 0.56, 0.48), mat=mats["plinth_granite"], collection=col2, bevel=0.02)
         for sx, sy, h in ((0, 0, 1.35), (0.12, 0.08, 1.15), (-0.11, -0.09, 1.25)):
