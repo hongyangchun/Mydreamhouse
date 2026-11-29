@@ -1,0 +1,68 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/**
+ * Merge static single-material meshes grouped by `(collection, material, isGlass)`
+ * into GPU draw-call batches while updating collection visibility buckets and material map.
+ */
+export function optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials }) {
+  const mergedRoot = new THREE.Group();
+  mergedRoot.name = 'MergedStaticBatches';
+  scene.add(mergedRoot);
+
+  let mergedOldCount = 0;
+  let mergedBatchCount = 0;
+
+  mergeCandidates.forEach(({ colName, mat, isGlass, meshes }) => {
+    if (meshes.length < 2) return;
+    const normGeoms = [];
+    for (let i = 0; i < meshes.length; i++) {
+      const m = meshes[i];
+      m.updateMatrixWorld(true);
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.applyMatrix4(m.matrixWorld);
+      if (!g.attributes.normal) {
+        g.computeVertexNormals();
+      }
+      if (!g.attributes.uv) {
+        const count = g.attributes.position.count;
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
+      }
+      Object.keys(g.attributes).forEach((attrName) => {
+        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+          g.deleteAttribute(attrName);
+        }
+      });
+      normGeoms.push(g);
+    }
+
+    const mergedGeom = mergeGeometries(normGeoms, false);
+    normGeoms.forEach((g) => g.dispose());
+    if (!mergedGeom) return;
+
+    const mergedMesh = new THREE.Mesh(mergedGeom, mat);
+    mergedMesh.name = `Merged_${colName}_${mergedBatchCount}`;
+    mergedMesh.castShadow = !isGlass;
+    mergedMesh.receiveShadow = !isGlass;
+    mergedRoot.add(mergedMesh);
+
+    const bucket = collectionBuckets.get(colName) || [];
+    const dropSet = new Set(meshes);
+    const nextBucket = bucket.filter((item) => !dropSet.has(item));
+    nextBucket.push(mergedMesh);
+    collectionBuckets.set(colName, nextBucket);
+
+    originalMaterials.set(mergedMesh, { mat, isGlass, isWater: false });
+    meshes.forEach((m) => {
+      originalMaterials.delete(m);
+      if (m.parent) m.parent.remove(m);
+      m.geometry.dispose();
+    });
+
+    mergedOldCount += meshes.length;
+    mergedBatchCount += 1;
+  });
+
+  console.info(`[Scene Perf] Merged ${mergedOldCount} static meshes into ${mergedBatchCount} GPU batches`);
+  return { mergedOldCount, mergedBatchCount, mergedRoot };
+}
