@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOOKMARKS, MOOD_PRESETS, NAV_MODES } from '../web/src/config/presets.js';
+import { BOOKMARKS, MOOD_PRESETS, NAV_MODES, ORBIT_TOOLS, ROOF_STYLES } from '../web/src/config/presets.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -156,7 +156,9 @@ function main() {
   // HTML <-> JS contract parity
   const html = fs.readFileSync(WEB_HTML, 'utf8');
   assertSetsEqual(extractDataAttrs(html, 'data-nav-mode'), NAV_MODES, 'data-nav-mode', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-orbit-tool'), ORBIT_TOOLS, 'data-orbit-tool', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-mood'), Object.keys(MOOD_PRESETS), 'data-mood', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-roof-style'), Object.keys(ROOF_STYLES), 'data-roof-style', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', errors);
 
   // Mood HDRI assets exist

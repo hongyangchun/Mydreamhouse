@@ -40,10 +40,26 @@ export function createRendererContext(canvas) {
   const orbit = new OrbitControls(camera, renderer.domElement);
   orbit.enableDamping = true;
   orbit.dampingFactor = 0.07;
+  orbit.enablePan = true;
+  orbit.screenSpacePanning = false;
+  orbit.panSpeed = 1.15;
+  orbit.zoomToCursor = true;
   orbit.maxPolarAngle = Math.PI * 0.495;
   orbit.minDistance = 1.8;
   orbit.maxDistance = 260.0;
   orbit.target.set(0, 2.4, -4.5);
+
+  function setOrbitTool(tool) {
+    if (tool === 'pan') {
+      orbit.mouseButtons.LEFT = THREE.MOUSE.PAN;
+      orbit.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+      orbit.touches.ONE = THREE.TOUCH.PAN;
+    } else {
+      orbit.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+      orbit.mouseButtons.RIGHT = THREE.MOUSE.PAN;
+      orbit.touches.ONE = THREE.TOUCH.ROTATE;
+    }
+  }
 
   const pointerLock = new PointerLockControls(camera, renderer.domElement);
   const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -155,6 +171,7 @@ export function createRendererContext(canvas) {
     bloomPass,
     orbit,
     pointerLock,
+    setOrbitTool,
     animateCameraTo,
     updateCameraAnimation,
     hasCameraAnimation,

@@ -22,10 +22,28 @@ test('viewerStore enforces invariants when switching to walk mode and bookmarks'
   assert.equal(s.visibility.roof, true);
   assert.equal(s.visibility.secondFloor, true);
 
-  store.selectBookmark('onsen');
+  store.selectBookmark('wisteria');
   s = store.getState();
   assert.equal(s.navMode, 'orbit');
-  assert.equal(s.bookmark, 'onsen');
+  assert.equal(s.bookmark, 'wisteria');
+
+  store.setOrbitTool('pan');
+  assert.equal(store.getState().orbitTool, 'pan');
+
+  store.setActiveTab('moods');
+  assert.equal(store.getState().activeTab, 'moods');
+
+  store.setMood('rain');
+  assert.equal(store.getState().mood, 'rain');
+
+  store.selectBookmark('cutaway1f');
+  assert.equal(store.getState().visibility.roof, false);
+  store.setRoofStyle('modern');
+  assert.equal(store.getState().roofStyle, 'modern');
+  assert.equal(store.getState().visibility.roof, true);
+  assert.equal(store.getState().visibility.secondFloor, true);
+  store.setRoofStyle('hybrid');
+  assert.equal(store.getState().roofStyle, 'hybrid');
 
   store.toggleDrawer();
   assert.equal(store.getState().drawerOpen, true);

@@ -211,18 +211,110 @@ def _gen_bamboo(out_path: str):
     _save_rgba_png(buf, out_path)
 
 
+def _paint_blossom_cluster(buf: np.ndarray, cx: float, cy: float, radius: float, rng: random.Random, palette: tuple):
+    """Paint a fluffy multi-petal double-cherry rosette (`八重晚樱`)."""
+    col_outer, col_mid, col_core = palette
+    petals = rng.randint(5, 7)
+    base_ang = rng.uniform(-math.pi, math.pi)
+    for pi in range(petals):
+        ang = base_ang + (pi / petals) * 2.0 * math.pi + rng.uniform(-0.18, 0.18)
+        px = cx + math.cos(ang) * radius * 0.24
+        py = cy + math.sin(ang) * radius * 0.24
+        _paint_ellipse_leaf(buf, px, py, ang, radius * 0.92, radius * 0.72, col_mid, col_outer)
+    for pi in range(4):
+        ang = base_ang + (pi / 4.0) * 2.0 * math.pi + 0.4
+        px = cx + math.cos(ang) * radius * 0.12
+        py = cy + math.sin(ang) * radius * 0.12
+        _paint_ellipse_leaf(buf, px, py, ang, radius * 0.52, radius * 0.44, col_core, col_mid)
+    _paint_segment(buf, (cx - 1.5, cy - 1.5), (cx + 1.5, cy + 1.5), radius * 0.16, (0.62, 0.20, 0.34))
+
+
+def _gen_cherry(out_path: str):
+    """Generate 512x512 RGBA late-cherry blossom spray with dark twigs, double pink florets & young bronze leaves."""
+    rng = random.Random(505)
+    buf = np.zeros((512, 512, 4), dtype=np.float32)
+    twig = (0.24, 0.14, 0.13)
+    _paint_segment(buf, (256, 488), (254, 238), 3.8, twig)
+    _paint_segment(buf, (254, 330), (144, 210), 2.5, twig)
+    _paint_segment(buf, (254, 300), (366, 198), 2.5, twig)
+    _paint_segment(buf, (254, 238), (242, 108), 2.1, twig)
+    _paint_segment(buf, (248, 210), (168, 128), 1.9, twig)
+    _paint_segment(buf, (252, 196), (338, 120), 1.9, twig)
+
+    # Young bronze-green sakura leaf shoots peeking between flower puffs
+    for lx, ly, ang in ((146, 206, -2.4), (365, 196, -0.7), (244, 112, -1.55), (176, 134, -2.2), (332, 126, -0.9)):
+        _paint_ellipse_leaf(buf, lx, ly, ang, 46.0, 22.0, (0.20, 0.34, 0.12), (0.36, 0.44, 0.16))
+
+    anchors = [
+        (256, 368), (154, 228), (356, 214), (178, 146), (332, 136), (246, 116),
+        (216, 286), (306, 268), (254, 212), (126, 258), (386, 240), (258, 166),
+    ]
+    palette_light = ((0.98, 0.80, 0.88), (0.94, 0.56, 0.72), (0.76, 0.28, 0.46))
+    palette_deep = ((0.96, 0.72, 0.82), (0.88, 0.42, 0.60), (0.68, 0.20, 0.38))
+    for i in range(44):
+        ax, ay = anchors[i % len(anchors)]
+        fx = max(64.0, min(448.0, ax + rng.uniform(-52, 52)))
+        fy = max(64.0, min(448.0, ay + rng.uniform(-44, 44)))
+        rad = rng.uniform(28.0, 46.0)
+        pal = palette_light if i % 3 != 0 else palette_deep
+        _paint_blossom_cluster(buf, fx, fy, rad, rng, pal)
+
+    _save_rgba_png(buf, out_path)
+
+
+def _gen_wisteria(out_path: str):
+    """Generate 512x512 RGBA pendulous wisteria flower racemes tapering downward from leafy stems."""
+    rng = random.Random(606)
+    buf = np.zeros((512, 512, 4), dtype=np.float32)
+    stem = (0.24, 0.28, 0.14)
+    racemes = (
+        (118.0, 74.0, 382.0, 44.0),
+        (214.0, 62.0, 454.0, 52.0),
+        (312.0, 68.0, 436.0, 50.0),
+        (402.0, 80.0, 364.0, 42.0),
+    )
+    for rx, y_top, y_bot, w_max in racemes:
+        _paint_segment(buf, (rx, y_top - 22.0), (rx + rng.uniform(-8, 8), y_bot - 18.0), 2.4, stem)
+        for li in range(3):
+            lang = -math.pi * 0.5 + (li - 1) * 0.78 + rng.uniform(-0.15, 0.15)
+            _paint_ellipse_leaf(buf, rx + (li - 1) * 14.0, y_top - 6.0, lang, 42.0, 17.0, (0.14, 0.32, 0.10), (0.26, 0.46, 0.15))
+
+        span = y_bot - y_top
+        steps = 28
+        for si in range(steps):
+            t = si / (steps - 1)
+            cy = y_top + t * span
+            # Classic wisteria silhouette: fuller upper-middle shoulder tapering cleanly to a fine tip
+            env = math.sin(min(1.0, t * 1.15) * math.pi * 0.5) * (1.0 - 0.82 * (t ** 1.35))
+            spread_x = w_max * max(0.18, env)
+            cx = rx + rng.uniform(-spread_x, spread_x)
+            fl_len = rng.uniform(22.0, 34.0) * (1.0 - 0.42 * t)
+            fl_wid = fl_len * rng.uniform(0.68, 0.86)
+            ang = math.pi * 0.5 + rng.uniform(-0.85, 0.85)
+            # Deeper violet buds near bottom tip & stem shoulder, luminous lavender-pink petals in middle
+            c_base = (0.38 - 0.10 * t, 0.22 - 0.06 * t, 0.68 + 0.08 * t)
+            c_tip = (0.76 - 0.16 * (1.0 - t), 0.62 - 0.12 * (1.0 - t), 0.96)
+            _paint_ellipse_leaf(buf, cx, cy, ang, fl_len, fl_wid, c_base, c_tip)
+
+    _save_rgba_png(buf, out_path)
+
+
 def ensure_foliage_textures() -> dict:
     paths = {
         "broadleaf": os.path.join(FOLIAGE_DIR, "foliage_broadleaf.png"),
         "pine": os.path.join(FOLIAGE_DIR, "foliage_pine.png"),
         "maple": os.path.join(FOLIAGE_DIR, "foliage_maple.png"),
         "bamboo": os.path.join(FOLIAGE_DIR, "foliage_bamboo.png"),
+        "cherry": os.path.join(FOLIAGE_DIR, "foliage_cherry.png"),
+        "wisteria": os.path.join(FOLIAGE_DIR, "foliage_wisteria.png"),
     }
     gens = {
         "broadleaf": _gen_broadleaf,
         "pine": _gen_pine,
         "maple": _gen_maple,
         "bamboo": _gen_bamboo,
+        "cherry": _gen_cherry,
+        "wisteria": _gen_wisteria,
     }
     for k, p in paths.items():
         if not os.path.exists(p):

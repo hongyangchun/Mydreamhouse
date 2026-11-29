@@ -45,17 +45,25 @@ const walkController = createWalkController({
 const audioEngine = new SpatialAudioEngine();
 
 let sceneHandle = null;
-let lastPromptState = { hoveredDoor: null, swingInRange: false, promptText: null };
+let lastPromptState = { hoveredDoor: null, promptText: null };
+
+const ROOF_COLLECTION_MAP = {
+  aman: COLLECTIONS.roofAman,
+  modern: COLLECTIONS.roofModern,
+  hybrid: COLLECTIONS.roofHybrid,
+};
 
 const LAYER_COLLECTION_MAP = {
-  roof: COLLECTIONS.roofMain,
   secondFloor: COLLECTIONS.secondFloor,
   forest: COLLECTIONS.forest,
 };
 
 function applySceneVisibility() {
   if (!sceneHandle) return;
-  const { visibility } = store.getState();
+  const { visibility, roofStyle } = store.getState();
+  Object.entries(ROOF_COLLECTION_MAP).forEach(([styleKey, collectionName]) => {
+    sceneHandle.setCollectionVisible(collectionName, visibility.roof && styleKey === roofStyle);
+  });
   Object.entries(LAYER_COLLECTION_MAP).forEach(([layer, collectionName]) => {
     sceneHandle.setCollectionVisible(collectionName, visibility[layer]);
   });
@@ -87,9 +95,9 @@ function setNavMode(mode) {
     applySceneVisibility();
     walkController.resetToSpawn();
   } else {
-    walkController.setSwinging(false);
     engine.unlockPointer();
     engine.orbit.enabled = true;
+    engine.setOrbitTool(store.getState().orbitTool);
     engine.alignOrbitToCamera(6.0);
   }
 }
@@ -123,19 +131,18 @@ const hud = createHudController({
   requestPointerLock: engine.requestPointerLock,
   onWalkLookDelta: (dx, dy) => engine.applyLookDelta(dx, dy, 0.0032),
   onWalkPrimaryClick: toggleHoveredDoor,
-  onInteractKey: () => {
-    if (!toggleHoveredDoor() && (walkController.getIsSwinging() || lastPromptState.swingInRange)) {
-      walkController.toggleSwingRide(livingWorld.getSwingPivot());
-    }
-  },
-  onSpacePressedInWalk: () => {
-    if (walkController.getIsSwinging()) {
-      walkController.toggleSwingRide(livingWorld.getSwingPivot());
-    }
-  },
+  onInteractKey: toggleHoveredDoor,
   onMoodChange: applyMood,
   onBookmarkSelect: jumpToBookmark,
   onNavModeChange: setNavMode,
+  onOrbitToolChange: (tool) => {
+    store.setOrbitTool(tool);
+    engine.setOrbitTool(tool);
+  },
+  onRoofStyleChange: (style) => {
+    store.setRoofStyle(style);
+    applySceneVisibility();
+  },
   onLayerToggle: (layer, visible) => {
     store.setLayerVisibility(layer, visible);
     applySceneVisibility();
@@ -159,16 +166,17 @@ loadDreamHouseScene({
   .then((loaded) => {
     sceneHandle = loaded;
     livingWorld.setEntities({
-      swingPivot: loaded.swingPivot,
       boatRoot: loaded.boatRoot,
       flameMeshes: loaded.flameMeshes,
+      waterfowlNodes: loaded.waterfowlNodes,
     });
     store.setLoading({ label: '正在构建游戏级物理碰撞网格…' });
     setTimeout(() => {
       walkController.buildOctree(loaded.colliderGroup);
+      applySceneVisibility();
       applyMood('afternoon');
       store.setLoading({ visible: false, progress: 100, label: '100%' });
-      store.setStatus('加载完成 · v9 东西厢平顶大露台(254.6m²) + 2F主卧隔音套房 + 全平客厅与平整门窗');
+      store.setStatus('加载完成 · v10 L型二层双套房 + 景观绿屋顶 + 三套屋顶造型一键切换');
     }, 60);
   })
   .catch((err) => {
@@ -188,7 +196,6 @@ function animate() {
   doorSystem.update(dt, engine.refreshShadows);
   livingWorld.update(dt, elapsed, {
     navMode,
-    isSwinging: walkController.getIsSwinging(),
     hasCameraAnim: engine.hasCameraAnimation(),
     prefersReducedMotion,
   });
@@ -199,10 +206,9 @@ function animate() {
     engine.orbit.update();
   } else {
     walkController.update(dt, hud.getMoveKeys(), {
-      swingPivot: livingWorld.getSwingPivot(),
       prefersReducedMotion,
     });
-    lastPromptState = walkController.evaluatePrompt(livingWorld.getSwingPivot());
+    lastPromptState = walkController.evaluatePrompt();
     hud.setWalkPrompt(lastPromptState.promptText);
   }
 

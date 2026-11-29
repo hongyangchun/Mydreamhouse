@@ -1,4 +1,6 @@
-import { BOOKMARKS, MOOD_PRESETS, NAV_MODES } from '../config/presets.js';
+import { BOOKMARKS, MOOD_PRESETS, NAV_MODES, ORBIT_TOOLS, ROOF_STYLES } from '../config/presets.js';
+
+const TABS = ['views', 'moods', 'layers'];
 
 /**
  * Centralized Single-Source-of-Truth store for all viewer UI & mode state.
@@ -7,7 +9,10 @@ import { BOOKMARKS, MOOD_PRESETS, NAV_MODES } from '../config/presets.js';
 export function createViewerStore(initialOverrides = {}) {
   const state = {
     navMode: 'orbit',
+    orbitTool: 'rotate',
+    activeTab: 'views',
     mood: 'afternoon',
+    roofStyle: 'aman',
     bookmark: 'aerial',
     drawerOpen: false,
     visibility: {
@@ -17,7 +22,7 @@ export function createViewerStore(initialOverrides = {}) {
     },
     clayMode: false,
     audioEnabled: false,
-    statusMessage: '拖拽旋转 · 滚轮缩放 · 点底部快捷条或右上设置面板自由探索',
+    statusMessage: '左键旋转 · 切换「拖动」可平移看细节 · 滚轮指向缩放',
     loading: {
       visible: true,
       progress: 0,
@@ -53,10 +58,31 @@ export function createViewerStore(initialOverrides = {}) {
     if (mode === 'walk') {
       state.visibility.roof = true;
       state.visibility.secondFloor = true;
-      state.statusMessage = '进入第一人称漫游：可上二楼、过空中吊桥进树屋，靠近秋千按 E 荡起来';
+      state.statusMessage = '进入第一人称漫游：可上二楼、过空中吊桥进树屋，赏晚樱庭院、紫藤茶亭与湖面鸭鹅';
     } else {
-      state.statusMessage = '轨道俯瞰模式：拖拽旋转 · 滚轮缩放 · 右键平移';
+      state.statusMessage =
+        state.orbitTool === 'pan'
+          ? '拖动平移模式：左键拖动画布自由巡视细节 · 滚轮指向缩放 · 右键旋转'
+          : '轨道俯瞰模式：左键旋转 · 切换「拖动」平移看细节 · 滚轮指向缩放';
     }
+    notify();
+  }
+
+  function setOrbitTool(tool) {
+    if (!ORBIT_TOOLS.includes(tool)) return;
+    state.orbitTool = tool;
+    if (state.navMode !== 'walk') {
+      state.statusMessage =
+        tool === 'pan'
+          ? '拖动平移模式：左键拖动画布自由巡视细节 · 滚轮指向缩放 · 右键旋转'
+          : '旋转视角模式：左键围绕庭院旋转 · 右键可随时平移';
+    }
+    notify();
+  }
+
+  function setActiveTab(tab) {
+    if (!TABS.includes(tab)) return;
+    state.activeTab = tab;
     notify();
   }
 
@@ -90,6 +116,16 @@ export function createViewerStore(initialOverrides = {}) {
 
   function toggleDrawer() {
     setDrawerOpen(!state.drawerOpen);
+  }
+
+  function setRoofStyle(style) {
+    const cfg = ROOF_STYLES[style];
+    if (!cfg) return;
+    state.roofStyle = style;
+    state.visibility.roof = true;
+    state.visibility.secondFloor = true;
+    state.statusMessage = `已切换屋顶造型：${cfg.label}`;
+    notify();
   }
 
   function setLayerVisibility(layer, visible) {
@@ -128,7 +164,10 @@ export function createViewerStore(initialOverrides = {}) {
     getState,
     subscribe,
     setNavMode,
+    setOrbitTool,
+    setActiveTab,
     setMood,
+    setRoofStyle,
     selectBookmark,
     setDrawerOpen,
     toggleDrawer,

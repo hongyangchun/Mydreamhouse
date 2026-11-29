@@ -21,8 +21,12 @@ class TestBlueprintGeneration(unittest.TestCase):
         self.assertIn(f"+{scene_spec.FLOOR2_Z:.3f}", svg_text)
         self.assertIn(f"+{scene_spec.TOP2_Z:.3f}", svg_text)
         self.assertIn(f"+{scene_spec.CHIMNEY_TOP_Z:.3f}", svg_text)
-        for panel in ("A · 一层建筑施工平面图", "B · 二层全通屋顶露台", "C · 场地总平面", "D · 南向建筑立面", "E · 建筑面积表"):
+        for panel in ("A · 一层建筑施工平面图", "B · 二层L型双套房", "C · 场地总平面", "D · 南向建筑立面", "E · 建筑面积表"):
             self.assertIn(panel, svg_text)
+        self.assertIn("高大晚樱树", svg_text)
+        self.assertIn("东林紫藤茶亭", svg_text)
+        self.assertIn("景观绿屋顶", svg_text)
+        self.assertNotIn("星空篝火坑", svg_text)
 
 
 if __name__ == "__main__":

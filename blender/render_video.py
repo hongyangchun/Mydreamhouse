@@ -85,7 +85,7 @@ def setup_fast_eevee(samples: int = 6):
                 except Exception:
                     pass
 
-    no_shadow = {"Light_Foyer", "Light_Elder", "Light_Bed2", "Light_Bed3", "Light_Kitchen", "Light_Study", "Light_Veranda", "Light_Pier", "Light_Tea2F"}
+    no_shadow = {"Light_Foyer", "Light_Elder", "Light_Guest1F", "Light_Closet2F", "Light_EastSuite2F", "Light_Kitchen", "Light_Study", "Light_Veranda", "Light_Pier", "Light_Tea2F"}
     for obj in bpy.data.objects:
         if obj.type == "LIGHT" and obj.name in no_shadow:
             obj.data.use_shadow = False
@@ -113,7 +113,9 @@ def render_sampled_shot(
         raise RuntimeError(f"Missing camera: {cam_name}")
     scene.camera = cam
 
-    set_collection_render_visible(COLLECTIONS["roofMain"], roof_visible)
+    set_collection_render_visible(COLLECTIONS["roofAman"], roof_visible)
+    set_collection_render_visible(COLLECTIONS["roofModern"], False)
+    set_collection_render_visible(COLLECTIONS["roofHybrid"], False)
     set_collection_render_visible(COLLECTIONS["secondFloor"], second_visible)
     set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)

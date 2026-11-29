@@ -116,15 +116,74 @@ export function createAtmosphereParticles({ scene }) {
     steamSprites.push({ sp, t: i / 14, ox: (Math.random() - 0.5) * 1.6, oz: (Math.random() - 0.5) * 1.4 });
   }
 
+  // Fine Drizzle Streaks & Expanding Raindrop Water Ripples
+  const rainCount = 850;
+  const rainPos = new Float32Array(rainCount * 6);
+  const rainDrops = [];
+  for (let i = 0; i < rainCount; i++) {
+    const x = (Math.random() - 0.5) * 76;
+    const y = Math.random() * 28;
+    const z = (Math.random() - 0.5) * 76 - 2;
+    const len = 0.55 + Math.random() * 0.35;
+    rainPos[i * 6] = x;
+    rainPos[i * 6 + 1] = y;
+    rainPos[i * 6 + 2] = z;
+    rainPos[i * 6 + 3] = x + 0.08;
+    rainPos[i * 6 + 4] = y + len;
+    rainPos[i * 6 + 5] = z + 0.03;
+    rainDrops.push({ vy: 19.0 + Math.random() * 5.0, len });
+  }
+  const rainGeom = new THREE.BufferGeometry();
+  rainGeom.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainLines = new THREE.LineSegments(
+    rainGeom,
+    new THREE.LineBasicMaterial({ color: '#d4e4ef', transparent: true, opacity: 0.34, depthWrite: false })
+  );
+  rainLines.visible = false;
+  scene.add(rainLines);
+
+  const rippleGeo = new THREE.RingGeometry(0.65, 1.0, 20);
+  rippleGeo.rotateX(-Math.PI / 2);
+  const rainRipples = [];
+  for (let i = 0; i < 28; i++) {
+    let rx, ry, rz;
+    if (i < 16) {
+      rx = (Math.random() - 0.5) * 28;
+      ry = -1.135;
+      rz = 18.0 + Math.random() * 14.0;
+    } else if (i < 24) {
+      rx = -22.0 + (Math.random() - 0.5) * 8.0;
+      ry = -0.335;
+      rz = 6.8 + (Math.random() - 0.5) * 9.0;
+    } else {
+      rx = -4.45 + (Math.random() - 0.5) * 2.6;
+      ry = 0.11;
+      rz = 0.45 + (Math.random() - 0.5) * 1.0;
+    }
+    const rMesh = new THREE.Mesh(
+      rippleGeo,
+      new THREE.MeshBasicMaterial({ color: '#dceef6', transparent: true, opacity: 0.0, depthWrite: false })
+    );
+    rMesh.position.set(rx, ry, rz);
+    rMesh.visible = false;
+    scene.add(rMesh);
+    rainRipples.push({ mesh: rMesh, phase: i / 28, speed: 0.8 + Math.random() * 0.6 });
+  }
+
   let activeMood = 'afternoon';
   const [chimneyX, chimneyY, chimneyZ] = LANDMARKS.chimneyFlue;
   const [onsenX, onsenY, onsenZ] = LANDMARKS.onsen2F;
 
   function setMood(moodKey) {
     activeMood = moodKey;
+    const isRain = moodKey === 'rain';
     starfieldPoints.visible = moodKey === 'night';
     fireflyPoints.visible = moodKey === 'night';
     snowPoints.visible = moodKey === 'snow';
+    rainLines.visible = isRain;
+    rainRipples.forEach((r) => {
+      r.mesh.visible = isRain;
+    });
   }
 
   function update(dt, elapsed, prefersReducedMotion) {
@@ -192,6 +251,31 @@ export function createAtmosphereParticles({ scene }) {
         attr.setXYZ(i, x, y, nextZ);
       }
       attr.needsUpdate = true;
+    }
+
+    if (rainLines.visible) {
+      const attr = rainLines.geometry.attributes.position;
+      for (let i = 0; i < rainDrops.length; i++) {
+        const rd = rainDrops[i];
+        let x = attr.getX(i * 2) - 1.6 * dt;
+        let y = attr.getY(i * 2) - rd.vy * dt;
+        let z = attr.getZ(i * 2) - 0.6 * dt;
+        if (y < -1.2) {
+          y = 26.0 + Math.random() * 2.0;
+          x = (Math.random() - 0.5) * 76;
+          z = (Math.random() - 0.5) * 76 - 2;
+        }
+        attr.setXYZ(i * 2, x, y, z);
+        attr.setXYZ(i * 2 + 1, x + 0.08, y + rd.len, z + 0.03);
+      }
+      attr.needsUpdate = true;
+      for (let i = 0; i < rainRipples.length; i++) {
+        const r = rainRipples[i];
+        r.phase = (r.phase + dt * r.speed) % 1.0;
+        const sc = 0.06 + r.phase * 0.24;
+        r.mesh.scale.set(sc, sc, 1);
+        r.mesh.material.opacity = (1.0 - r.phase) * 0.38;
+      }
     }
   }
 

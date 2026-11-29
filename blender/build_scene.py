@@ -13,7 +13,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 from scene_spec import BLEND_FILE, COLLECTION_NAMES, COLLECTIONS, GLB_FILE  # noqa: E402
-from config import clear_scene, configure_cycles_metal  # noqa: E402
+from config import clear_scene, configure_cycles_metal, set_collection_render_visible  # noqa: E402
 from materials import build_materials, prepare_materials_for_gltf  # noqa: E402
 from terrain_water import build_terrain_and_water  # noqa: E402
 from architecture import build_architecture  # noqa: E402
@@ -38,10 +38,13 @@ def build_in_memory():
     apply_lighting_preset("afternoon")
     configure_cycles_metal(samples=64, use_denoising=True, adaptive_threshold=0.025)
 
-    # Hide invisible ramp colliders from Blender Cycles/EEVEE renders (Three.js reads them via userData.collider_only!)
+    # Hide invisible ramp colliders & inactive roof variants during Blender renders
     col_colliders = bpy.data.collections.get(COLLECTIONS["collidersWalkable"])
     if col_colliders:
         col_colliders.hide_render = True
+    set_collection_render_visible(COLLECTIONS["roofAman"], True)
+    set_collection_render_visible(COLLECTIONS["roofModern"], False)
+    set_collection_render_visible(COLLECTIONS["roofHybrid"], False)
     return mats, col_colliders
 
 
@@ -68,10 +71,12 @@ def main():
     for o in to_remove:
         bpy.data.objects.remove(o, do_unlink=True)
 
-    # Make sure Colliders_Walkable are exported into GLB so Three.js builds smooth stair ramps in Octree
+    # Make sure Colliders_Walkable and ALL 3 Roof variants are exported into GLB
     if col_colliders:
         col_colliders.hide_render = False
         col_colliders.hide_viewport = False
+    for rkey in ("roofAman", "roofModern", "roofHybrid"):
+        set_collection_render_visible(COLLECTIONS[rkey], True)
 
     # Downscale embedded WebGL PBR textures in-memory to 512x512 right before GLB export
     # (assets/dream_house.blend was already saved above with full-res textures untouched!).

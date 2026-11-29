@@ -290,6 +290,28 @@ def make_emissive_mat(name: str, color=(1.0, 0.78, 0.44), strength=7.5) -> bpy.t
     return mat
 
 
+def _add_flora_and_wildlife_materials(mats: dict, foliage_pngs: dict):
+    """Register late-cherry blossom, cascading wisteria, and waterfowl plumage/bill materials."""
+    mats["bark_cherry"] = make_textured_mat("TreeBarkCherry", "bark", (0.24, 0.13, 0.12), uv_scale=1.2, tint=(0.58, 0.36, 0.34), roughness=0.72, normal_strength=0.95)
+    mats["foliage_cherry"] = make_foliage_card_mat("FoliageCherryBlossom", foliage_pngs["cherry"], tint=(1.04, 0.96, 0.99), roughness=0.72)
+    mats["foliage_cherry_deep"] = make_foliage_card_mat("FoliageCherryDeep", foliage_pngs["cherry"], tint=(0.96, 0.78, 0.87), roughness=0.72)
+    mats["cherry_petal"] = make_foliage_mat("CherryPetalPink", (0.96, 0.68, 0.78), rough=0.52, subsurf=0.35)
+
+    mats["wisteria_vine"] = make_textured_mat("WisteriaVineBark", "bark", (0.26, 0.21, 0.16), uv_scale=1.6, tint=(0.68, 0.60, 0.50), roughness=0.88, normal_strength=1.0)
+    mats["foliage_wisteria"] = make_foliage_card_mat("FoliageWisteriaBlossom", foliage_pngs["wisteria"], tint=(1.02, 0.94, 1.08), roughness=0.72)
+    mats["foliage_wisteria_deep"] = make_foliage_card_mat("FoliageWisteriaDeep", foliage_pngs["wisteria"], tint=(0.86, 0.74, 1.04), roughness=0.72)
+    mats["foliage_wisteria_leaf"] = make_foliage_card_mat("FoliageWisteriaLeaf", foliage_pngs["broadleaf"], tint=(0.86, 1.05, 0.78), roughness=0.76)
+
+    mats["duck_drake_head"] = make_solid_mat("DuckDrakeHead", (0.05, 0.28, 0.18), roughness=0.32, coat=0.35)
+    mats["duck_drake_body"] = make_solid_mat("DuckDrakeBody", (0.58, 0.56, 0.52), roughness=0.72)
+    mats["duck_drake_breast"] = make_solid_mat("DuckDrakeBreast", (0.36, 0.16, 0.10), roughness=0.72)
+    mats["duck_hen_body"] = make_solid_mat("DuckHenBody", (0.42, 0.30, 0.20), roughness=0.74)
+    mats["goose_white"] = make_solid_mat("GooseWhiteFeather", (0.94, 0.93, 0.89), roughness=0.68)
+    mats["bird_bill_yellow"] = make_solid_mat("BirdBillYellow", (0.86, 0.64, 0.12), roughness=0.38)
+    mats["bird_bill_orange"] = make_solid_mat("BirdBillOrange", (0.90, 0.40, 0.08), roughness=0.36)
+    mats["bird_eye"] = make_solid_mat("BirdEyeDark", (0.03, 0.03, 0.03), roughness=0.10, coat=0.50)
+
+
 def build_materials() -> dict:
     mats = {}
 
@@ -387,6 +409,7 @@ def build_materials() -> dict:
     mats["pet_cat"] = make_solid_mat("PetGingerCat", (0.82, 0.44, 0.16), roughness=0.86)
     mats["koi_orange"] = make_solid_mat("KoiOrange", (0.94, 0.28, 0.06), roughness=0.22, coat=0.60)
     mats["koi_white"] = make_solid_mat("KoiWhite", (0.95, 0.94, 0.92), roughness=0.20, coat=0.60)
+    _add_flora_and_wildlife_materials(mats, foliage_pngs)
 
     # Clay Override Material (Fake User keeps it persisted in .blend)
     mats["clay_override"] = _ensure_clay_material()

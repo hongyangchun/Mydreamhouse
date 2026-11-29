@@ -12,10 +12,11 @@ export function createHudController({
   onWalkLookDelta,
   onWalkPrimaryClick,
   onInteractKey,
-  onSpacePressedInWalk,
   onMoodChange,
   onBookmarkSelect,
   onNavModeChange,
+  onOrbitToolChange,
+  onRoofStyleChange,
   onLayerToggle,
   onClayToggle,
   onAudioToggle,
@@ -25,6 +26,7 @@ export function createHudController({
   const loadPercent = document.getElementById('load-percent');
   const toggleHudBtn = document.getElementById('toggle-hud-btn');
   const controlDrawer = document.getElementById('control-drawer');
+  const orbitToolSection = document.getElementById('orbit-tool-section');
   const walkHint = document.getElementById('walk-hint');
   const fpsCrosshair = document.getElementById('fps-crosshair');
   const doorPrompt = document.getElementById('door-prompt');
@@ -41,8 +43,12 @@ export function createHudController({
   const blueprintDialog = document.getElementById('blueprint-dialog');
   const hudDock = document.getElementById('hud-dock');
 
+  const drawerTabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  const tabPanels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
   const navModeBtns = Array.from(document.querySelectorAll('[data-nav-mode]'));
+  const orbitToolBtns = Array.from(document.querySelectorAll('[data-orbit-tool]'));
   const moodBtns = Array.from(document.querySelectorAll('[data-mood]'));
+  const roofStyleBtns = Array.from(document.querySelectorAll('[data-roof-style]'));
   const bookmarkBtns = Array.from(document.querySelectorAll('[data-cam]'));
 
   const moveKeys = { w: false, a: false, s: false, d: false, shift: false, space: false };
@@ -53,8 +59,16 @@ export function createHudController({
   let walkDragMoved = false;
 
   const unsubscribe = store.subscribe((state) => {
+    const isWalk = state.navMode === 'walk';
+
     navModeBtns.forEach((btn) => {
       const active = btn.dataset.navMode === state.navMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    orbitToolBtns.forEach((btn) => {
+      const active = btn.dataset.orbitTool === state.orbitTool;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
@@ -65,13 +79,33 @@ export function createHudController({
       btn.setAttribute('aria-pressed', String(active));
     });
 
+    roofStyleBtns.forEach((btn) => {
+      const active = btn.dataset.roofStyle === state.roofStyle;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
     bookmarkBtns.forEach((btn) => {
       const active = btn.dataset.cam === state.bookmark;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
 
-    const isWalk = state.navMode === 'walk';
+    drawerTabs.forEach((tab) => {
+      const active = tab.dataset.tab === state.activeTab;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
+
+    tabPanels.forEach((panel) => {
+      const active = panel.dataset.tabpanel === state.activeTab;
+      panel.hidden = !active;
+      if (active) panel.tabIndex = 0;
+      else panel.removeAttribute('tabindex');
+    });
+
+    canvas.classList.toggle('is-pan-tool', !isWalk && state.orbitTool === 'pan');
+    if (orbitToolSection) orbitToolSection.hidden = isWalk;
     if (hudDock) hudDock.hidden = isWalk;
     if (walkHint) walkHint.hidden = !isWalk;
     if (fpsCrosshair) fpsCrosshair.hidden = !isWalk;
@@ -79,7 +113,7 @@ export function createHudController({
 
     if (toggleHudBtn && controlDrawer) {
       toggleHudBtn.setAttribute('aria-expanded', String(state.drawerOpen));
-      toggleHudBtn.textContent = state.drawerOpen ? '收起面板' : '设置面板';
+      toggleHudBtn.textContent = state.drawerOpen ? '收起面板' : '控制面板';
       controlDrawer.hidden = !state.drawerOpen;
     }
 
@@ -139,7 +173,7 @@ export function createHudController({
     onWalkPrimaryClick();
     if (!isPointerLocked()) {
       requestPointerLock(() => {
-        store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · E 开关门/荡秋千');
+        store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · E 开关门');
       });
     }
   }
@@ -155,7 +189,6 @@ export function createHudController({
       moveKeys.space = true;
       if (store.getState().navMode === 'walk') {
         e.preventDefault();
-        onSpacePressedInWalk();
       }
     }
     if (k === 'e' && store.getState().navMode === 'walk') {
@@ -173,6 +206,19 @@ export function createHudController({
     if (e.code === 'Space') moveKeys.space = false;
   }
 
+  function handleTabKeyDown(e, idx) {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % drawerTabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + drawerTabs.length) % drawerTabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = drawerTabs.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextTab = drawerTabs[nextIdx];
+    store.setActiveTab(nextTab.dataset.tab);
+    nextTab.focus();
+  }
+
   canvas.addEventListener('pointerdown', handlePointerDown);
   window.addEventListener('pointermove', handlePointerMove);
   window.addEventListener('pointerup', handlePointerUp);
@@ -181,8 +227,14 @@ export function createHudController({
   window.addEventListener('keyup', handleKeyUp);
 
   toggleHudBtn?.addEventListener('click', () => store.toggleDrawer());
+  drawerTabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => store.setActiveTab(tab.dataset.tab));
+    tab.addEventListener('keydown', (e) => handleTabKeyDown(e, idx));
+  });
   navModeBtns.forEach((btn) => btn.addEventListener('click', () => onNavModeChange(btn.dataset.navMode)));
+  orbitToolBtns.forEach((btn) => btn.addEventListener('click', () => onOrbitToolChange(btn.dataset.orbitTool)));
   moodBtns.forEach((btn) => btn.addEventListener('click', () => onMoodChange(btn.dataset.mood)));
+  roofStyleBtns.forEach((btn) => btn.addEventListener('click', () => onRoofStyleChange(btn.dataset.roofStyle)));
   bookmarkBtns.forEach((btn) => btn.addEventListener('click', () => onBookmarkSelect(btn.dataset.cam)));
 
   swRoof?.addEventListener('change', () => onLayerToggle('roof', swRoof.checked));

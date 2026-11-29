@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector
 
 from config import link_obj, set_color_management
-from scene_spec import HDRI_DIR, PAVILION_POS, TREEHOUSE_POS, SWING_POS, SE_FIREPIT_POS, ONSEN_2F_POS
+from scene_spec import HDRI_DIR, PAVILION_POS, TREEHOUSE_POS, CHERRY_TREE_POS, ONSEN_2F_POS
 
 
 def _get_or_create_world() -> bpy.types.World:
@@ -74,22 +74,22 @@ def _ensure_practical_lights():
         ("Light_Fireplace", (-4.4, 9.9, 1.05), 110.0, 0.28),
         ("Light_Kitchen", (-10.2, 1.5, 3.1), 105.0, 0.45),
         ("Light_Foyer", (-10.2, 12.6, 3.1), 70.0, 0.40),
-        ("Light_Study", (10.2, 1.2, 3.1), 90.0, 0.45),
-        ("Light_Elder", (5.4, 9.2, 3.0), 65.0, 0.40),
-        ("Light_Bed2", (11.0, 11.0, 3.0), 60.0, 0.40),
-        ("Light_Bed3", (11.0, 5.2, 3.0), 60.0, 0.40),
-        ("Light_Master2F", (-1.2, 10.2, 6.6), 115.0, 0.50),
-        ("Light_Tea2F", (4.4, 11.0, 6.5), 95.0, 0.45),
+        ("Light_Study", (10.2, 4.0, 3.1), 90.0, 0.45),
+        ("Light_Guest1F", (5.5, 9.6, 3.0), 65.0, 0.40),
+        ("Light_Elder", (10.8, 10.8, 3.0), 65.0, 0.40),
+        ("Light_Master2F", (-2.4, 10.6, 6.6), 115.0, 0.50),
+        ("Light_Closet2F", (-7.7, 9.2, 6.5), 75.0, 0.40),
+        ("Light_Tea2F", (2.6, 9.4, 6.5), 95.0, 0.45),
+        ("Light_EastSuite2F", (9.8, 9.5, 6.5), 75.0, 0.40),
         ("Light_Veranda", (0.0, 6.0, 3.35), 80.0, 0.50),
         ("Light_Pavilion", (PAVILION_POS[0], PAVILION_POS[1], 2.50), 125.0, 0.35),
         ("Light_Treehouse", (TREEHOUSE_POS[0], TREEHOUSE_POS[1], 5.85), 125.0, 0.40),
         ("Light_Pier", (0.0, -23.5, 1.35), 75.0, 0.35),
-        ("Light_CourtyardSwing", (SWING_POS[0], SWING_POS[1], 2.25), 65.0, 0.35),
+        ("Light_CourtyardCherry", (CHERRY_TREE_POS[0], CHERRY_TREE_POS[1], 1.05), 110.0, 0.45),
         ("Light_LakesideBench", (-10.8, -12.6, 1.10), 50.0, 0.30),
         ("Light_EastForestDeck", (24.6, 1.50, 1.50), 70.0, 0.35),
-        ("Light_Pergola2F", (8.8, 10.4, 6.45), 75.0, 0.40),
+        ("Light_Pergola2F", (10.2, 3.2, 5.2), 75.0, 0.40),
         ("Light_Carport", (-23.5, 13.0, 2.75), 90.0, 0.45),
-        ("Light_SEFirePit", (SE_FIREPIT_POS[0], SE_FIREPIT_POS[1], 0.85), 95.0, 0.30),
         ("Light_Onsen2F", (ONSEN_2F_POS[0], ONSEN_2F_POS[1], 5.15), 75.0, 0.35),
         ("Light_Skybridge", (11.2, 15.7, 5.05), 55.0, 0.30),
         ("Light_LakeBoat", (5.05, -27.0, -0.25), 55.0, 0.25),

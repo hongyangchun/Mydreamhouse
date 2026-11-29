@@ -6,15 +6,14 @@ Lattice Railings, Carved Benches & Tasseled Red Silk Lantern.
 import math
 import bpy
 import bmesh
-from mathutils import Vector, Matrix
+from mathutils import Euler, Vector, Matrix
 
 from config import NAT_LAKE_Z, PAVILION_POS, link_obj
 from scene_spec import (
     BAMBOO_FOUNTAIN_POS,
+    CHERRY_TREE_POS,
     ENTRANCE_STELE_POS,
     LAKE_BOAT_POS,
-    SE_FIREPIT_POS,
-    SWING_POS,
     art_lake_point,
 )
 from terrain_water import terrain_height_at
@@ -26,6 +25,7 @@ from mesh_utils import (
     add_walkable_collider_box,
     append_bm_box,
     create_mesh_obj,
+    instantiate_mesh,
 )
 
 
@@ -435,60 +435,146 @@ def _build_south_bridge_and_boat(mats: dict, col: str):
         bp.parent = boat_root
 
 
-def _build_courtyard_swing_and_pool(mats: dict, col: str):
-    """Build the interactive courtyard swing (`Swing_Pivot`), outdoor dining deck and mirror pool."""
+def _append_scaled_ellipsoid(
+    bm: bmesh.types.BMesh,
+    center: tuple,
+    radii: tuple,
+    mat_idx: int,
+    subdivisions: int = 2,
+    rot_euler: tuple = (0.0, 0.0, 0.0),
+):
+    """Append a smoothly sculpted ellipsoid part into `bm` with material assignment."""
+    res = bmesh.ops.create_icosphere(bm, subdivisions=subdivisions, radius=1.0)
+    rot_m = Euler(rot_euler, "XYZ").to_matrix()
+    cx, cy, cz = center
+    rx, ry, rz = radii
+    for v in res["verts"]:
+        local = Vector((v.co.x * rx, v.co.y * ry, v.co.z * rz))
+        v.co = (rot_m @ local) + Vector((cx, cy, cz))
+        for f in v.link_faces:
+            f.material_index = mat_idx
+            f.smooth = True
+
+
+def _append_neck_tube(bm: bmesh.types.BMesh, pts: list, radii: list, segs: int, mat_idx: int):
+    """Append a smoothly lofted S-curve bird neck tube."""
+    rings = []
+    for idx, (pt, rad) in enumerate(zip(pts, radii)):
+        t_dir = (pts[1] - pts[0]) if idx == 0 else (pts[-1] - pts[-2]) if idx == len(pts) - 1 else (pts[idx + 1] - pts[idx - 1])
+        tangent = t_dir.normalized() if t_dir.length > 1e-5 else Vector((0, 0, 1))
+        up = Vector((1, 0, 0)) if abs(tangent.x) < 0.85 else Vector((0, 1, 0))
+        u_ax = tangent.cross(up).normalized()
+        v_ax = tangent.cross(u_ax).normalized()
+        rings.append([
+            bm.verts.new(pt + (u_ax * math.cos(2 * math.pi * s / segs) + v_ax * math.sin(2 * math.pi * s / segs)) * rad)
+            for s in range(segs)
+        ])
+    for r_i in range(len(rings) - 1):
+        r0, r1 = rings[r_i], rings[r_i + 1]
+        for s in range(segs):
+            s2 = (s + 1) % segs
+            f = bm.faces.new((r0[s], r0[s2], r1[s2], r1[s]))
+            f.material_index = mat_idx
+            f.smooth = True
+
+
+def _build_waterfowl_archetype(name: str, kind: str, mats: dict) -> bpy.types.Object:
+    """Build a multi-material swimming duck or white goose facing -Y (Three.js +Z forward)."""
+    bm = bmesh.new()
+    if kind == "goose_white":
+        mat_list = [mats["goose_white"], mats["goose_white"], mats["goose_white"], mats["bird_bill_orange"], mats["bird_eye"]]
+        _append_scaled_ellipsoid(bm, (0.0, 0.03, 0.06), (0.145, 0.30, 0.125), 0, subdivisions=2)
+        _append_scaled_ellipsoid(bm, (0.0, 0.08, 0.115), (0.115, 0.22, 0.085), 0, subdivisions=2, rot_euler=(-0.10, 0.0, 0.0))
+        _append_scaled_ellipsoid(bm, (0.0, 0.34, 0.175), (0.062, 0.12, 0.042), 0, subdivisions=2, rot_euler=(-0.48, 0.0, 0.0))
+        neck_pts = [Vector((0.0, -0.20, 0.11)), Vector((0.0, -0.27, 0.26)), Vector((0.0, -0.24, 0.43)), Vector((0.0, -0.29, 0.56))]
+        _append_neck_tube(bm, neck_pts, [0.068, 0.048, 0.040, 0.038], segs=10, mat_idx=2)
+        _append_scaled_ellipsoid(bm, (0.0, -0.31, 0.585), (0.048, 0.072, 0.046), 2, subdivisions=2)
+        _append_scaled_ellipsoid(bm, (0.0, -0.40, 0.570), (0.028, 0.065, 0.019), 3, subdivisions=2, rot_euler=(0.12, 0.0, 0.0))
+        _append_scaled_ellipsoid(bm, (0.0, -0.355, 0.605), (0.018, 0.018, 0.016), 3, subdivisions=1)
+        for ex in (-0.036, 0.036):
+            _append_scaled_ellipsoid(bm, (ex, -0.34, 0.602), (0.008, 0.008, 0.008), 4, subdivisions=1)
+    else:
+        is_drake = kind == "duck_drake"
+        mat_list = [
+            mats["duck_drake_body"] if is_drake else mats["duck_hen_body"],
+            mats["duck_drake_breast"] if is_drake else mats["duck_hen_body"],
+            mats["duck_drake_head"] if is_drake else mats["duck_hen_body"],
+            mats["bird_bill_yellow"],
+            mats["bird_eye"],
+        ]
+        _append_scaled_ellipsoid(bm, (0.0, 0.02, 0.04), (0.105, 0.205, 0.088), 0, subdivisions=2)
+        _append_scaled_ellipsoid(bm, (0.0, -0.12, 0.065), (0.088, 0.095, 0.072), 1, subdivisions=2)
+        _append_scaled_ellipsoid(bm, (0.0, 0.05, 0.082), (0.082, 0.145, 0.052), 0, subdivisions=2)
+        _append_scaled_ellipsoid(bm, (0.0, 0.22, 0.105), (0.042, 0.085, 0.026), 0, subdivisions=1, rot_euler=(-0.42, 0.0, 0.0))
+        neck_pts = [Vector((0.0, -0.14, 0.10)), Vector((0.0, -0.17, 0.18)), Vector((0.0, -0.185, 0.245))]
+        _append_neck_tube(bm, neck_pts, [0.052, 0.038, 0.036], segs=9, mat_idx=2)
+        _append_scaled_ellipsoid(bm, (0.0, -0.20, 0.258), (0.042, 0.058, 0.040), 2, subdivisions=2)
+        _append_scaled_ellipsoid(bm, (0.0, -0.268, 0.244), (0.026, 0.048, 0.014), 3, subdivisions=1, rot_euler=(0.10, 0.0, 0.0))
+        for ex in (-0.032, 0.032):
+            _append_scaled_ellipsoid(bm, (ex, -0.22, 0.270), (0.007, 0.007, 0.007), 4, subdivisions=1)
+
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    for m in mat_list:
+        obj.data.materials.append(m)
+    obj.location = Vector((0.0, 0.0, -50.0))
+    link_obj(obj, "Courtyard_Bridge")
+    return obj
+
+
+def _build_lake_waterfowl(mats: dict, col: str):
+    """Spawn a flock of 7 swimming ducks and 3 white geese on the south natural lake."""
+    drake = _build_waterfowl_archetype("Src_Waterfowl_DuckDrake", "duck_drake", mats)
+    hen = _build_waterfowl_archetype("Src_Waterfowl_DuckHen", "duck_hen", mats)
+    goose = _build_waterfowl_archetype("Src_Waterfowl_GooseWhite", "goose_white", mats)
+
+    duck_placements = (
+        (drake, 10.2, -24.2, 22.0, 1.05),
+        (hen,   11.1, -24.9, 18.0, 0.96),
+        (drake, 12.1, -25.4, 12.0, 1.02),
+        (hen,   10.6, -26.2, 28.0, 0.94),
+        (hen,   12.8, -26.4, 6.0,  0.98),
+        (drake, 11.7, -27.4, 34.0, 1.04),
+        (hen,   13.3, -27.6, 15.0, 0.95),
+    )
+    for idx, (src, dx, dy, rot_deg, sc) in enumerate(duck_placements):
+        instantiate_mesh(f"Waterfowl_Duck_{idx}", src, (dx, dy, NAT_LAKE_Z - 0.01), rot_z_deg=rot_deg, scale=(sc, sc, sc), collection=col)
+
+    goose_placements = (
+        (-8.6,  -23.4, -24.0, 1.08),
+        (-9.6,  -24.8, -20.0, 1.02),
+        (-10.8, -26.1, -18.0, 1.00),
+    )
+    for idx, (gx, gy, rot_deg, sc) in enumerate(goose_placements):
+        instantiate_mesh(f"Waterfowl_Goose_{idx}", goose, (gx, gy, NAT_LAKE_Z - 0.015), rot_z_deg=rot_deg, scale=(sc, sc, sc), collection=col)
+
+
+def _build_courtyard_cherry_bed_and_pool(mats: dict, col: str):
+    """Build the courtyard late-cherry planter bed, outdoor dining deck, and shallow mirror pool."""
     stone = mats["bluestone"]
     teak = mats["wood_teak"]
     walnut = mats["wood_walnut"]
-    cedar = mats["wood_cedar"]
     rock = mats["boulder_rock"]
     lantern = mats["warm_lantern"]
 
-    sw_x, sw_y, _ = SWING_POS
-    sw_rot = -22.0
-    ang_sw = math.radians(sw_rot)
-    ca_s, sa_s = math.cos(ang_sw), math.sin(ang_sw)
-    add_box("Courtyard_Swing_Pad", (sw_x, sw_y, 0.025), (2.95, 2.35, 0.04), mat=stone, collection=col, rot_z_deg=sw_rot, bevel=0.01)
-    for sy_step in (-1.15, -0.45):
-        add_box(f"SteppingStone_Swing_{sy_step:.2f}", (sw_x - 0.15, sy_step, 0.045), (1.05, 0.48, 0.03), mat=mats["travertine"], collection=col, bevel=0.008)
-    for side_s, sx_l in (("L", -1.12), ("R", 1.12)):
-        for fy in (-0.62, 0.62):
-            px_w = sw_x + sx_l * ca_s - fy * sa_s
-            py_w = sw_y + sx_l * sa_s + fy * ca_s
-            tilt_x = math.radians(13.0 if fy < 0 else -13.0)
-            p_obj = add_box(f"Swing_Post_{side_s}_{fy:.1f}", (px_w, py_w, 1.28), (0.10, 0.10, 2.58), mat=walnut, collection=col, bevel=0.01)
-            p_obj.location = Vector((
-                sw_x + sx_l * ca_s - (fy * 0.52) * sa_s,
-                sw_y + sx_l * sa_s + (fy * 0.52) * ca_s,
-                1.28,
-            ))
-            p_obj.rotation_euler = (tilt_x, 0.0, ang_sw)
-        add_box(f"Swing_Plinth_{side_s}", (sw_x + sx_l * ca_s, sw_y + sx_l * sa_s, 0.07), (0.24, 1.48, 0.08), mat=mats["plinth_granite"], collection=col, rot_z_deg=sw_rot)
-        add_cylinder(f"Swing_Lantern_{side_s}", (sw_x + sx_l * 0.88 * ca_s, sw_y + sx_l * 0.88 * sa_s, 2.38), 0.09, 0.16, mat=lantern, collection=col, segments=12)
-    add_box("Swing_TopBeam", (sw_x, sw_y, 2.54), (2.72, 0.14, 0.15), mat=walnut, collection=col, rot_z_deg=sw_rot, bevel=0.012)
-    for ts_o in (-0.34, 0.0, 0.34):
-        add_box(f"Swing_Trellis_{ts_o:.2f}", (sw_x - ts_o * sa_s, sw_y + ts_o * ca_s, 2.66), (2.90, 0.06, 0.08), mat=cedar, collection=col, rot_z_deg=sw_rot)
-    swing_pivot = bpy.data.objects.new("Swing_Pivot", None)
-    link_obj(swing_pivot, col)
-    swing_pivot.location = Vector((sw_x, sw_y, 2.54))
-    swing_pivot.rotation_euler = (0.0, 0.0, ang_sw)
-    for rx_o in (-0.72, 0.72):
-        for ry_o in (-0.22, 0.22):
-            r_obj = add_cylinder(f"Swing_Rope_{rx_o:.1f}_{ry_o:.1f}", (rx_o, ry_o, -1.04), 0.013, 2.08, mat=mats["brass_handle"], collection=col, segments=8)
-            r_obj.parent = swing_pivot
-    sf_obj = add_box("Swing_SeatFrame", (0.0, 0.0, -2.08), (1.54, 0.62, 0.07), mat=teak, collection=col, bevel=0.015)
-    sp_obj = add_box("Swing_SeatPad", (0.0, 0.0, -2.015), (1.44, 0.54, 0.07), mat=mats["fabric_linen"], collection=col, bevel=0.025)
-    sb_obj = add_box("Swing_SeatBack", (0.0, 0.27, -1.76), (1.50, 0.07, 0.46), mat=teak, collection=col, bevel=0.015)
-    for obj_s in (sf_obj, sp_obj, sb_obj):
-        obj_s.parent = swing_pivot
-    for px_o in (-0.42, 0.42):
-        pil = add_box(
-            f"Swing_Pillow_{px_o:.2f}",
-            (px_o, 0.14, -1.86),
-            (0.38, 0.14, 0.30),
-            mat=mats["fabric_terracotta"], collection=col, rot_z_deg=(8.0 if px_o < 0 else -8.0), bevel=0.03,
-        )
-        pil.parent = swing_pivot
+    cx_t, cy_t, _ = CHERRY_TREE_POS
+    add_cylinder("Courtyard_Cherry_Curb", (cx_t, cy_t, 0.085), 1.42, 0.13, mat=mats["plinth_granite"], collection=col, segments=28)
+    bm_ms = bmesh.new()
+    bmesh.ops.create_icosphere(bm_ms, subdivisions=3, radius=1.25)
+    for v in bm_ms.verts:
+        v.co.z = max(0.0, v.co.z * 0.16)
+    ms_obj = create_mesh_obj("Courtyard_Cherry_Moss", bm_ms, mat=mats["moss_velvet"], collection=col, smooth=True)
+    ms_obj.location = Vector((cx_t, cy_t, 0.05))
+    for i, (ang_d, rad_d, sz_p) in enumerate((
+        (0.3, 0.65, 0.11), (1.1, 0.94, 0.09), (2.2, 0.78, 0.10), (3.4, 1.04, 0.11),
+        (4.5, 0.72, 0.08), (5.3, 0.96, 0.10), (0.8, 1.72, 0.08), (2.7, 1.80, 0.09), (4.8, 1.68, 0.08),
+    )):
+        px_p = cx_t + math.cos(ang_d) * rad_d
+        py_p = cy_t + math.sin(ang_d) * rad_d
+        pz_p = 0.18 if rad_d < 1.25 else 0.032
+        add_box(f"Courtyard_Cherry_Petals_{i}", (px_p, py_p, pz_p), (sz_p * 1.4, sz_p, 0.012), mat=mats["cherry_petal"], collection=col, rot_z_deg=i * 37.0)
 
     # Courtyard West Floating Outdoor Dining Deck & Shallow Mirror Pool
     add_box_bounds("Courtyard_DiningDeck", -6.50, -2.50, 0.55, 3.80, 0.02, 0.11, mat=teak, collection=col)
@@ -631,10 +717,9 @@ def _build_east_zen_garden(mats: dict, col: str):
     add_cylinder("Study_BambooFountain_Stream", (fx_b - 0.10, fy_b, 0.48), 0.016, 0.18, mat=mats["water_foam"], collection="Water", segments=8)
 
 
-def _build_entrance_and_firepit(mats: dict, col: str):
-    """Build north road-junction stele, entrance gate piers, SE lakeside fire pit and garden bollards."""
+def _build_entrance_and_bollards(mats: dict, col: str):
+    """Build north road-junction stele, entrance gate piers, and garden bollards."""
     stone = mats["bluestone"]
-    teak = mats["wood_teak"]
     rock = mats["boulder_rock"]
     lantern = mats["warm_lantern"]
 
@@ -651,28 +736,10 @@ def _build_entrance_and_firepit(mats: dict, col: str):
         add_box(f"EntryGate_PierGlow_{gp_side}", (gp_x, 80.50, 1.24), (0.28, 0.28, 0.16), mat=lantern, collection=col)
         add_box(f"EntryGate_PierCap_{gp_side}", (gp_x, 80.50, 1.35), (0.50, 0.50, 0.06), mat=mats["bronze_frame"], collection=col, bevel=0.01)
 
-    fpx, fpy, _ = SE_FIREPIT_POS
-    add_cylinder("SE_FirePit_Pad", (fpx, fpy, 0.03), 2.45, 0.05, mat=stone, collection=col, segments=28)
-    for sy_fp in (-10.65, -9.95):
-        add_box(f"SteppingStone_FirePit_{sy_fp:.2f}", (fpx, sy_fp, 0.045), (1.05, 0.46, 0.028), mat=mats["travertine"], collection=col, bevel=0.008)
-    add_cylinder("SE_FirePit_Ring", (fpx, fpy, 0.22), 0.72, 0.34, mat=mats["plinth_granite"], collection=col, segments=24)
-    add_cylinder("SE_FirePit_Bed", (fpx, fpy, 0.26), 0.56, 0.10, mat=mats["black_matte"], collection=col, segments=20)
-    add_cylinder("SE_FirePit_Ember", (fpx, fpy, 0.33), 0.44, 0.06, mat=mats["fireplace_ember"], collection=col, segments=16)
-    for fi, (fx_o, fy_o, fh_f, tilt_f) in enumerate(((0, 0, 0.38, 4), (-0.12, 0.08, 0.28, -10), (0.14, -0.06, 0.30, 8), (0.04, 0.14, 0.26, -6))):
-        bm_fp = bmesh.new()
-        bmesh.ops.create_cone(bm_fp, cap_ends=True, cap_tris=False, segments=8, radius1=0.09, radius2=0.008, depth=fh_f)
-        fp_f = create_mesh_obj(f"FirePit_Flame_{fi}", bm_fp, mat=mats["fireplace_flame"], collection=col, smooth=True)
-        fp_f.location = Vector((fpx + fx_o, fpy + fy_o, 0.42 + fh_f * 0.4))
-        fp_f.rotation_euler = (math.radians(tilt_f), 0.0, 0.0)
-    for b_idx, ang_fp in enumerate((38.0, 142.0, 218.0, 322.0)):
-        rad_b = math.radians(ang_fp)
-        bx_b, by_b = fpx + 1.72 * math.cos(rad_b), fpy + 1.72 * math.sin(rad_b)
-        add_box(f"SE_FirePit_Bench_{b_idx}", (bx_b, by_b, 0.24), (0.48, 1.18, 0.38), mat=teak, collection=col, rot_z_deg=ang_fp, bevel=0.02)
-
     for bi, (bx_l, by_l) in enumerate((
         (16.95, 0.45), (15.65, 4.10), (15.65, 11.45), (21.15, 11.45),
         (15.75, -4.10), (20.15, 3.30), (20.15, -0.70), (-14.10, 77.50),
-        (-19.70, 77.50), (2.75, -0.15), (-2.30, -0.45), (8.35, -12.6), (12.65, -12.6),
+        (-19.70, 77.50), (2.75, -0.15), (-2.30, -0.45),
     )):
         _add_aman_bollard(f"GardenBollard_{bi}", bx_l, by_l, 0.02, mats["bronze_frame"], lantern, col)
 
@@ -681,8 +748,9 @@ def build_courtyard_and_bridge(mats: dict):
     col = "Courtyard_Bridge"
     _build_courtyard_paths(mats, col)
     _build_south_bridge_and_boat(mats, col)
+    _build_lake_waterfowl(mats, col)
     _add_hex_pavilion(mats)
-    _build_courtyard_swing_and_pool(mats, col)
+    _build_courtyard_cherry_bed_and_pool(mats, col)
     _build_lakeside_bench(mats, col)
     _build_east_zen_garden(mats, col)
-    _build_entrance_and_firepit(mats, col)
+    _build_entrance_and_bollards(mats, col)

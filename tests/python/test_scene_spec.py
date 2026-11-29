@@ -38,14 +38,24 @@ class TestSharedSceneSpec(unittest.TestCase):
 
     def test_collections_order_matches_keys(self):
         cols = self.spec["collections"]
-        self.assertEqual(len(cols["order"]), 14)
+        self.assertEqual(len(cols["order"]), 16)
         self.assertEqual(set(cols["order"]), set(cols["keys"].values()))
+        for rname in ("Roof_Aman", "Roof_Modern", "Roof_Hybrid"):
+            self.assertIn(rname, cols["order"])
+            self.assertIn(rname, self.spec["gltfContract"]["colliderSkipCollections"])
 
     def test_gltf_contract_has_no_obsolete_filters(self):
         skips = self.spec["gltfContract"]["colliderSkipNameSubstrings"]
         self.assertNotIn("Pit_Step_", skips)
         self.assertNotIn("HerbTuft", skips)
+        self.assertNotIn("Swing_Rope", skips)
+        self.assertNotIn("FirePit_Flame", skips)
         self.assertIn("Stair_Tread", skips)
+        self.assertIn("Waterfowl_", skips)
+        self.assertIn("Wisteria_", skips)
+        self.assertIn("courtyardCherry", self.spec["landmarks"])
+        self.assertIn("eastArbor", self.spec["landmarks"])
+        self.assertNotIn("seFirePit", self.spec["landmarks"])
 
 
 class TestBlenderSceneSpecModule(unittest.TestCase):

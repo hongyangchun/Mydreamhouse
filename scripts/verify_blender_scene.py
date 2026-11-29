@@ -22,7 +22,7 @@ import scene_spec  # noqa: E402
 def verify():
     mats, col_colliders = build_scene.build_in_memory()
 
-    # 1. All 14 collections exist and are populated
+    # 1. All 16 collections exist and are populated
     for cname in scene_spec.COLLECTION_NAMES:
         col = bpy.data.collections.get(cname)
         assert col is not None, f"Missing collection: {cname}"
@@ -31,11 +31,14 @@ def verify():
     # 2. All expected interactive doors exist with required custom properties
     doors_col = bpy.data.collections.get(scene_spec.COLLECTIONS["doorsInteractive"])
     doors = list(doors_col.objects)
-    assert len(doors) == 18, f"Expected 18 interactive doors, found {len(doors)}"
+    assert len(doors) == 19, f"Expected 19 interactive doors, found {len(doors)}"
     door_names = {d.name for d in doors}
     for required_door in (
         scene_spec.GLTF_CONTRACT["nodeNames"]["livingSliderDoor"],
         "Door_Master2F_Suite",
+        "Door_Onsen_2F",
+        "Door_Family2F_South",
+        "Door_Bed3_2F",
         "Door_Skybridge_2F",
     ):
         assert required_door in door_names, f"Missing interactive door: {required_door}"
@@ -45,20 +48,35 @@ def verify():
         assert d.get(user_keys["interactiveDoor"]) in ("swing", "slide"), f"Bad door kind on {d.name}"
         assert user_keys["doorLabel"] in d, f"Missing door_label on {d.name}"
 
-    # 3. Critical dynamic & water node names match Web GLTF contract
+    # 3. Critical dynamic & water/botanical/waterfowl node names match Web GLTF contract
     node_names = scene_spec.GLTF_CONTRACT["nodeNames"]
     for obj_name in (
-        node_names["swingPivot"],
+        node_names["courtyardCherry"],
+        node_names["eastArborWisteria"],
+        "EastArbor_Wisteria_Vines",
+        "EastArbor_Wisteria_Blossoms",
         node_names["lakeBoatRoot"],
         node_names["naturalWater"],
         "Water_Artificial",
     ):
         assert bpy.data.objects.get(obj_name) is not None, f"Missing scene object: {obj_name}"
 
-    # 4. All walkable colliders are tagged collider_only=True
+    assert bpy.data.objects.get("Swing_Pivot") is None, "Legacy Swing_Pivot must be removed"
+    assert bpy.data.objects.get("SE_FirePit_Ring") is None, "Legacy SE_FirePit_Ring must be removed"
+    for i in range(7):
+        assert bpy.data.objects.get(f"Waterfowl_Duck_{i}") is not None, f"Missing Waterfowl_Duck_{i}"
+    for i in range(3):
+        assert bpy.data.objects.get(f"Waterfowl_Goose_{i}") is not None, f"Missing Waterfowl_Goose_{i}"
+
+    # 4. All walkable colliders are tagged collider_only=True & L-stair ramps exist
     assert col_colliders is not None and len(col_colliders.objects) > 0
+    collider_names = {c.name for c in col_colliders.objects}
+    for req_col in ("Collider_Stair2F_Flight1", "Collider_Stair2F_Flight2", "Collider_Canopy_Skybridge"):
+        assert req_col in collider_names, f"Missing walkable collider: {req_col}"
     for cobj in col_colliders.objects:
         assert bool(cobj.get(user_keys["colliderOnly"])) is True, f"Collider missing flag: {cobj.name}"
+    assert bpy.data.objects.get("GreenRoof_West_PlantBed") is not None, "Missing West green roof bed"
+    assert bpy.data.objects.get("GreenRoof_East_PlantBed") is not None, "Missing East green roof bed"
 
     # 5. All materials built and textured images loaded cleanly
     assert len(mats) >= 40, f"Expected >= 40 materials, got {len(mats)}"

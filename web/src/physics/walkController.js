@@ -4,8 +4,8 @@ import { Capsule } from 'three/examples/jsm/math/Capsule.js';
 import { PLAYER_CONFIG } from '../config/presets.js';
 
 /**
- * First-person walk physics controller backed by Three.js Octree + Capsule collider,
- * swing riding attachment, and interactive prompt evaluation.
+ * First-person walk physics controller backed by Three.js Octree + Capsule collider
+ * and interactive door prompt evaluation.
  */
 export function createWalkController({ camera, doorSystem, onStatus }) {
   const { radius, height, gravity, stepsPerFrame } = PLAYER_CONFIG;
@@ -20,7 +20,6 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
   const playerVelocity = new THREE.Vector3();
   let playerOnFloor = false;
   let walkBobTime = 0;
-  let isSwinging = false;
 
   // Pre-allocated scratch vectors/boxes to avoid GC churn inside sub-stepped physics loop
   const forward = new THREE.Vector3();
@@ -30,7 +29,6 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
   const pBoxMin = new THREE.Vector3();
   const pBoxMax = new THREE.Vector3();
   const pBox = new THREE.Box3();
-  const seatWorld = new THREE.Vector3();
   const tmpLook = new THREE.Vector3();
 
   function buildOctree(colliderGroup) {
@@ -51,29 +49,7 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
   }
 
   function resetToSpawn() {
-    isSwinging = false;
     placePlayerAt(PLAYER_CONFIG.spawnPos, PLAYER_CONFIG.spawnLookTarget);
-  }
-
-  function setSwinging(enabled) {
-    isSwinging = Boolean(enabled);
-  }
-
-  function getIsSwinging() {
-    return isSwinging;
-  }
-
-  function toggleSwingRide(swingPivot) {
-    if (!swingPivot) return false;
-    if (isSwinging) {
-      isSwinging = false;
-      placePlayerAt(PLAYER_CONFIG.swingOffPos, PLAYER_CONFIG.swingOffLookTarget);
-      if (onStatus) onStatus('已离开中庭秋千，可继续漫步探索');
-    } else {
-      isSwinging = true;
-      if (onStatus) onStatus('已坐上中庭胡桃木秋千：迎风赏红亭与大湖（按 E 或 Space 起身）');
-    }
-    return isSwinging;
   }
 
   function resolveCollisions() {
@@ -111,14 +87,7 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
     }
   }
 
-  function update(dt, moveKeys, { swingPivot, prefersReducedMotion }) {
-    if (isSwinging && swingPivot) {
-      seatWorld.set(0, -2.02 + 0.95, 0.02);
-      swingPivot.localToWorld(seatWorld);
-      camera.position.copy(seatWorld);
-      return;
-    }
-
+  function update(dt, moveKeys, { prefersReducedMotion }) {
     const stepDt = dt / stepsPerFrame;
     camera.getWorldDirection(forward);
     forward.y = 0;
@@ -168,38 +137,22 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
     camera.position.set(playerCollider.end.x, playerCollider.end.y + bobOffset, playerCollider.end.z);
   }
 
-  function evaluatePrompt(swingPivot) {
-    if (isSwinging) {
-      return { hoveredDoor: null, swingInRange: true, promptText: '按 E 或 Space 下秋千' };
-    }
-    const [swX, swZ] = PLAYER_CONFIG.swingInteractCenter;
-    const swingInRange = Boolean(
-      swingPivot &&
-        Math.hypot(camera.position.x - swX, camera.position.z - swZ) < PLAYER_CONFIG.swingInteractRadius &&
-        camera.position.y < PLAYER_CONFIG.swingInteractMaxY
-    );
+  function evaluatePrompt() {
     const hoveredDoor = doorSystem.raycastHover(camera);
     if (hoveredDoor) {
       const dName = hoveredDoor.label || '门';
       return {
         hoveredDoor,
-        swingInRange,
         promptText: `按 E 或点击 ${hoveredDoor.isOpen ? '关闭' : '打开'} ${dName}`,
       };
     }
-    if (swingInRange) {
-      return { hoveredDoor: null, swingInRange: true, promptText: '按 E 坐上中庭秋千荡起来' };
-    }
-    return { hoveredDoor: null, swingInRange: false, promptText: null };
+    return { hoveredDoor: null, promptText: null };
   }
 
   return {
     buildOctree,
     placePlayerAt,
     resetToSpawn,
-    setSwinging,
-    getIsSwinging,
-    toggleSwingRide,
     update,
     evaluatePrompt,
   };

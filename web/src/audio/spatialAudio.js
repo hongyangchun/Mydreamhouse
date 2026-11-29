@@ -16,7 +16,6 @@ export class SpatialAudioEngine {
     this.nextBirdAt = 0;
     this._waterfallVec = new THREE.Vector3(...AUDIO_SOURCES.waterfall.pos);
     this._fireplaceVec = new THREE.Vector3(...AUDIO_SOURCES.fireplace.pos);
-    this._firePitVec = new THREE.Vector3(...AUDIO_SOURCES.firePit.pos);
     this._bambooVec = new THREE.Vector3(...AUDIO_SOURCES.bambooFountain.pos);
   }
 
@@ -71,6 +70,7 @@ export class SpatialAudioEngine {
     this._addLoop('wind', 'bandpass', 320, 0.7);
     this._addLoop('waterfall', 'lowpass', 720, 0.5);
     this._addLoop('fire', 'bandpass', 520, 1.4);
+    this._addLoop('rain', 'bandpass', 1450, 0.6);
   }
 
   _playHollowKnock(vol) {
@@ -118,19 +118,16 @@ export class SpatialAudioEngine {
     const wfGain = distAtt(this._waterfallVec, AUDIO_SOURCES.waterfall.maxDistance) * 0.26;
     this.channels.waterfall.gain.setTargetAtTime(wfGain, now, 0.15);
 
-    const fireGain =
-      Math.max(
-        distAtt(this._fireplaceVec, AUDIO_SOURCES.fireplace.maxDistance),
-        distAtt(this._firePitVec, AUDIO_SOURCES.firePit.maxDistance)
-      ) * 0.24;
+    const fireGain = distAtt(this._fireplaceVec, AUDIO_SOURCES.fireplace.maxDistance) * 0.24;
     this.channels.fire.gain.setTargetAtTime(fireGain, now, 0.15);
+    this.channels.rain.gain.setTargetAtTime(activeMood === 'rain' ? 0.16 : 0.0, now, 0.25);
 
     if (elapsed > this.nextKnockAt) {
       this.nextKnockAt = elapsed + 7.5 + Math.random() * 4.0;
       this._playHollowKnock(distAtt(this._bambooVec, AUDIO_SOURCES.bambooFountain.maxDistance));
     }
 
-    if (activeMood !== 'night' && elapsed > this.nextBirdAt) {
+    if (activeMood !== 'night' && activeMood !== 'rain' && elapsed > this.nextBirdAt) {
       this.nextBirdAt = elapsed + 3.2 + Math.random() * 4.5;
       this._playBirdChirp(0.8);
     }

@@ -2,8 +2,8 @@
   "project": {
     "name": "山水幽居",
     "subtitle": "Dream House",
-    "version": "v9",
-    "scheme": "方案A · 上坡下平"
+    "version": "v10",
+    "scheme": "v10 · L型二层三屋顶方案"
   },
   "coordinateSystem": {
     "blender": "right-handed Z-up (+Y North, +Z Up)",
@@ -20,7 +20,7 @@
     "wall2H": 3.20,
     "top2Z": 7.25,
     "chimneyTopZ": 10.15,
-    "mainRidgeZ": 8.74,
+    "mainRidgeZ": 9.08,
     "windowHead1FZ": 2.85,
     "windowHead2FZ": 2.75,
     "extWallT": 0.26,
@@ -39,7 +39,9 @@
       "Colliders_Walkable",
       "Interior_Furniture",
       "Second_Floor",
-      "Roof_Main",
+      "Roof_Aman",
+      "Roof_Modern",
+      "Roof_Hybrid",
       "Courtyard_Bridge",
       "Pavilion",
       "Treehouse",
@@ -55,7 +57,9 @@
       "collidersWalkable": "Colliders_Walkable",
       "interiorFurniture": "Interior_Furniture",
       "secondFloor": "Second_Floor",
-      "roofMain": "Roof_Main",
+      "roofAman": "Roof_Aman",
+      "roofModern": "Roof_Modern",
+      "roofHybrid": "Roof_Hybrid",
       "courtyardBridge": "Courtyard_Bridge",
       "pavilion": "Pavilion",
       "treehouse": "Treehouse",
@@ -66,13 +70,13 @@
   "landmarks": {
     "pavilion": [-22.0, -6.8, 0.05],
     "treehouse": [11.2, 21.8, 0.0],
-    "courtyardSwing": [4.35, 1.15, 0.0],
+    "courtyardCherry": [4.35, 1.15, 0.0],
+    "eastArbor": [23.2, 1.3, 0.14],
     "mirrorPoolCenter": [-4.45, -0.45, 0.045],
     "chimneyFlue": [-5.12, 10.125, 10.12],
-    "onsen2F": [-10.75, 12.55, 4.68],
+    "onsen2F": [-11.45, 12.55, 4.68],
     "livingFireplace": [-4.55, 10.15, 1.05],
     "livingFireplaceAudio": [-4.8, 10.1, 1.0],
-    "seFirePit": [10.5, -12.6, 0.95],
     "bambooFountain": [16.15, 2.55, 0.5],
     "waterfall": [-20.4, -14.2, 0.0],
     "lakeBoat": [5.15, -25.2, -1.11],
@@ -104,7 +108,9 @@
   },
   "gltfContract": {
     "nodeNames": {
-      "swingPivot": "Swing_Pivot",
+      "courtyardCherry": "Courtyard_CherryTree",
+      "eastArborWisteria": "EastArbor_Wisteria_Canopy",
+      "waterfowlPrefix": "Waterfowl_",
       "lakeBoatRoot": "Lake_Boat_Root",
       "naturalWater": "Water_Natural",
       "livingSliderDoor": "Door_Living_Slider"
@@ -122,7 +128,9 @@
     },
     "secondFloorFurnitureMinY": 3.7,
     "colliderSkipCollections": [
-      "Roof_Main",
+      "Roof_Aman",
+      "Roof_Modern",
+      "Roof_Hybrid",
       "Forest"
     ],
     "colliderSkipNameSubstrings": [
@@ -132,11 +140,11 @@
       "Treehouse_AncientTree",
       "Bridge_Plank_",
       "SteppingStone_",
-      "Swing_Rope",
-      "Swing_Seat",
-      "Swing_Pillow",
+      "Waterfowl_",
+      "Wisteria_",
+      "Courtyard_CherryTree",
+      "Courtyard_Cherry_Petals",
       "RainChain",
-      "FirePit_Flame",
       "GardenBollard",
       "Pet_",
       "Lotus",

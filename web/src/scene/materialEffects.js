@@ -12,6 +12,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   const threeWaterObjects = [];
   const fastWaterMaterials = [];
   const snowTintMaterials = new Map();
+  const rainWetMaterials = new Map();
 
   const clayMaterial = new THREE.MeshStandardMaterial({
     color: '#dad8d2',
@@ -164,6 +165,21 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
           snowTintMaterials.set(mat, mat.color.clone());
         }
       }
+      if (
+        mat &&
+        typeof mat.roughness === 'number' &&
+        (matName.includes('Stone') ||
+          matName.includes('Granite') ||
+          matName.includes('Roof') ||
+          matName.includes('Wood') ||
+          matName.includes('Road') ||
+          matName.includes('Plaster') ||
+          matName.includes('Pavilion'))
+      ) {
+        if (!rainWetMaterials.has(mat)) {
+          rainWetMaterials.set(mat, mat.roughness);
+        }
+      }
     }
 
     originalMaterials.set(mesh, { mat: mesh.material, isGlass, isWater: false });
@@ -194,6 +210,10 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
 
   function applyMoodMaterials(moodKey, moodCfg, clayMode) {
     applySnowTint(moodKey === 'snow', clayMode);
+    const isRain = moodKey === 'rain' && !clayMode;
+    rainWetMaterials.forEach((baseRough, mat) => {
+      mat.roughness = isRain ? Math.max(0.12, baseRough * 0.62) : baseRough;
+    });
 
     emissiveMaterials.forEach((mat) => {
       const name = mat.name || '';

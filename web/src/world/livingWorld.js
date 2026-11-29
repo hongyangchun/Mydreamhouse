@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
-import { BOAT_CRUISE_CONFIG, KOI_SPECS } from '../config/presets.js';
+import { BOAT_CRUISE_CONFIG, KOI_SPECS, WATERFOWL_SPECS } from '../config/presets.js';
 
 /**
- * Manage dynamic world entities: courtyard swing, moored wooden boat & scenic lake cruise,
- * flickering 3D fireplace/firepit flames, and swimming koi schools.
+ * Manage dynamic world entities: moored wooden boat & scenic lake cruise,
+ * flickering 3D fireplace/firepit flames, swimming koi schools, and lake waterfowl.
  */
 export function createLivingWorld({ scene, camera, orbit }) {
-  let swingPivot = null;
   let boatRoot = null;
   let boatCruiseActive = false;
   let boatCruiseAngle = 0;
   let animatedFlameMeshes = [];
+  const animatedWaterfowl = [];
 
   // Spawn koi schools sharing materials by color to minimize draw-call/shader overhead
   const koiSwimmers = [];
@@ -35,10 +35,34 @@ export function createLivingWorld({ scene, camera, orbit }) {
     koiSwimmers.push({ ...s, group, tail });
   });
 
-  function setEntities({ swingPivot: sp = null, boatRoot: br = null, flameMeshes = [] }) {
-    swingPivot = sp;
+  const wakeGeo = new THREE.RingGeometry(0.75, 1.0, 20);
+  wakeGeo.rotateX(-Math.PI / 2);
+
+  function setEntities({ boatRoot: br = null, flameMeshes = [], waterfowlNodes = null }) {
     boatRoot = br;
     animatedFlameMeshes = flameMeshes;
+
+    // Clear previous wake rings if re-initialized
+    while (animatedWaterfowl.length > 0) {
+      const prev = animatedWaterfowl.pop();
+      if (prev.wakeRing?.parent) prev.wakeRing.parent.remove(prev.wakeRing);
+    }
+
+    if (!waterfowlNodes) return;
+    WATERFOWL_SPECS.forEach((spec, idx) => {
+      const node = waterfowlNodes instanceof Map ? waterfowlNodes.get(spec.name) : waterfowlNodes[spec.name];
+      if (!node) return;
+      const wakeMat = new THREE.MeshBasicMaterial({
+        color: 0xe8f6fa,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+      });
+      const wakeRing = new THREE.Mesh(wakeGeo, wakeMat);
+      wakeRing.position.set(node.position.x, spec.waterY + 0.015, node.position.z);
+      scene.add(wakeRing);
+      animatedWaterfowl.push({ spec, node, wakeRing, seed: idx * 1.15 });
+    });
   }
 
   function setBoatCruiseActive(active) {
@@ -49,19 +73,8 @@ export function createLivingWorld({ scene, camera, orbit }) {
     return boatCruiseActive;
   }
 
-  function getSwingPivot() {
-    return swingPivot;
-  }
-
-  function update(dt, elapsed, { navMode, isSwinging, hasCameraAnim, prefersReducedMotion }) {
+  function update(dt, elapsed, { navMode, hasCameraAnim, prefersReducedMotion }) {
     if (prefersReducedMotion) return;
-
-    if (swingPivot) {
-      const amp = isSwinging ? 0.34 : 0.065;
-      const freq = isSwinging ? 1.85 : 1.35;
-      swingPivot.rotation.x = Math.sin(elapsed * freq) * amp;
-      swingPivot.updateMatrixWorld(true);
-    }
 
     if (boatRoot) {
       boatRoot.position.y = LANDMARKS.lakeBoat[1] + Math.sin(elapsed * 1.4) * 0.025;
@@ -77,6 +90,29 @@ export function createLivingWorld({ scene, camera, orbit }) {
       camera.position.set(bx, by, bz);
       orbit.target.set(...BOAT_CRUISE_CONFIG.target);
       orbit.update();
+    }
+
+    for (let i = 0; i < animatedWaterfowl.length; i++) {
+      const { spec, node, wakeRing, seed } = animatedWaterfowl[i];
+      const ang = elapsed * spec.speed + spec.phase;
+      const wobble = 1.0 + 0.14 * Math.sin(ang * 2.0 + seed);
+      const nx = spec.cx + spec.offsetX + spec.rx * wobble * Math.cos(ang);
+      const nz = spec.cz + spec.offsetZ + spec.rz * wobble * Math.sin(ang);
+      const vx = -spec.rx * wobble * spec.speed * Math.sin(ang);
+      const vz = spec.rz * wobble * spec.speed * Math.cos(ang);
+
+      const bobFreq = spec.kind === 'goose' ? 2.1 : 3.2;
+      const ny = spec.waterY + Math.sin(elapsed * bobFreq + seed) * 0.012;
+      node.position.set(nx, ny, nz);
+      node.rotation.y = Math.atan2(vx, vz);
+      node.rotation.z = Math.sin(elapsed * (bobFreq * 1.25) + seed) * 0.04;
+      node.rotation.x = Math.cos(elapsed * bobFreq + seed) * 0.025;
+
+      const ringPhase = (elapsed * 0.65 + seed) % 1.0;
+      const ringScale = spec.wakeRadius * (0.7 + ringPhase * 1.6);
+      wakeRing.position.set(nx, spec.waterY + 0.015, nz);
+      wakeRing.scale.set(ringScale, ringScale, 1);
+      wakeRing.material.opacity = (1.0 - ringPhase) * 0.36;
     }
 
     for (let i = 0; i < animatedFlameMeshes.length; i++) {
@@ -103,7 +139,6 @@ export function createLivingWorld({ scene, camera, orbit }) {
     setEntities,
     setBoatCruiseActive,
     isBoatCruiseActive,
-    getSwingPivot,
     update,
   };
 }

@@ -1,6 +1,13 @@
 import { LANDMARKS } from './sceneContract.js';
 
 export const NAV_MODES = ['orbit', 'walk'];
+export const ORBIT_TOOLS = ['rotate', 'pan'];
+
+export const ROOF_STYLES = {
+  aman: { label: '安缦错落重檐', shortLabel: '安缦重檐' },
+  modern: { label: '极简现代平顶', shortLabel: '现代平顶' },
+  hybrid: { label: '上坡下平混合', shortLabel: '退台混合' },
+};
 
 export const MOOD_PRESETS = {
   morning: {
@@ -69,6 +76,28 @@ export const MOOD_PRESETS = {
     fireEmissive: 4.4,
     lampEmissive: 3.1,
   },
+  rain: {
+    label: '江南细雨（烟雨微澜）',
+    bg: '#8a9ea8',
+    fogColor: '#95a8b2',
+    fogDensity: 0.0046,
+    sunPos: [-20, 32, 24],
+    sunColor: '#d0e2ee',
+    sunIntensity: 0.92,
+    hemiIntensity: 0.88,
+    envIntensity: 0.62,
+    practicalMult: 1.55,
+    exposure: 0.96,
+    bloomStrength: 0.24,
+    waterColor: 0x0c2e38,
+    fastWaterColor: 0x0a3e48,
+    hdriFile: 'morning',
+    showHdriBackground: false,
+    smokeVisibility: 0.42,
+    steamVisibility: 0.48,
+    fireEmissive: 4.0,
+    lampEmissive: 2.8,
+  },
   night: {
     label: '静谧星夜（萤火虫）',
     bg: '#070e1e',
@@ -115,29 +144,23 @@ export const MOOD_PRESETS = {
   },
 };
 
-// 13 Smooth Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
+// 8 Curated Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
 export const BOOKMARKS = {
-  aerial:    { label: '鸟瞰全景',   pos: [24.0, 20.0, 24.0],    target: [-1.0, 2.6, -4.0],     roof: true,  sec: true },
-  cutaway2f: { label: '二层剖切',   pos: [-1.5, 49.0, 1.5],     target: [-1.5, 1.0, 1.0],      roof: false, sec: true },
-  cutaway1f: { label: '一层全户型', pos: [-1.5, 48.0, 1.5],     target: [-1.5, 1.0, 1.0],      roof: false, sec: false },
-  boat:      { label: '泛舟巡湖',   pos: [5.0, 1.4, 29.0],      target: [-2.0, 2.4, -2.0],     roof: true,  sec: true, cruise: true },
-  skybridge: { label: '空中吊桥',   pos: [6.4, 7.6, -12.6],     target: [11.2, 4.3, -17.2],    roof: true,  sec: true },
-  onsen:     { label: '二层私汤',   pos: [-7.2, 6.2, -8.8],     target: [-11.0, 4.5, -12.5],   roof: true,  sec: true },
-  living:    { label: '壁炉客厅',   pos: [0.95, 1.95, -8.2],    target: [-4.8, 1.05, -10.15],  roof: true,  sec: true },
-  pavilion:  { label: '飞檐红亭',   pos: [-13.5, 4.3, 18.5],    target: [-22.0, 1.5, 6.8],     roof: true,  sec: true },
-  treehouse: { label: '树屋书房',   pos: [8.4, 6.2, -13.0],     target: [10.8, 4.7, -21.5],    roof: true,  sec: true },
-  master2f:  { label: '二层主卧',   pos: [1.0, 5.8, -8.2],      target: [-1.8, 4.9, -12.2],    roof: true,  sec: true },
-  bridge:    { label: '庭院木桥',   pos: [0, 2.3, 25.5],        target: [0, 2.6, -7.0],        roof: true,  sec: true },
-  foyer:     { label: '入户玄关',   pos: [-15.8, 2.2, -12.6],   target: [-10.0, 1.7, -12.6],   roof: true,  sec: true },
-  entrance:  { label: '山门路口',   pos: [-15.2, 3.2, -88.2],   target: [-13.5, 1.3, -79.4],   roof: true,  sec: true },
+  aerial:    { label: '鸟瞰全景', pos: [24.0, 20.0, 24.0],  target: [-1.0, 2.6, -4.0],  roof: true,  sec: true },
+  cutaway2f: { label: '二层剖切', pos: [-1.5, 49.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: true },
+  cutaway1f: { label: '一层户型', pos: [-1.5, 48.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: false },
+  living:    { label: '客厅樱庭', pos: [-0.8, 2.0, -9.2],   target: [3.4, 2.6, -1.2],   roof: true,  sec: true },
+  wisteria:  { label: '紫藤茶亭', pos: [16.8, 3.0, 4.2],    target: [23.2, 1.8, -1.3],  roof: true,  sec: true },
+  pavilion:  { label: '飞檐红亭', pos: [-13.5, 4.3, 18.5],  target: [-22.0, 1.5, 6.8],  roof: true,  sec: true },
+  treehouse: { label: '树屋吊桥', pos: [6.4, 7.2, -12.6],   target: [11.2, 4.6, -20.0], roof: true,  sec: true },
+  boat:      { label: '泛舟观鹅', pos: [4.5, 1.8, 30.5],    target: [-2.0, 2.0, 6.0],   roof: true,  sec: true, cruise: true },
 };
 
 export const PRACTICAL_LIGHTS = [
   { pos: LANDMARKS.livingFireplace, baseIntensity: 13.0, distance: 15, color: '#ff7d29', fireFlicker: true },
-  { pos: LANDMARKS.seFirePit, baseIntensity: 12.0, distance: 16, color: '#ff802a', fireFlicker: true },
   { pos: [-2.2, 3.1, -9.5], baseIntensity: 8.5, distance: 24, color: '#ffba66', fireFlicker: false },
-  { pos: [-1.5, 6.4, -10.8], baseIntensity: 8.0, distance: 22, color: '#ffba66', fireFlicker: false },
-  { pos: [0.5, 3.0, -2.5], baseIntensity: 6.5, distance: 22, color: '#ffba66', fireFlicker: false },
+  { pos: [-2.4, 6.4, -10.6], baseIntensity: 8.5, distance: 22, color: '#ffba66', fireFlicker: false },
+  { pos: [2.5, 6.4, -9.4], baseIntensity: 7.5, distance: 22, color: '#ffba66', fireFlicker: false },
   { pos: [LANDMARKS.pavilion[0], 2.5, LANDMARKS.pavilion[2]], baseIntensity: 10.0, distance: 22, color: '#ffba66', fireFlicker: false },
   { pos: [14.5, 4.4, -15.5], baseIntensity: 9.0, distance: 26, color: '#ffba66', fireFlicker: false },
 ];
@@ -159,7 +182,6 @@ export const KOI_SPECS = [
 export const AUDIO_SOURCES = {
   waterfall: { pos: LANDMARKS.waterfall, maxDistance: 32 },
   fireplace: { pos: LANDMARKS.livingFireplaceAudio, maxDistance: 14 },
-  firePit: { pos: [LANDMARKS.seFirePit[0], 0.4, LANDMARKS.seFirePit[2]], maxDistance: 18 },
   bambooFountain: { pos: LANDMARKS.bambooFountain, maxDistance: 28 },
 };
 
@@ -173,12 +195,22 @@ export const PLAYER_CONFIG = {
   deepWaterThresholdY: -0.55,
   respawnPos: [0, 0.25, 14.0],
   respawnLookTarget: [0, 1.8, -6.0],
-  swingInteractCenter: [LANDMARKS.courtyardSwing[0], LANDMARKS.courtyardSwing[2]],
-  swingInteractRadius: 2.65,
-  swingInteractMaxY: 2.8,
-  swingOffPos: [3.15, 0.05, -0.35],
-  swingOffLookTarget: [LANDMARKS.courtyardSwing[0], 1.3, LANDMARKS.courtyardSwing[2]],
 };
+
+export const WATERFOWL_SPECS = [
+  // Flock of 7 swimming ducks (east of south wooden pier & moored boat)
+  { name: 'Waterfowl_Duck_0', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: 0.0, offsetX: -0.6, offsetZ: -0.4, wakeRadius: 0.24 },
+  { name: 'Waterfowl_Duck_1', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: -0.22, offsetX: 0.4, offsetZ: 0.3, wakeRadius: 0.22 },
+  { name: 'Waterfowl_Duck_2', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: -0.44, offsetX: -0.2, offsetZ: 0.6, wakeRadius: 0.24 },
+  { name: 'Waterfowl_Duck_3', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: -0.66, offsetX: 0.7, offsetZ: -0.2, wakeRadius: 0.22 },
+  { name: 'Waterfowl_Duck_4', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: -0.88, offsetX: -0.5, offsetZ: 0.4, wakeRadius: 0.22 },
+  { name: 'Waterfowl_Duck_5', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: -1.12, offsetX: 0.2, offsetZ: -0.5, wakeRadius: 0.24 },
+  { name: 'Waterfowl_Duck_6', kind: 'duck', cx: 12.2, waterY: -1.16, cz: 26.4, rx: 3.6, rz: 2.6, speed: 0.26, phase: -1.35, offsetX: 0.6, offsetZ: 0.5, wakeRadius: 0.22 },
+  // Three white geese gliding in formation (west of south pier)
+  { name: 'Waterfowl_Goose_0', kind: 'goose', cx: -9.8, waterY: -1.165, cz: 25.0, rx: 3.8, rz: 2.7, speed: -0.19, phase: 0.40, offsetX: 0.0, offsetZ: 0.0, wakeRadius: 0.34 },
+  { name: 'Waterfowl_Goose_1', kind: 'goose', cx: -9.8, waterY: -1.165, cz: 25.0, rx: 3.8, rz: 2.7, speed: -0.19, phase: 0.78, offsetX: 0.35, offsetZ: -0.25, wakeRadius: 0.32 },
+  { name: 'Waterfowl_Goose_2', kind: 'goose', cx: -9.8, waterY: -1.165, cz: 25.0, rx: 3.8, rz: 2.7, speed: -0.19, phase: 1.16, offsetX: -0.30, offsetZ: 0.25, wakeRadius: 0.32 },
+];
 
 export const BOAT_CRUISE_CONFIG = {
   radiusX: 22.0,

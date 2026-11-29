@@ -49,8 +49,13 @@ test('materialEffects classifies materials, toggles clay/snow mode, and scrolls 
   assert.deepEqual(wInfo, { isGlass: false, isWater: true });
   assert.equal(glassMesh.castShadow, false);
 
+  const origRoofRoughness = roofMesh.material.roughness;
   const origRoofHex = roofMesh.material.color.getHex();
+  fx.applyMoodMaterials('rain', MOOD_PRESETS.rain, false);
+  assert.ok(roofMesh.material.roughness < origRoofRoughness);
+
   fx.applyMoodMaterials('snow', MOOD_PRESETS.snow, false);
+  assert.equal(roofMesh.material.roughness, origRoofRoughness);
   assert.notEqual(roofMesh.material.color.getHex(), origRoofHex);
 
   fx.setClayMode(true, 'snow');

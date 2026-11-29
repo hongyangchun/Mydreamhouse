@@ -47,7 +47,7 @@ export function loadDreamHouseScene({
   const colliderGroup = new THREE.Group();
   const mergeCandidates = new Map();
   const flameMeshes = [];
-  let swingPivot = null;
+  const waterfowlNodes = new Map();
   let boatRoot = null;
 
   const tmpBox = new THREE.Box3();
@@ -94,7 +94,7 @@ export function loadDreamHouseScene({
       return;
     }
 
-    const isFlame = mesh.name.includes('Fireplace_Flame') || mesh.name.includes('FirePit_Flame');
+    const isFlame = mesh.name.includes('Fireplace_Flame');
     if (isFlame) {
       flameMeshes.push({ mesh, baseY: mesh.position.y, baseScaleY: mesh.scale.y, seed: Math.random() * 10 });
     }
@@ -111,8 +111,8 @@ export function loadDreamHouseScene({
       mesh,
       (o) =>
         Boolean(o.userData?.[USER_DATA_KEYS.interactiveDoor]) ||
-        o.name === NODE_NAMES.swingPivot ||
-        o.name === NODE_NAMES.lakeBoatRoot
+        o.name === NODE_NAMES.lakeBoatRoot ||
+        o.name.startsWith(NODE_NAMES.waterfowlPrefix)
     );
     const mat = mesh.material;
     if (mat && !Array.isArray(mat) && !isFlame && !isDynamic && mesh.geometry?.attributes?.position) {
@@ -138,7 +138,9 @@ export function loadDreamHouseScene({
         root.updateMatrixWorld(true);
 
         root.traverse((child) => {
-          if (child.name === NODE_NAMES.swingPivot) swingPivot = child;
+          if (child.name.startsWith(NODE_NAMES.waterfowlPrefix)) {
+            waterfowlNodes.set(child.name, child);
+          }
           if (child.name === NODE_NAMES.lakeBoatRoot) boatRoot = child;
           if (child.userData?.[USER_DATA_KEYS.interactiveDoor]) {
             doorSystem.registerDoor(child);
@@ -159,7 +161,7 @@ export function loadDreamHouseScene({
           root,
           colliderGroup,
           collectionBuckets,
-          swingPivot,
+          waterfowlNodes,
           boatRoot,
           flameMeshes,
           setCollectionVisible,

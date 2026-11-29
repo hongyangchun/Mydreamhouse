@@ -13,7 +13,7 @@ import bmesh
 from mathutils import Vector, Matrix
 
 from config import TREEHOUSE_POS, TREEHOUSE_DECK_Z, link_obj
-from scene_spec import ENTRANCE_STELE_POS
+from scene_spec import CHERRY_TREE_POS, ENTRANCE_STELE_POS
 from terrain_water import terrain_height_at
 from mesh_utils import apply_box_uv, append_bm_box, create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
 
@@ -535,8 +535,148 @@ def _is_clear_zone(x: float, y: float) -> bool:
     return True
 
 
+def _build_courtyard_cherry_tree(mats: dict):
+    """Build a grand, towering late-cherry tree (`高大晚樱树`, ~10.8m) at the courtyard landmark."""
+    rng = random.Random(2028)
+    bm = bmesh.new()
+    height = 10.8
+    spread = 3.55
+    r_base = 0.34
+
+    p0 = Vector((0.0, 0.0, -0.05))
+    p1 = Vector((0.16, -0.08, height * 0.10))
+    p2 = Vector((-0.08, 0.14, height * 0.21))
+    p_fork = Vector((0.08, 0.06, 3.15))
+    _append_organic_tube(bm, [p0, p1, p2, p_fork], [r_base * 1.32, r_base * 0.94, r_base * 0.78, r_base * 0.64], segs=10, mat_idx=0)
+
+    for ri in range(5):
+        ra = ri * (2.0 * math.pi / 5.0) + rng.uniform(-0.22, 0.22)
+        rp0 = Vector((math.cos(ra) * 0.58, math.sin(ra) * 0.58, -0.02))
+        rp1 = Vector((math.cos(ra) * 0.18, math.sin(ra) * 0.18, 0.58))
+        _append_organic_tube(bm, [rp0, rp1], [0.115, 0.065], segs=6, mat_idx=0)
+
+    for i in range(7):
+        az = (i / 7.0) * 2.0 * math.pi + rng.uniform(-0.20, 0.20)
+        elev = rng.uniform(0.64, 0.96)
+        l_len = spread * rng.uniform(0.84, 1.08)
+        d1 = Vector((math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev)))
+        mid1 = p_fork + d1 * (l_len * 0.55) + Vector((0, 0, 0.42))
+        p_limb = p_fork + d1 * l_len + Vector((0, 0, 0.95))
+        _append_organic_tube(bm, [p_fork, mid1, p_limb], [0.175, 0.115, 0.058], segs=7, mat_idx=0)
+
+        for j in range(2):
+            az2 = az + (0.56 if j == 0 else -0.56) + rng.uniform(-0.18, 0.18)
+            elev2 = rng.uniform(0.38, 0.84)
+            d2 = Vector((math.cos(az2) * math.cos(elev2), math.sin(az2) * math.cos(elev2), math.sin(elev2)))
+            p_sub = p_limb + d2 * rng.uniform(1.30, 1.85)
+            _append_organic_tube(bm, [p_limb, p_sub], [0.058, 0.022], segs=5, mat_idx=0)
+            _append_foliage_card_cluster(bm, p_sub, 1.65, rng, mat_idx=(1 if (i + j) % 2 == 0 else 2), n_cards=4, flatness=0.52)
+
+        _append_foliage_card_cluster(bm, p_limb + Vector((0, 0, 0.28)), 1.82, rng, mat_idx=(1 if i % 2 == 0 else 2), n_cards=4, flatness=0.55)
+
+    for k in range(8):
+        ang_top = (k / 8.0) * 2.0 * math.pi + 0.25
+        rad_top = rng.uniform(0.42, 1.75)
+        top_c = Vector((math.cos(ang_top) * rad_top, math.sin(ang_top) * rad_top, rng.uniform(7.8, 10.6)))
+        _append_foliage_card_cluster(bm, top_c, 1.78, rng, mat_idx=(1 if k % 2 == 0 else 2), n_cards=4, flatness=0.46)
+
+    cherry_obj = _finalize_tree_mesh(
+        "Courtyard_CherryTree",
+        bm,
+        [mats["bark_cherry"], mats["foliage_cherry"], mats["foliage_cherry_deep"]],
+        collection="Courtyard_Bridge",
+        bark_uv_scale=1.1,
+    )
+    cherry_obj.location = Vector((CHERRY_TREE_POS[0], CHERRY_TREE_POS[1], 0.08))
+
+
+def _append_wisteria_raceme_card(bm: bmesh.types.BMesh, top_pos: Vector, width: float, drop: float, yaw: float, mat_idx: int):
+    """Add crossed vertical alpha-cutout hanging wisteria raceme cards dropping below `top_pos`."""
+    uv_layer = bm.loops.layers.uv.verify()
+    for cross_off in (0.0, math.pi * 0.52):
+        rot_m = Matrix.Rotation(yaw + cross_off, 3, "Z")
+        corners = (
+            (Vector((-0.5 * width, 0.0, 0.04)), 0.0, 1.0),
+            (Vector((0.5 * width, 0.0, 0.04)), 1.0, 1.0),
+            (Vector((0.5 * width, 0.0, -drop)), 1.0, 0.0),
+            (Vector((-0.5 * width, 0.0, -drop)), 0.0, 0.0),
+        )
+        verts = [(bm.verts.new(top_pos + (rot_m @ pt)), u, v) for pt, u, v in corners]
+        f = bm.faces.new(tuple(vr[0] for vr in verts))
+        f.material_index = mat_idx
+        f.smooth = True
+        for loop, (_, u, v) in zip(f.loops, corners):
+            loop[uv_layer].uv = (u, v)
+
+
+def _build_east_arbor_wisteria(mats: dict):
+    """Cover the east tea pavilion (`EastForest_Arbor`) with woody wisteria vines, leaves & cascading blossoms."""
+    rng = random.Random(2029)
+    col = "Courtyard_Bridge"
+    arbor_z = 2.68
+
+    bm_vine = bmesh.new()
+    # 3 mature wisteria trunks climbing NW, SE & NE arbor posts and weaving across cedar slats
+    climbers = (
+        ((24.84, 3.40), (24.65, 3.25), (22.6, 1.4)),
+        ((24.84, -0.78), (24.65, -0.65), (22.8, 1.1)),
+        ((20.42, 3.38), (20.55, 3.25), (23.4, 2.2)),
+    )
+    for idx, ((rx, ry), (px, py), (tx, ty)) in enumerate(climbers):
+        pts = [Vector((rx, ry, 0.02))]
+        rads = [0.072]
+        for st in range(1, 7):
+            frac = st / 6.0
+            ang = frac * math.pi * 2.5 + idx * 1.4
+            pts.append(Vector((px + math.cos(ang) * 0.085, py + math.sin(ang) * 0.085, 0.14 + frac * (arbor_z + 0.06))))
+            rads.append(0.062 - 0.022 * frac)
+        mid_top = Vector((0.5 * (px + tx) + rng.uniform(-0.3, 0.3), 0.5 * (py + ty) + rng.uniform(-0.3, 0.3), arbor_z + 0.18))
+        end_top = Vector((tx, ty, arbor_z + 0.14))
+        pts.extend([mid_top, end_top])
+        rads.extend([0.032, 0.018])
+        _append_organic_tube(bm_vine, pts, rads, segs=6, mat_idx=0)
+    create_mesh_obj("EastArbor_Wisteria_Vines", bm_vine, mat=mats["wisteria_vine"], collection=col, smooth=True, uv_scale=1.2)
+
+    bm_leaf = bmesh.new()
+    for lx in (21.1, 22.0, 22.8, 23.6, 24.4):
+        for ly in (-0.4, 0.45, 1.35, 2.25, 3.05):
+            if lx < 22.3 and ly < 2.1:
+                continue
+            _append_foliage_card_cluster(
+                bm_leaf,
+                Vector((lx + rng.uniform(-0.18, 0.18), ly + rng.uniform(-0.18, 0.18), arbor_z + rng.uniform(0.14, 0.28))),
+                rng.uniform(0.95, 1.25),
+                rng,
+                mat_idx=0,
+                n_cards=3,
+                flatness=0.18,
+            )
+    _finalize_tree_mesh("EastArbor_Wisteria_Canopy", bm_leaf, [mats["foliage_wisteria_leaf"]], collection=col)
+
+    bm_blos = bmesh.new()
+    eave_spots = []
+    for k in range(11):
+        vy = -0.48 + 3.68 * (k / 10.0)
+        eave_spots.append((22.40 + rng.uniform(-0.12, 0.14), vy, rng.uniform(0.82, 1.15)))
+        eave_spots.append((24.64 + rng.uniform(-0.12, 0.08), vy, rng.uniform(0.75, 1.10)))
+    for k in range(9):
+        vx_n = 20.65 + 3.90 * (k / 8.0)
+        eave_spots.append((vx_n, 3.24 + rng.uniform(-0.12, 0.12), rng.uniform(0.78, 1.12)))
+    for k in range(6):
+        vx_s = 22.50 + 2.05 * (k / 5.0)
+        eave_spots.append((vx_s, -0.62 + rng.uniform(-0.10, 0.10), rng.uniform(0.72, 1.04)))
+    for k in range(10):
+        eave_spots.append((rng.uniform(22.65, 24.40), rng.uniform(-0.20, 2.90), rng.uniform(0.45, 0.68)))
+
+    for idx, (bx, by, drop) in enumerate(eave_spots):
+        _append_wisteria_raceme_card(bm_blos, Vector((bx, by, arbor_z + 0.08)), rng.uniform(0.54, 0.76), drop, rng.uniform(0, math.pi), mat_idx=idx % 2)
+    _finalize_tree_mesh("EastArbor_Wisteria_Blossoms", bm_blos, [mats["foliage_wisteria"], mats["foliage_wisteria_deep"]], collection=col)
+
+
 def build_treehouse_and_forest(mats: dict):
     _build_treehouse(mats)
+    _build_courtyard_cherry_tree(mats)
+    _build_east_arbor_wisteria(mats)
 
     # Create 9 Rich Organic Alpha-Cutout Tree & Woodland Shrub Archetypes (stashed at Z=-50)
     archetypes = {
@@ -674,7 +814,7 @@ def build_treehouse_and_forest(mats: dict):
         ("fern", 18.2, 3.5, 1.10),
         ("fern", 17.6, -2.6, 1.15),
         ("fern", 21.6, 4.6, 1.10),
-        ("fern", 5.8, 2.2, 1.05),      # Framing Courtyard Swing!
+        ("fern", 5.8, 2.2, 1.05),      # Framing Courtyard Late-Cherry Tree!
         ("fern", -12.8, -12.4, 1.10),  # Framing Lakeside Bench!
         # Stately tall framing trees spaced cleanly outside the house, paths, East Zen Court, Forest Tea Deck, and treehouse sightlines!
         ("broadleaf_a", -32.6, -9.5, 1.16),
