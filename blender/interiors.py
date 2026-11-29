@@ -1,5 +1,5 @@
 """
-v3 Detailed Grounded Interior Furniture & Architectural Fireplace for Optimal 4-Bed / 4-Bath Plan:
+Detailed Grounded Interior Furniture & Architectural Fireplace for Optimal 4-Bed / 4-Bath Plan:
 - NW Entry Foyer (coat cabinet, shoe bench, console — Entry->Gallery & Foyer->Hallway 100% open!)
 - Side Enclosed Laundry Room (washer/dryer under folding counter + upper cabinetry — zero walk-through!)
 - Chef's L-Kitchen + Breakfast Island + 8-Seat Panoramic Dining (100% indoor link to Living Room!)

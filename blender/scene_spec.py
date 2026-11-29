@@ -100,6 +100,50 @@ ENTRANCE_STELE_POS = tuple(float(v) for v in _LANDMARKS["entranceStele"])
 COLLECTION_NAMES = list(_COLS["order"])
 COLLECTIONS = dict(_COLS["keys"])
 
+# ---------------------------------------------------------------------------
+# Video Pipeline Specification (SSOT shared between render_video & assemble_video)
+# ---------------------------------------------------------------------------
+VIDEO_FPS = 24
+VIDEO_CROSSFADE_SEC = 0.35
+VIDEO_CUTAWAY_DISSOLVE_FRAMES = 12
+VIDEO_CUTAWAY_OFFSETS_FRAMES = (18, 48)
+
+VIDEO_SHOTS = (
+    {"name": "shot1_clay", "camera": "Cam_Vid_01_Hero", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 72, "step_start": 0, "step_end": 53, "roof_visible": True, "second_visible": True, "clay": True},
+    {"name": "shot1_color", "camera": "Cam_Vid_01_Hero", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 72, "step_start": 0, "step_end": 71, "roof_visible": True, "second_visible": True, "clay": False},
+    {"name": "shot2_pavilion", "camera": "Cam_Vid_02_Pavilion", "preset": "morning", "keyframe_end": 108.0, "total_steps": 56, "step_start": 0, "step_end": 55, "roof_visible": True, "second_visible": True, "clay": False},
+    {"name": "shot3_cutaway_on", "camera": "Cam_Vid_03_Cutaway", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 88, "step_start": 0, "step_end": 29, "roof_visible": True, "second_visible": True, "clay": False},
+    {"name": "shot3_cutaway_2f", "camera": "Cam_Vid_03_Cutaway", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 88, "step_start": 18, "step_end": 59, "roof_visible": False, "second_visible": True, "clay": False},
+    {"name": "shot3_cutaway_1f", "camera": "Cam_Vid_03_Cutaway", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 88, "step_start": 48, "step_end": 87, "roof_visible": False, "second_visible": False, "clay": False},
+    {"name": "shot4_interior", "camera": "Cam_Vid_04_InteriorOut", "preset": "afternoon", "keyframe_end": 108.0, "total_steps": 56, "step_start": 0, "step_end": 55, "roof_visible": True, "second_visible": True, "clay": False},
+    {"name": "shot5_treehouse", "camera": "Cam_Vid_05_Treehouse", "preset": "sunset", "keyframe_end": 96.0, "total_steps": 56, "step_start": 0, "step_end": 55, "roof_visible": True, "second_visible": True, "clay": False},
+    {"name": "shot6_finale", "camera": "Cam_Vid_06_SunsetFinale", "preset": "sunset", "keyframe_end": 108.0, "total_steps": 64, "step_start": 0, "step_end": 63, "roof_visible": True, "second_visible": True, "clay": False},
+)
+
+VIDEO_CLIPS = (
+    {"id": "shot1", "kind": "wipe", "clay_shot": "shot1_clay", "color_shot": "shot1_color", "frames": 72},
+    {"id": "shot2", "kind": "single", "shot": "shot2_pavilion", "frames": 56},
+    {"id": "shot3", "kind": "dissolve3", "shots": ("shot3_cutaway_on", "shot3_cutaway_2f", "shot3_cutaway_1f"), "frames": 88},
+    {"id": "shot4", "kind": "single", "shot": "shot4_interior", "frames": 56},
+    {"id": "shot5", "kind": "single", "shot": "shot5_treehouse", "frames": 56},
+    {"id": "shot6", "kind": "single", "shot": "shot6_finale", "frames": 64},
+)
+
+
+def frames_to_seconds(frames: int, fps: int = VIDEO_FPS) -> float:
+    """Convert a frame count to duration in seconds at `fps`."""
+    return float(frames) / float(fps)
+
+
+def compute_crossfade_offsets(clip_durations: list[float], xfade_sec: float = VIDEO_CROSSFADE_SEC) -> list[float]:
+    """Compute sequential FFmpeg xfade start offsets across clips."""
+    offsets = []
+    cursor = 0.0
+    for dur in clip_durations[:-1]:
+        cursor = (cursor + dur) - xfade_sec
+        offsets.append(cursor)
+    return offsets
+
 
 def smoothstep(edge0: float, edge1: float, x: float) -> float:
     """Hermite smooth interpolation clamped to [0, 1]."""

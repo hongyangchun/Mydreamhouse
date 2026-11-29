@@ -1,5 +1,5 @@
 """
-v2 Courtyard, Bluestone Paths, Stone Lanterns, Detailed South Wooden Bridge & Pier,
+Courtyard, Bluestone Paths, Stone Lanterns, Detailed South Wooden Bridge & Pier,
 and Iconic Hexagonal Red-Roofed Neo-Chinese Pavilion with Curved Upturned Flying Eaves (`飞檐翘角`),
 Lattice Railings, Carved Benches & Tasseled Red Silk Lantern.
 """
@@ -24,6 +24,7 @@ from mesh_utils import (
     add_cylinder,
     add_walkable_collider_bounds,
     add_walkable_collider_box,
+    append_bm_box,
     create_mesh_obj,
 )
 
@@ -102,11 +103,8 @@ def _create_curved_oct_roof(name: str, center: tuple, r_outer: float, r_inner: f
         for k in range(len(pts) - 1):
             seg_v = pts[k + 1] - pts[k]
             mid = 0.5 * (pts[k] + pts[k + 1])
-            res = bmesh.ops.create_cube(bm_r, size=1.0)
-            bmesh.ops.scale(bm_r, vec=Vector((0.08, 0.08, seg_v.length + 0.04)), verts=res["verts"])
             rot_m = seg_v.normalized().to_track_quat("Z", "Y").to_matrix()
-            bmesh.ops.rotate(bm_r, cent=Vector((0, 0, 0)), matrix=rot_m, verts=res["verts"])
-            bmesh.ops.translate(bm_r, vec=mid, verts=res["verts"])
+            append_bm_box(bm_r, mid, (0.08, 0.08, seg_v.length + 0.04), rot_matrix=rot_m)
     ridge_obj = create_mesh_obj(f"{name}_HipRidges", bm_r, mat=ridge_mat, collection=collection)
     ridge_obj.location = Vector(center)
 
@@ -245,9 +243,7 @@ def _add_hex_pavilion(mats: dict):
     ):
         for k in range(p_cnt):
             px_b, py_b = p_pos_fn(k)
-            rb = bmesh.ops.create_cube(bm_bpick, size=1.0)
-            bmesh.ops.scale(bm_bpick, vec=Vector((0.02, 0.02, 0.88)), verts=rb["verts"])
-            bmesh.ops.translate(bm_bpick, vec=Vector((px_b, py_b, br_z + 0.54)), verts=rb["verts"])
+            append_bm_box(bm_bpick, (px_b, py_b, br_z + 0.54), (0.02, 0.02, 0.88))
     create_mesh_obj("Pavilion_Bridges_SafetyPickets", bm_bpick, mat=mats["bronze_frame"], collection=col)
 
     # --- Artificial Lake Circumference Waterside Safety Guardrail (`ArtLake_SafetyFence_*`) ---
@@ -272,13 +268,9 @@ def _add_hex_pavilion(mats: dict):
     for a0, a1, n_posts in fence_arcs:
         pts_arc = [_pond_pt(a0 + (a1 - a0) * (i / (n_posts - 1))) for i in range(n_posts)]
         for i, pt in enumerate(pts_arc):
-            rp = bmesh.ops.create_cube(bm_fpost, size=1.0)
-            bmesh.ops.scale(bm_fpost, vec=Vector((0.065, 0.065, 1.06)), verts=rp["verts"])
-            bmesh.ops.translate(bm_fpost, vec=pt + Vector((0, 0, 0.53)), verts=rp["verts"])
+            append_bm_box(bm_fpost, pt + Vector((0, 0, 0.53)), (0.065, 0.065, 1.06))
             if i % 4 == 0:
-                rg = bmesh.ops.create_cube(bm_fglow, size=1.0)
-                bmesh.ops.scale(bm_fglow, vec=Vector((0.085, 0.085, 0.09)), verts=rg["verts"])
-                bmesh.ops.translate(bm_fglow, vec=pt + Vector((0, 0, 1.11)), verts=rg["verts"])
+                append_bm_box(bm_fglow, pt + Vector((0, 0, 1.11)), (0.085, 0.085, 0.09))
             if i < n_posts - 1:
                 p_next = pts_arc[i + 1]
                 seg_v = p_next - pt
@@ -286,17 +278,12 @@ def _add_hex_pavilion(mats: dict):
                 mid = 0.5 * (pt + p_next)
                 rot_z = Matrix.Rotation(math.atan2(seg_v.y, seg_v.x), 3, "Z")
                 for rz_h, r_sz in ((1.04, Vector((seg_l + 0.04, 0.06, 0.05))), (0.10, Vector((seg_l + 0.04, 0.04, 0.045)))):
-                    rr = bmesh.ops.create_cube(bm_frail, size=1.0)
-                    bmesh.ops.scale(bm_frail, vec=r_sz, verts=rr["verts"])
-                    bmesh.ops.rotate(bm_frail, cent=Vector((0, 0, 0)), matrix=rot_z, verts=rr["verts"])
-                    bmesh.ops.translate(bm_frail, vec=mid + Vector((0, 0, rz_h)), verts=rr["verts"])
+                    append_bm_box(bm_frail, mid + Vector((0, 0, rz_h)), r_sz, rot_matrix=rot_z)
                 n_pk = max(4, int(seg_l / 0.105))
                 for pi in range(1, n_pk):
                     pf = pi / n_pk
                     pk_pt = pt.lerp(p_next, pf)
-                    rpk = bmesh.ops.create_cube(bm_fpick, size=1.0)
-                    bmesh.ops.scale(bm_fpick, vec=Vector((0.02, 0.02, 0.94)), verts=rpk["verts"])
-                    bmesh.ops.translate(bm_fpick, vec=pk_pt + Vector((0, 0, 0.57)), verts=rpk["verts"])
+                    append_bm_box(bm_fpick, pk_pt + Vector((0, 0, 0.57)), (0.02, 0.02, 0.94))
 
     create_mesh_obj("ArtLake_SafetyFence_Posts", bm_fpost, mat=mats["bronze_frame"], collection=col)
     create_mesh_obj("ArtLake_SafetyFence_Rails", bm_frail, mat=walnut, collection=col)

@@ -379,7 +379,7 @@ def build_materials() -> dict:
     mats["tv_screen"] = make_emissive_mat("ScreenSoft", color=(0.14, 0.18, 0.22), strength=0.45)
     mats["fireplace_flame"] = make_emissive_mat("FireplaceFlame", color=(1.0, 0.44, 0.08), strength=14.0)
     mats["fireplace_ember"] = make_emissive_mat("FireplaceEmber", color=(0.95, 0.20, 0.03), strength=8.5)
-    # v5 Details: Lotus Rain Chains, Integrated Solar Shingles, EV Charger Glow, House Pets & Koi
+    # Architectural & Living Details: Lotus Rain Chains, Integrated Solar Shingles, EV Charger Glow, House Pets & Koi
     mats["copper_chain"] = make_solid_mat("CopperChain", (0.56, 0.30, 0.16), roughness=0.32, metallic=0.88)
     mats["solar_tile"] = make_solid_mat("SolarShingle", (0.06, 0.08, 0.13), roughness=0.14, metallic=0.55, coat=0.75)
     mats["ev_glow"] = make_emissive_mat("EVChargerGlow", color=(0.12, 0.92, 0.72), strength=5.0)

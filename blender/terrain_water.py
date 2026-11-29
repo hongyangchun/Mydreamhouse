@@ -82,10 +82,8 @@ def _build_detailed_car(cname: str, cx: float, cy: float, body_mat, mats: dict):
             add_cylinder(f"{cname}_Rim_{wx_off}_{wy_off}", (cx + wx_off, cy + wy_off * 1.02, 0.34), 0.21, 0.22, mat=mats["stainless"], collection=col, segments=14, rot_euler=(math.radians(90), 0.0, 0.0))
 
 
-def build_terrain_and_water(mats: dict):
-    rng = random.Random(42)
-
-    # 1. Sculpted Ground Terrain with Metric UV mapping (expanded North to Y=114 for deep 67m secluded forest buffer!)
+def _build_terrain_and_lakes(mats: dict):
+    """Build sculpted ground terrain, far shore, natural lake, artificial pond and stepped waterfall."""
     nx, ny = 160, 200
     x_min, x_max = -72.0, 72.0
     y_min, y_max = -52.0, 114.0
@@ -107,7 +105,6 @@ def build_terrain_and_water(mats: dict):
             f.material_index = 1 if avg_z < -0.25 else 0
     create_mesh_obj("Terrain_Ground", bm, mat=[mats["grass_wild"], mats["mud_bed"]], collection="Terrain", smooth=True, uv_scale=0.35)
 
-    # 2. Expansive Natural Lake (5x wider open lake span: Y ≈ -16.4 to -278 -> ~262m across, 640m wide!)
     bm_nat = bmesh.new()
     bmesh.ops.create_grid(bm_nat, x_segments=80, y_segments=64, size=1.0)
     bmesh.ops.scale(bm_nat, vec=Vector((320.0, 148.0, 1.0)), verts=bm_nat.verts)
@@ -123,7 +120,6 @@ def build_terrain_and_water(mats: dict):
         v.co.z = -2.2 + edge_t * (11.5 + 3.8 * math.sin(v.co.x * 0.025) + 2.4 * math.cos(v.co.x * 0.055))
     create_mesh_obj("Terrain_FarShore", bm_far, mat=mats["grass_wild"], collection="Terrain", smooth=True, uv_scale=0.16)
 
-    # 3. Artificial Lake Water Plane (3-ring radial disk w/ strictly upward +Z normals so WebGL never culls!)
     bm_art = bmesh.new()
     segs_a = 56
     rings_a = 3
@@ -149,7 +145,9 @@ def build_terrain_and_water(mats: dict):
             f.normal_flip()
     create_mesh_obj("Water_Artificial", bm_art, mat=mats["water_artificial"], collection="Water", smooth=True, uv_scale=0.3, recalc_normals=False)
 
-    # 4. Multi-Stream Stepped Waterfall Spillway (Z = -0.35 -> -1.15)
+
+def _build_shoreline_boulders_and_flora(mats: dict, rng: random.Random):
+    """Build waterfall spillway, craggy shoreline boulders, lake reeds and lotus clusters."""
     weir_steps = [(-13.3, -0.45, 2.5), (-14.6, -0.75, 2.7), (-15.9, -1.05, 2.9)]
     for idx, (wy, wz, width) in enumerate(weir_steps):
         add_box(f"Waterfall_Weir_{idx+1}", (-20.4, wy, wz - 0.18), (width, 0.58, 0.42), mat=mats["boulder_rock"], collection="Water", rot_z_deg=rng.uniform(-4.0, 4.0), bevel=0.05)
@@ -162,7 +160,6 @@ def build_terrain_and_water(mats: dict):
             casc.rotation_euler = (math.radians(-28.0), 0.0, 0.0)
         add_box(f"Waterfall_Foam_{idx+1}", (-20.4, wy - 0.58, wz - 0.11), (width * 0.88, 0.62, 0.06), mat=mats["water_foam"], collection="Water", bevel=0.025)
 
-    # 5. Sculpted Craggy Shoreline Boulders (shared mesh)
     bm_rock = bmesh.new()
     bmesh.ops.create_icosphere(bm_rock, subdivisions=3, radius=0.52)
     for v in bm_rock.verts:
@@ -179,7 +176,6 @@ def build_terrain_and_water(mats: dict):
             continue
         sy = natural_shore_y(rx)
         ry = sy + rng.uniform(-0.9, 0.7)
-        # Keep Pavilion South Bridge & Waterfall Overlook Promenade clear!
         if -23.6 <= rx <= -14.0 and -15.0 <= ry <= -12.4:
             continue
         rz = terrain_height_at(rx, ry) - 0.06
@@ -197,7 +193,6 @@ def build_terrain_and_water(mats: dict):
         sc = rng.uniform(0.45, 1.15)
         instantiate_mesh(f"ArtLake_Rock_{i}", src_rock, (rx, ry, rz), rot_z_deg=rng.uniform(0, 360), scale=(sc, sc, sc * 0.78), collection="Terrain")
 
-    # 6. Lakeside Reeds / Cattails Clump Prototype
     bm_reed = bmesh.new()
     for b_i in range(9):
         ang = (b_i / 9.0) * 2.0 * math.pi
@@ -220,13 +215,12 @@ def build_terrain_and_water(mats: dict):
         ry = sy - rng.uniform(0.2, 1.1)
         instantiate_mesh(f"Lake_Reed_{i}", src_reed, (rx, ry, NAT_LAKE_Z - 0.10), rot_z_deg=rng.uniform(0, 360), scale=(1.0, 1.0, rng.uniform(0.85, 1.25)), collection="Terrain")
 
-    # 7. Notched Lotus Pads & Multi-Petal Lotus Flowers
     bm_pad = bmesh.new()
     segs = 18
     vc = bm_pad.verts.new((0, 0, 0.01))
     ring = []
     for s in range(segs):
-        ang = math.radians(15.0 + s * (330.0 / (segs - 1)))  # 30-deg V-notch!
+        ang = math.radians(15.0 + s * (330.0 / (segs - 1)))
         r = 0.34 + 0.02 * math.sin(s * 3.0)
         ring.append(bm_pad.verts.new((math.cos(ang) * r, math.sin(ang) * r, 0.015 + 0.01 * (s % 2))))
     for s in range(segs - 1):
@@ -255,24 +249,21 @@ def build_terrain_and_water(mats: dict):
             if j % 3 == 0:
                 instantiate_mesh(f"LotusBloom_{c_idx}_{j}", src_bloom, (px, py, NAT_LAKE_Z + 0.02), rot_z_deg=rng.uniform(0, 360), collection="Water")
 
-    # 8. Distant North Rural Road (pushed 2x farther north to Y in [81.5, 87.5] -> 67m deep forest buffer!)
+
+def _build_roads_and_carport(mats: dict):
+    """Build distant north rural road, branch driveway, parking lot, parked cars and cantilevered carport."""
     add_box_bounds("Road_Rural_Main", -72.0, 72.0, 81.5, 87.5, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
     for ix in range(-68, 69, 4):
         add_box_bounds(f"Road_Dash_{ix}", ix - 0.9, ix + 0.9, 84.42, 84.58, 0.032, 0.044, mat=mats["road_line"], collection="Roads_Parking")
 
-    # Branch Driveway: X in [-19.2, -14.6], Y in [1.0, 81.5] winding serenely through the deep 67m north woodland!
     add_box_bounds("Road_Driveway", -19.2, -14.6, 1.0, 81.5, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
-    # Flush granite curb segments leaving wide unobstructed 8.8m vehicle mouth into Parking Lot (Y=8.6..17.4)
-    # and wide pedestrian openings at Entry Crosswalk (Y=11.4..14.0) and South Transition (Y=1.0)
     add_box_bounds("Driveway_Curb_E", -14.6, -14.42, 1.0, 11.4, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     add_box_bounds("Driveway_Curb_E2", -14.6, -14.42, 14.0, 81.5, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     add_box_bounds("Driveway_Curb_W", -19.38, -19.2, 1.0, 8.6, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     add_box_bounds("Driveway_Curb_W2", -19.38, -19.2, 17.4, 81.5, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
-    # Three sleek low granite pedestrian-friendly bollards at Y=1.0 separating cars from garden walkway (1.45m pedestrian gaps!)
     for bx in (-18.6, -16.9, -15.2):
         add_cylinder(f"Driveway_Bollard_{bx:.1f}", (bx, 1.05, 0.36), 0.11, 0.72, mat=mats["plinth_granite"], collection="Roads_Parking", segments=12)
 
-    # Widened Parking Lot: X in [-29.9, -19.2], Y in [8.6, 17.4] -> full 6.6m turnaround apron clear of all posts!
     add_box_bounds("Parking_Lot_Pad", -29.9, -19.2, 8.6, 17.4, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
     add_box_bounds("Parking_Curb_W", -30.08, -29.9, 8.45, 17.55, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
     add_box_bounds("Parking_Curb_N", -29.9, -19.2, 17.4, 17.58, 0.0, 0.10, mat=mats["plinth_granite"], collection="Roads_Parking")
@@ -286,14 +277,11 @@ def build_terrain_and_water(mats: dict):
     _build_detailed_car("Car_2", -25.1, 12.95, mats["car_slate"], mats)
     _build_detailed_car("Car_3", -25.1, 15.65, mats["car_champagne"], mats)
 
-    # 9. NW Rear-Cantilevered Steel & Cedar Carport (ZERO posts on East drive-in edge X=-21.0!)
     cp_z = 3.05
     for cy_p in (9.00, 13.00, 16.95):
         add_box_bounds(f"Carport_PlinthW_{cy_p:.1f}", -29.16, -28.74, cy_p - 0.21, cy_p + 0.21, 0.02, 0.16, mat=mats["plinth_granite"], collection="Roads_Parking")
         add_box_bounds(f"Carport_PostW_{cy_p:.1f}", -29.06, -28.84, cy_p - 0.11, cy_p + 0.11, 0.14, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
-        # Deep tapered structural cantilever steel I-beam spanning X=-29.05 -> -21.00
         add_box_bounds(f"Carport_CantBeam_{cy_p:.1f}", -29.05, -21.00, cy_p - 0.08, cy_p + 0.08, cp_z - 0.06, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
-        # Rear knee brace tucked completely behind cars (X=-28.90..-27.85, Z=2.15..3.00)
         br = add_box(f"Carport_KneeBrace_{cy_p:.1f}", (-28.38, cy_p, 2.58), (1.35, 0.10, 0.12), mat=mats["bronze_frame"], collection="Roads_Parking")
         br.rotation_euler = (0.0, math.radians(-38.0), 0.0)
     add_box_bounds("Carport_Beam_W", -29.10, -28.80, 8.85, 17.10, cp_z - 0.08, cp_z + 0.16, mat=mats["bronze_frame"], collection="Roads_Parking")
@@ -307,15 +295,19 @@ def build_terrain_and_water(mats: dict):
     for cy_c in (10.30, 12.95, 15.60):
         add_box_bounds(f"Carport_Cove_{cy_c:.1f}", -28.2, -21.8, cy_c - 0.04, cy_c + 0.04, cp_z - 0.05, cp_z, mat=mats["warm_cove"], collection="Roads_Parking")
 
-    # Matte-Black Wallbox EV Charger mounted on Carport Middle-West Column (X=-28.84, Y=13.0)
     add_box("Carport_EV_Body", (-28.76, 13.00, 1.32), (0.14, 0.34, 0.48), mat=mats["black_matte"], collection="Roads_Parking", bevel=0.02)
     add_box("Carport_EV_StatusLED", (-28.68, 13.00, 1.42), (0.02, 0.22, 0.04), mat=mats["ev_glow"], collection="Roads_Parking")
     add_cylinder("Carport_EV_CableCoil", (-28.72, 12.76, 1.18), 0.14, 0.04, mat=mats["black_matte"], collection="Roads_Parking", segments=14, rot_euler=(0.0, math.radians(90.0), 0.0))
 
-    # Clear-Span High Entry Walkway Canopy (Z=3.16m clear headroom for SUVs, ZERO posts in Road_Driveway!)
     add_box_bounds("EntryWalk_Canopy", -21.05, -14.25, 11.45, 13.95, 3.16, 3.34, mat=mats["bronze_frame"], collection="Roads_Parking")
     add_box_bounds("EntryWalk_CanopySoffit", -20.95, -14.30, 11.55, 13.85, 3.14, 3.17, mat=mats["wood_cedar"], collection="Roads_Parking")
     add_box_bounds("EntryWalk_CanopyCove", -20.60, -14.60, 12.66, 12.74, 3.11, 3.14, mat=mats["warm_cove"], collection="Roads_Parking")
-    # Slim twin columns strictly on the East sidewalk edge (X=-14.32), leaving driveway 100% open!
     for py_w in (11.52, 13.88):
         add_box_bounds(f"EntryWalk_SidewalkPost_{py_w:.2f}", -14.38, -14.26, py_w - 0.06, py_w + 0.06, 0.03, 3.16, mat=mats["bronze_frame"], collection="Roads_Parking")
+
+
+def build_terrain_and_water(mats: dict):
+    rng = random.Random(42)
+    _build_terrain_and_lakes(mats)
+    _build_shoreline_boulders_and_flora(mats, rng)
+    _build_roads_and_carport(mats)

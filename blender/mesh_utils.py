@@ -1,5 +1,5 @@
 """
-v2 BMesh & Blender object helpers with automatic world-metric tri-planar Box UV projection
+BMesh & Blender object helpers with automatic world-metric tri-planar Box UV projection
 so real 1K/2K PBR textures tile seamlessly in both Blender Cycles and exported Three.js GLB!
 """
 import math
@@ -27,6 +27,27 @@ def apply_box_uv(bm: bmesh.types.BMesh, uv_scale: float = 0.5, material_indices=
             else:
                 u, v = co.x * uv_scale, co.z * uv_scale
             loop[uv_layer].uv = (u, v)
+
+
+def append_bm_box(
+    bm: bmesh.types.BMesh,
+    center: tuple,
+    size: tuple,
+    rot_matrix=None,
+    mat_idx: int = None,
+) -> list:
+    """Append an axis-sized, optionally rotated & translated box into `bm`."""
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    verts = res["verts"]
+    bmesh.ops.scale(bm, vec=Vector(size), verts=verts)
+    if rot_matrix is not None:
+        bmesh.ops.rotate(bm, cent=Vector((0, 0, 0)), matrix=rot_matrix, verts=verts)
+    bmesh.ops.translate(bm, vec=Vector(center), verts=verts)
+    if mat_idx is not None:
+        for v in verts:
+            for f in v.link_faces:
+                f.material_index = mat_idx
+    return verts
 
 
 def create_mesh_obj(
@@ -160,28 +181,19 @@ def add_interactive_door(
             ((ft, width - ft), (-0.012, 0.012), (ft, height - ft), 1),
         ]
         for (x0, x1), (y0, y1), (z0, z1), mi in boxes:
-            res = bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.scale(bm, vec=Vector((x1 - x0, y1 - y0, z1 - z0)), verts=res["verts"])
-            bmesh.ops.translate(bm, vec=Vector((0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1))), verts=res["verts"])
-            for v in res["verts"]:
-                for f in v.link_faces:
-                    f.material_index = mi
+            append_bm_box(
+                bm,
+                (0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)),
+                (x1 - x0, y1 - y0, z1 - z0),
+                mat_idx=mi,
+            )
         obj = create_mesh_obj(name, bm, mat=[frame_mat, door_mat], collection=collection, uv_scale=0.6)
     else:
         # Solid wooden panel door with handle (slot 0 = door_mat, slot 1 = handle_mat)
-        res = bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=Vector((width, thickness, height)), verts=res["verts"])
-        bmesh.ops.translate(bm, vec=Vector((width * 0.5, 0.0, height * 0.5)), verts=res["verts"])
-        for f in bm.faces:
-            f.material_index = 0
+        append_bm_box(bm, (width * 0.5, 0.0, height * 0.5), (width, thickness, height), mat_idx=0)
         # Lever handle on both sides
         for sy in (-thickness * 0.65, thickness * 0.65):
-            rh = bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.scale(bm, vec=Vector((0.14, 0.04, 0.03)), verts=rh["verts"])
-            bmesh.ops.translate(bm, vec=Vector((width - 0.14, sy, 1.02)), verts=rh["verts"])
-            for v in rh["verts"]:
-                for f in v.link_faces:
-                    f.material_index = 1
+            append_bm_box(bm, (width - 0.14, sy, 1.02), (0.14, 0.04, 0.03), mat_idx=1)
         obj = create_mesh_obj(name, bm, mat=[door_mat, handle_mat], collection=collection, uv_scale=0.6)
 
     obj.location = Vector(hinge_pos)
@@ -236,10 +248,7 @@ def add_wall_with_openings(
     def append_local_box(bm, u_a, u_b, t_a, t_b, z_a, z_b):
         if (u_b - u_a) < 1e-4 or (t_b - t_a) < 1e-4 or (z_b - z_a) < 1e-4:
             return
-        res = bmesh.ops.create_cube(bm, size=1.0)
-        verts = res["verts"]
-        bmesh.ops.scale(bm, vec=Vector((u_b - u_a, t_b - t_a, z_b - z_a)), verts=verts)
-        bmesh.ops.translate(bm, vec=Vector((0.5 * (u_a + u_b), 0.5 * (t_a + t_b), 0.5 * (z_a + z_b))), verts=verts)
+        append_bm_box(bm, (0.5 * (u_a + u_b), 0.5 * (t_a + t_b), 0.5 * (z_a + z_b)), (u_b - u_a, t_b - t_a, z_b - z_a))
 
     half_t = 0.5 * thickness
     for i in range(len(u_cuts) - 1):

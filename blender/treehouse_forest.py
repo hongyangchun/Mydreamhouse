@@ -1,5 +1,5 @@
 """
-v7 Photorealistic Organic Multi-Species Trees with Alpha-Cutout Botanical Branch Cards + Treehouse:
+Organic Multi-Species Trees with Alpha-Cutout Botanical Branch Cards + Treehouse:
 - Smoothly curving multi-ring tapered trunks, flared buttress roots & natural spreading limbs (ZERO straight poles!)
 - Curved botanical branch cards carrying 512x512 RGBA alpha-cutout textures (Camphor, Zelkova, Pale Birch,
   Japanese Black Pine clouds, 5-lobed Red Maple, Segmented Arching Bamboo, Woodland Shrubs)
@@ -15,7 +15,7 @@ from mathutils import Vector, Matrix
 from config import TREEHOUSE_POS, TREEHOUSE_DECK_Z, link_obj
 from scene_spec import ENTRANCE_STELE_POS
 from terrain_water import terrain_height_at
-from mesh_utils import apply_box_uv, create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
+from mesh_utils import apply_box_uv, append_bm_box, create_mesh_obj, add_box, add_box_bounds, add_cylinder, instantiate_mesh
 
 
 def _finalize_tree_mesh(
@@ -413,9 +413,7 @@ def _build_treehouse(mats: dict):
             pf = pi / n_pickets
             bx_p = x1 + (x2 - x1) * pf
             by_p = y1 + (y2 - y1) * pf
-            res_b = bmesh.ops.create_cube(bm_deck_bals, size=1.0)
-            bmesh.ops.scale(bm_deck_bals, vec=Vector((0.022, 0.022, 0.98)), verts=res_b["verts"])
-            bmesh.ops.translate(bm_deck_bals, vec=Vector((bx_p, by_p, dz + 0.59)), verts=res_b["verts"])
+            append_bm_box(bm_deck_bals, (bx_p, by_p, dz + 0.59), (0.022, 0.022, 0.98))
     create_mesh_obj("Treehouse_DeckBalusters", bm_deck_bals, mat=mats["bronze_frame"], collection=col, smooth=False)
 
     # 3. Cozy Octagonal Cedar & Glass Cabin + Conical Shingled Roof + Edison String Lights
@@ -501,9 +499,7 @@ def _build_treehouse(mats: dict):
     for lx_s in (land_x0 + 0.08, land_x1 - 0.08):
         for bi in range(14):
             by_s = land_y0 + 0.16 + (land_y1 - land_y0 - 0.24) * (bi / 13.0)
-            res_lb = bmesh.ops.create_cube(bm_land_bals, size=1.0)
-            bmesh.ops.scale(bm_land_bals, vec=Vector((0.022, 0.022, 1.00)), verts=res_lb["verts"])
-            bmesh.ops.translate(bm_land_bals, vec=Vector((lx_s, by_s, dz + 0.58)), verts=res_lb["verts"])
+            append_bm_box(bm_land_bals, (lx_s, by_s, dz + 0.58), (0.022, 0.022, 1.00))
     create_mesh_obj("Treehouse_LandingBalusters", bm_land_bals, mat=mats["bronze_frame"], collection=col, smooth=False)
 
 

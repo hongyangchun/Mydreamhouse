@@ -19,7 +19,7 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
-from scene_spec import BLEND_FILE, COLLECTIONS, VIDEO_FRAMES_DIR  # noqa: E402
+from scene_spec import BLEND_FILE, COLLECTIONS, VIDEO_FPS, VIDEO_SHOTS, VIDEO_FRAMES_DIR  # noqa: E402
 from config import configure_eevee, set_bsdf_input, set_collection_render_visible  # noqa: E402
 from materials import apply_clay_override, restore_materials  # noqa: E402
 from lighting_cameras import apply_lighting_preset  # noqa: E402
@@ -66,7 +66,7 @@ def setup_fast_eevee(samples: int = 6):
     scene.render.resolution_x = 1280
     scene.render.resolution_y = 720
     scene.render.resolution_percentage = 100
-    scene.render.fps = 24
+    scene.render.fps = VIDEO_FPS
     scene.render.image_settings.file_format = "PNG"
     if hasattr(scene.render, "use_persistent_data"):
         scene.render.use_persistent_data = True
@@ -154,27 +154,21 @@ def main():
     setup_fast_eevee(samples=6)
     frames_root = VIDEO_FRAMES_DIR
 
-    # 466-frame (~17s @ 24fps) v2 photorealistic architectural showcase reel:
-    # (name, cam, preset, kend, total_steps, s0, s1, roof_vis, second_vis, clay)
-    shots = [
-        ("shot1_clay",        "Cam_Vid_01_Hero",         "afternoon", 120.0, 72,  0, 53, True,  True,  True),
-        ("shot1_color",       "Cam_Vid_01_Hero",         "afternoon", 120.0, 72,  0, 71, True,  True,  False),
-        ("shot2_pavilion",    "Cam_Vid_02_Pavilion",     "morning",   108.0, 56,  0, 55, True,  True,  False),
-        # 3-Stage Cutaway over 88 total camera steps (12-frame = 0.5s dissolves at step 18..29 & 48..59!)
-        ("shot3_cutaway_on",  "Cam_Vid_03_Cutaway",      "afternoon", 120.0, 88,  0, 29, True,  True,  False),
-        ("shot3_cutaway_2f",  "Cam_Vid_03_Cutaway",      "afternoon", 120.0, 88, 18, 59, False, True,  False),
-        ("shot3_cutaway_1f",  "Cam_Vid_03_Cutaway",      "afternoon", 120.0, 88, 48, 87, False, False, False),
-        ("shot4_interior",    "Cam_Vid_04_InteriorOut",  "afternoon", 108.0, 56,  0, 55, True,  True,  False),
-        ("shot5_treehouse",   "Cam_Vid_05_Treehouse",    "sunset",     96.0, 56,  0, 55, True,  True,  False),
-        ("shot6_finale",      "Cam_Vid_06_SunsetFinale", "sunset",    108.0, 64,  0, 63, True,  True,  False),
-    ]
-
-    for sname, cam, preset, kend, tot, s0, s1, roof_vis, sec_vis, clay in shots:
+    for shot in VIDEO_SHOTS:
+        sname = shot["name"]
         if args.shot != "all" and args.shot != sname:
             continue
         render_sampled_shot(
-            cam, os.path.join(frames_root, sname), preset,
-            kend, tot, s0, s1, roof_vis, sec_vis, clay,
+            shot["camera"],
+            os.path.join(frames_root, sname),
+            shot["preset"],
+            shot["keyframe_end"],
+            shot["total_steps"],
+            shot["step_start"],
+            shot["step_end"],
+            shot["roof_visible"],
+            shot["second_visible"],
+            shot["clay"],
         )
 
 

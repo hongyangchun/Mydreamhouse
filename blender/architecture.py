@@ -1,11 +1,11 @@
 """
-v3 Architecture: Optimal 4-Bed / 4-Bath Neo-Chinese + Modern Glass Courtyard Villa
+Architecture: 4-Bed / 4-Bath Neo-Chinese + Modern Glass Courtyard Villa
 - 100% All-Weather Indoor Circulation (ZERO walk-through bedrooms, ZERO walk-through laundry, ZERO outdoor detours!)
 - West Wing: Formal NW Entry Foyer + Dedicated 2.4m Hallway + Side Enclosed Laundry + Chef's L-Kitchen + 8-Seat Panoramic Dining
 - North Wing: 1.6m Sunlit North Gallery + Public Guest Bath 1 + Indoor Kitchen<->Living Alcove + 50m² Grand Living Room w/ Architectural Fireplace & Chimney + Zero-Lip Walkable 2F Oak Staircase + Ground-Floor Elder En-Suite (Bed 1 + Bath 2)
 - East Wing: 1.6m Sunlit Courtyard-Facing East Interior Corridor linking Bed 2 (NE Treehouse view), Shared Full Bath 3, Bed 3 (East Garden Guest Room), and Sunlit Lakeside Study & Home Gym — ALL 100% indoors!
 - Partial 2nd Floor: Panoramic Master Suite (Bed 4) + Walk-in Closet + Forest-View Soaking Tub Master Bath 4 + East Tea Lounge + Dual Teak Viewing Terraces & South Balcony
-- Zero-Lip 2F Stairwell: North Corridor wall opens full-height with ZERO lintel beam, Slab2_Stair_N notched back +0.40m, flush Collider_Stair2F_Ramp + horizontal Collider_Stair2F_TopBridge for guaranteed silky-smooth climb onto 2F!
+- Zero-Lip 2F Stairwell: North Corridor wall opens full-height with ZERO lintel beam, Slab2_Stair_N notched back +0.40m, flush Collider_Stair2F_Surface for guaranteed silky-smooth climb onto 2F!
 """
 import math
 import bmesh
@@ -24,6 +24,7 @@ from config import (
 )
 from mesh_utils import (
     create_mesh_obj,
+    append_bm_box,
     add_box_bounds,
     add_box,
     add_cylinder,
@@ -126,12 +127,14 @@ def _add_aman_metal_roof(
         for i in range(num_ribs + 1):
             rx = ox0 + 0.14 + (span_x - 0.28) * (i / num_ribs)
             for side in (-1, 1):
-                res = bmesh.ops.create_cube(bm_seams, size=1.0)
-                bmesh.ops.scale(bm_seams, vec=Vector((0.024, slope_len, 0.032)), verts=res["verts"])
-                bmesh.ops.rotate(bm_seams, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(side * slope_ang, 3, "X"), verts=res["verts"])
                 cy = 0.5 * (ym + (oy0 if side == 1 else oy1))
                 cz = 0.5 * (z_eave + z_ridge) + roof_thick + 0.012
-                bmesh.ops.translate(bm_seams, vec=Vector((rx, cy, cz)), verts=res["verts"])
+                append_bm_box(
+                    bm_seams,
+                    (rx, cy, cz),
+                    (0.024, slope_len, 0.032),
+                    rot_matrix=Matrix.Rotation(side * slope_ang, 3, "X"),
+                )
         create_mesh_obj(f"{name}_StandingSeams", bm_seams, mat=fascia_mat, collection=collection, smooth=False)
 
         # Hidden recessed warm under-eave cove lighting strips tucked inside South & North cedar soffits
@@ -184,12 +187,14 @@ def _add_aman_metal_roof(
         for i in range(num_ribs + 1):
             ry = oy0 + 0.14 + (span_y - 0.28) * (i / num_ribs)
             for side in (-1, 1):
-                res = bmesh.ops.create_cube(bm_seams, size=1.0)
-                bmesh.ops.scale(bm_seams, vec=Vector((slope_len, 0.024, 0.032)), verts=res["verts"])
-                bmesh.ops.rotate(bm_seams, cent=Vector((0, 0, 0)), matrix=Matrix.Rotation(-side * slope_ang, 3, "Y"), verts=res["verts"])
                 cx = 0.5 * (xm + (ox0 if side == 1 else ox1))
                 cz = 0.5 * (z_eave + z_ridge) + roof_thick + 0.012
-                bmesh.ops.translate(bm_seams, vec=Vector((cx, ry, cz)), verts=res["verts"])
+                append_bm_box(
+                    bm_seams,
+                    (cx, ry, cz),
+                    (slope_len, 0.024, 0.032),
+                    rot_matrix=Matrix.Rotation(-side * slope_ang, 3, "Y"),
+                )
         create_mesh_obj(f"{name}_StandingSeams", bm_seams, mat=fascia_mat, collection=collection, smooth=False)
 
 
@@ -651,7 +656,7 @@ def _build_second_floor_features(mats: dict):
         add_box_bounds(f"Onsen2F_SlatN_{sx_s}", -12.18 + sx_s * 0.32 - 0.025, -12.18 + sx_s * 0.32 + 0.025, 13.85, 13.91, on_z, on_z + 1.68, mat=cedar, collection="Second_Floor")
 
     # Canopy Skybridge linking 2F East Terrace (Y=14.0, Z=4.09) straight into Treehouse Study Landing (Y=17.42, Z=3.87)
-    # Upgraded v6 Child/Night-Safe Guardrails: 1.14m walnut top rail + full laminated safety glass + <=10cm bronze pickets + low LED footlights!
+    # Child/Night-Safe Guardrails: 1.14m walnut top rail + full laminated safety glass + <=10cm bronze pickets + low LED footlights!
     sb_x0, sb_x1, sb_y0, sb_y1, sb_z0, sb_z1 = 10.55, 11.85, 14.00, 17.42, FLOOR2_Z + 0.04, 3.87
     sb_len = math.hypot(sb_y1 - sb_y0, sb_z1 - sb_z0)
     sb_ang = math.atan2(sb_z1 - sb_z0, sb_y1 - sb_y0)
@@ -681,9 +686,7 @@ def _build_second_floor_features(mats: dict):
             hf = h_idx / n_pickets_sb
             hy = sb_y0 + (sb_y1 - sb_y0) * hf
             hz = sb_z0 + (sb_z1 - sb_z0) * hf
-            res_p = bmesh.ops.create_cube(bm_sb_bals, size=1.0)
-            bmesh.ops.scale(bm_sb_bals, vec=Vector((0.022, 0.022, 1.06)), verts=res_p["verts"])
-            bmesh.ops.translate(bm_sb_bals, vec=Vector((sx_e, hy, hz + 0.56)), verts=res_p["verts"])
+            append_bm_box(bm_sb_bals, (sx_e, hy, hz + 0.56), (0.022, 0.022, 1.06))
     create_mesh_obj("Skybridge_SafetyBalusters", bm_sb_bals, mat=bronze, collection="Second_Floor", smooth=False)
 
     # Walkable upward-facing Canopy Skybridge collider
