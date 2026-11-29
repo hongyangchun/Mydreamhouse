@@ -6,7 +6,8 @@ import { AUDIO_SOURCES } from '../config/presets.js';
  * Pre-allocates scratch vectors to remain allocation-free inside the render loop.
  */
 export class SpatialAudioEngine {
-  constructor() {
+  constructor(audioContextFactory = null) {
+    this._audioContextFactory = audioContextFactory;
     this.ctx = null;
     this.enabled = false;
     this.master = null;
@@ -61,7 +62,7 @@ export class SpatialAudioEngine {
   }
 
   _init() {
-    const AC = window.AudioContext || window.webkitAudioContext;
+    const AC = this._audioContextFactory || window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.0;

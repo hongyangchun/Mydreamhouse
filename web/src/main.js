@@ -27,7 +27,6 @@ const environment = createEnvironmentSystem({
   scene: engine.scene,
   renderer: engine.renderer,
   bloomPass: engine.bloomPass,
-  refreshShadows: engine.refreshShadows,
 });
 const materialEffects = createMaterialEffects({
   scene: engine.scene,
@@ -46,7 +45,6 @@ const walkController = createWalkController({
 const audioEngine = new SpatialAudioEngine();
 
 let sceneHandle = null;
-let camAnim = null;
 let lastPromptState = { hoveredDoor: null, swingInRange: false, promptText: null };
 
 const LAYER_COLLECTION_MAP = {
@@ -55,12 +53,20 @@ const LAYER_COLLECTION_MAP = {
   forest: COLLECTIONS.forest,
 };
 
-function syncCollectionVisibility(layer, visible) {
-  store.setLayerVisibility(layer, visible);
-  if (sceneHandle) {
-    sceneHandle.setCollectionVisible(LAYER_COLLECTION_MAP[layer], visible);
-    engine.refreshShadows();
-  }
+function applySceneVisibility() {
+  if (!sceneHandle) return;
+  const { visibility } = store.getState();
+  Object.entries(LAYER_COLLECTION_MAP).forEach(([layer, collectionName]) => {
+    sceneHandle.setCollectionVisible(collectionName, visibility[layer]);
+  });
+  engine.refreshShadows();
+}
+
+function toggleHoveredDoor() {
+  if (!lastPromptState.hoveredDoor) return false;
+  const res = doorSystem.toggleDoor(lastPromptState.hoveredDoor);
+  if (res) store.setStatus(res.message);
+  return true;
 }
 
 function applyMood(moodKey) {
@@ -78,19 +84,13 @@ function setNavMode(mode) {
 
   if (mode === 'walk') {
     engine.orbit.enabled = false;
-    if (sceneHandle) {
-      sceneHandle.setCollectionVisible(COLLECTIONS.roofMain, true);
-      sceneHandle.setCollectionVisible(COLLECTIONS.secondFloor, true);
-      engine.refreshShadows();
-    }
+    applySceneVisibility();
     walkController.resetToSpawn();
   } else {
     walkController.setSwinging(false);
-    if (engine.pointerLock.isLocked) engine.pointerLock.unlock();
+    engine.unlockPointer();
     engine.orbit.enabled = true;
-    const lookDir = new THREE.Vector3(0, 0, -1).applyQuaternion(engine.camera.quaternion);
-    engine.orbit.target.copy(engine.camera.position).addScaledVector(lookDir, 6.0);
-    engine.orbit.update();
+    engine.alignOrbitToCamera(6.0);
   }
 }
 
@@ -102,29 +102,11 @@ function jumpToBookmark(key) {
   }
   store.selectBookmark(key);
   livingWorld.setBoatCruiseActive(Boolean(bm.cruise));
-
-  if (sceneHandle) {
-    sceneHandle.setCollectionVisible(COLLECTIONS.roofMain, bm.roof);
-    sceneHandle.setCollectionVisible(COLLECTIONS.secondFloor, bm.sec);
-    engine.refreshShadows();
-  }
-
-  const endPos = new THREE.Vector3(...bm.pos);
-  const endTarget = new THREE.Vector3(...bm.target);
-  if (prefersReducedMotion && !bm.cruise) {
-    engine.camera.position.copy(endPos);
-    engine.orbit.target.copy(endTarget);
-    engine.orbit.update();
-  } else {
-    camAnim = {
-      startPos: engine.camera.position.clone(),
-      endPos,
-      startTarget: engine.orbit.target.clone(),
-      endTarget,
-      t: 0,
-      duration: 0.9,
-    };
-  }
+  applySceneVisibility();
+  engine.animateCameraTo(bm.pos, bm.target, {
+    duration: 0.9,
+    instant: prefersReducedMotion && !bm.cruise,
+  });
 }
 
 engine.orbit.addEventListener('start', () => {
@@ -133,41 +115,16 @@ engine.orbit.addEventListener('start', () => {
   }
 });
 
-const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
-
 const hud = createHudController({
   store,
   canvas,
-  isPointerLocked: () => engine.pointerLock.isLocked,
-  unlockPointer: () => engine.pointerLock.unlock(),
-  requestPointerLock: (onRejected) => {
-    if (!engine.renderer.domElement.requestPointerLock) return;
-    try {
-      const res = engine.renderer.domElement.requestPointerLock();
-      if (res && typeof res.catch === 'function') {
-        res.catch(onRejected);
-      }
-    } catch {
-      onRejected();
-    }
-  },
-  onWalkLookDelta: (dx, dy) => {
-    lookEuler.setFromQuaternion(engine.camera.quaternion);
-    lookEuler.y -= dx * 0.0032;
-    lookEuler.x = Math.max(-Math.PI * 0.44, Math.min(Math.PI * 0.44, lookEuler.x - dy * 0.0032));
-    engine.camera.quaternion.setFromEuler(lookEuler);
-  },
-  onWalkPrimaryClick: () => {
-    if (lastPromptState.hoveredDoor) {
-      const res = doorSystem.toggleDoor(lastPromptState.hoveredDoor);
-      if (res) store.setStatus(res.message);
-    }
-  },
+  isPointerLocked: engine.isPointerLocked,
+  unlockPointer: engine.unlockPointer,
+  requestPointerLock: engine.requestPointerLock,
+  onWalkLookDelta: (dx, dy) => engine.applyLookDelta(dx, dy, 0.0032),
+  onWalkPrimaryClick: toggleHoveredDoor,
   onInteractKey: () => {
-    if (lastPromptState.hoveredDoor) {
-      const res = doorSystem.toggleDoor(lastPromptState.hoveredDoor);
-      if (res) store.setStatus(res.message);
-    } else if (walkController.getIsSwinging() || lastPromptState.swingInRange) {
+    if (!toggleHoveredDoor() && (walkController.getIsSwinging() || lastPromptState.swingInRange)) {
       walkController.toggleSwingRide(livingWorld.getSwingPivot());
     }
   },
@@ -179,7 +136,10 @@ const hud = createHudController({
   onMoodChange: applyMood,
   onBookmarkSelect: jumpToBookmark,
   onNavModeChange: setNavMode,
-  onLayerToggle: syncCollectionVisibility,
+  onLayerToggle: (layer, visible) => {
+    store.setLayerVisibility(layer, visible);
+    applySceneVisibility();
+  },
   onClayToggle: (enabled) => {
     store.setClayMode(enabled);
     materialEffects.setClayMode(enabled, store.getState().mood);
@@ -207,7 +167,6 @@ loadDreamHouseScene({
     setTimeout(() => {
       walkController.buildOctree(loaded.colliderGroup);
       applyMood('afternoon');
-      engine.refreshShadows();
       store.setLoading({ visible: false, progress: 100, label: '100%' });
       store.setStatus('加载完成 · v9 东西厢平顶大露台(254.6m²) + 2F主卧隔音套房 + 全平客厅与平整门窗');
     }, 60);
@@ -225,20 +184,12 @@ function animate() {
   const elapsed = clock.elapsedTime;
   const { navMode, mood } = store.getState();
 
-  if (camAnim) {
-    camAnim.t += dt / camAnim.duration;
-    const u = Math.min(1, camAnim.t);
-    const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-    engine.camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
-    engine.orbit.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
-    if (u >= 1) camAnim = null;
-  }
-
+  engine.updateCameraAnimation(dt);
   doorSystem.update(dt, engine.refreshShadows);
   livingWorld.update(dt, elapsed, {
     navMode,
     isSwinging: walkController.getIsSwinging(),
-    hasCameraAnim: Boolean(camAnim),
+    hasCameraAnim: engine.hasCameraAnimation(),
     prefersReducedMotion,
   });
   environment.update(dt, elapsed, prefersReducedMotion);

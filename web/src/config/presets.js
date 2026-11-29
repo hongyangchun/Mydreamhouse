@@ -179,3 +179,14 @@ export const PLAYER_CONFIG = {
   swingOffPos: [3.15, 0.05, -0.35],
   swingOffLookTarget: [LANDMARKS.courtyardSwing[0], 1.3, LANDMARKS.courtyardSwing[2]],
 };
+
+export const BOAT_CRUISE_CONFIG = {
+  radiusX: 22.0,
+  radiusZ: 18.0,
+  centerZ: 44.0,
+  baseY: 1.45,
+  bobAmp: 0.08,
+  bobFreq: 1.3,
+  angularSpeed: 0.16,
+  target: [0.0, 2.4, -3.5],
+};

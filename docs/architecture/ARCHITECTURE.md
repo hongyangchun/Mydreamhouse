@@ -66,10 +66,13 @@ flowchart TD
   CONTRACT --> LOADER["web/src/scene/sceneLoader.js"]
   BATCHER["web/src/scene/staticBatcher.js"] --> LOADER
 
-  PROC_TEX["web/src/scene/proceduralTextures.js"] --> ENV["web/src/world/environmentSystem.js"]
-  CONTRACT --> ENV
+  PROC_TEX["web/src/scene/proceduralTextures.js"] --> ATMO["web/src/world/atmosphereParticles.js"]
+  CONTRACT --> ATMO
+  PRESETS --> ATMO
+  ATMO --> ENV["web/src/world/environmentSystem.js"]
   PRESETS --> ENV
-  PRESETS --> LIVING["web/src/world/livingWorld.js"]
+  CONTRACT --> LIVING["web/src/world/livingWorld.js"]
+  PRESETS --> LIVING
   CONTRACT --> DOOR["web/src/world/doorSystem.js"]
   PRESETS --> WALK["web/src/physics/walkController.js"]
   PRESETS --> AUDIO["web/src/audio/spatialAudio.js"]
@@ -98,7 +101,8 @@ flowchart TD
 | 门开关进度、包围盒与悬停门 | `web/src/world/doorSystem.js` | `toggleDoor`, `update`, `raycastHover`, `resolvePlayerBoxCollisions` | 禁止外部直接修改 `door.progress` |
 | 玩家碰撞体、速度与荡秋千状态 | `web/src/physics/walkController.js` | `placePlayerAt`, `toggleSwingRide`, `update` | 禁止外部直接改写 `playerCollider` |
 | 巡湖视角角度与活态动画实体 | `web/src/world/livingWorld.js` | `setBoatCruiseActive`, `setEntities`, `update` | 禁止渲染层外直接驱动动画骨骼 |
-| 光影/HDRI 缓存与氛围粒子 | `web/src/world/environmentSystem.js` | `applyMood`, `update` | 禁止从全局读 `activeMood` |
+| 光影与 HDRI 缓存 | `web/src/world/environmentSystem.js` | `applyMood`, `update` | 禁止从全局读 `activeMood` 或直接触发 `refreshShadows` |
+| 氛围粒子系统（星空/萤火/飞雪/炊烟/热泉） | `web/src/world/atmosphereParticles.js` | `setMood`, `update` | 禁止散落于环境灯光控制代码内 |
 | 材质原始备份、白模切换、水面滚动 | `web/src/scene/materialEffects.js` | `registerMeshMaterial`, `setClayMode`, `applyMoodMaterials` | 禁止读取 DOM 复选框判断白模状态 |
 | Web Audio 上下文与混音通道 | `web/src/audio/spatialAudio.js` | `setEnabled`, `update(camPos, elapsed, activeMood)` | 禁止在帧循环中分配临时向量 |
 

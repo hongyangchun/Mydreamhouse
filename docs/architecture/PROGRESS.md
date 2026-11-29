@@ -44,7 +44,7 @@
 | Batch 5 | `web/src/style.css` 设计系统归一、`web/index.html` 契约对齐、`README.md` 同步 | `done` | Batch 5 |
 | Batch 6 | Python AST & Web 边界自动化守卫、`verify_all.sh`、GitHub Actions CI 与最终复审 | `done` | Batch 6 |
 | Batch 7 | 视频镜头 SSOT 归一、`append_bm_box` 原语与 `generate_blueprint`/`terrain_water` 拆分 | `done` | Batch 7 |
-| Batch 8 | Web 粒子系统解耦、可见性同步统一、Vite 分块优化与核心测试补全 | `pending` | - |
+| Batch 8 | Web 粒子系统解耦、可见性同步统一、Vite 分块优化与核心测试补全 | `done` | Batch 8 |
 | Batch 9 | 收紧 Python/Web 架构守卫阈值、更新 ADR/进度与全量收官验证 | `pending` | - |
 
 ---
@@ -68,6 +68,7 @@
 - **Batch 5**：重构 `web/src/style.css`（提取全套 `:root` Design Tokens、合并 5 处重复玻璃拟态卡片与 3 套激活态按钮样式、补全 `prefers-reduced-motion` 与 `:focus-visible` 规则）并同步更新 `README.md`（修正过时“下沉围炉客厅”表述并补充新目录与验证命令）。
 - **Batch 6**：建立 Python AST 架构守卫 `scripts/check_architecture.py`、Web 边界与契约守卫 `scripts/check_web_architecture.mjs`、一键验证脚本 `scripts/verify_all.sh` 及 `.github/workflows/ci.yml`，同步修正 `ARCHITECTURE.md` 依赖图，并通过全部自动化检查与 Blender 5.3.0 无头全量验证。
 - **Batch 7**：将视频镜头列表/帧率/淡入淡出偏移收口到 `blender/scene_spec.py` (`VIDEO_FPS`、`VIDEO_SHOTS`、`VIDEO_CLIPS`、`compute_crossfade_offsets`) 并由 `render_video.py` 与 `assemble_video.py` 共用；新增 `mesh_utils.append_bm_box` 消除 14+ 处 `bmesh.ops.create_cube` 样板；拆分 `terrain_water.build_terrain_and_water` 与 `generate_blueprint.build_blueprint_svg` 为单职责辅助函数；清理旧版本注释并新增 `tests/python/test_video_pipeline.py`。
+- **Batch 8**：将 `environmentSystem.js` 内的星空/萤火/降雪/炊烟/温泉蒸汽拆入 `web/src/world/atmosphereParticles.js`；将巡湖航拍参数与小舟基准高度接入 `BOAT_CRUISE_CONFIG` / `LANDMARKS.lakeBoat`；将相机平滑飞渡/第一人称视角旋转/PointerLock 收口至 `rendererContext.js`，并以 `applySceneVisibility()` 统一 `main.js` 可见性与阴影刷新；为 `materialEffects.js`、`spatialAudio.js`、`walkController.js` 补齐测试，并在 `vite.config.js` 增加 `manualChunks` 消除构建超大包告警。
 
 ---
 

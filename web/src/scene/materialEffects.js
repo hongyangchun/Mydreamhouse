@@ -6,7 +6,7 @@ import { NODE_NAMES } from '../config/sceneContract.js';
  * Manage PBR material classification, water shaders/normal scrolling,
  * emissive tuning, seasonal snow tinting, and clay override mode.
  */
-export function createMaterialEffects({ scene, sunLight }) {
+export function createMaterialEffects({ scene, sunLight, textureLoader = null }) {
   const originalMaterials = new Map();
   const emissiveMaterials = [];
   const threeWaterObjects = [];
@@ -19,8 +19,8 @@ export function createMaterialEffects({ scene, sunLight }) {
     metalness: 0.02,
   });
 
-  const textureLoader = new THREE.TextureLoader();
-  const waterNormalTex = textureLoader.load('/textures/waternormals.png', (tex) => {
+  const loader = textureLoader || new THREE.TextureLoader();
+  const waterNormalTex = loader.load('/textures/waternormals.png', (tex) => {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     fastWaterMaterials.forEach((fw) => {

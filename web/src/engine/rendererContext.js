@@ -46,6 +46,85 @@ export function createRendererContext(canvas) {
   orbit.target.set(0, 2.4, -4.5);
 
   const pointerLock = new PointerLockControls(camera, renderer.domElement);
+  const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const alignForward = new THREE.Vector3();
+  let cameraAnim = null;
+
+  function animateCameraTo(pos, target, { duration = 0.9, instant = false } = {}) {
+    if (instant) {
+      camera.position.set(...pos);
+      orbit.target.set(...target);
+      orbit.update();
+      cameraAnim = null;
+      return;
+    }
+    cameraAnim = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(...pos),
+      startTarget: orbit.target.clone(),
+      endTarget: new THREE.Vector3(...target),
+      progress: 0,
+      duration,
+    };
+  }
+
+  function updateCameraAnimation(dt) {
+    if (!cameraAnim) return false;
+    cameraAnim.progress += dt / cameraAnim.duration;
+    if (cameraAnim.progress >= 1) {
+      camera.position.copy(cameraAnim.endPos);
+      orbit.target.copy(cameraAnim.endTarget);
+      cameraAnim = null;
+    } else {
+      const u = cameraAnim.progress;
+      const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+      orbit.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+    }
+    orbit.update();
+    return true;
+  }
+
+  function hasCameraAnimation() {
+    return cameraAnim !== null;
+  }
+
+  function applyLookDelta(dx, dy, sensitivity = 0.0028) {
+    lookEuler.setFromQuaternion(camera.quaternion);
+    lookEuler.y -= dx * sensitivity;
+    lookEuler.x -= dy * sensitivity;
+    lookEuler.x = Math.max(-Math.PI * 0.45, Math.min(Math.PI * 0.45, lookEuler.x));
+    camera.quaternion.setFromEuler(lookEuler);
+  }
+
+  function requestPointerLock(onRejected) {
+    try {
+      const maybePromise = renderer.domElement.requestPointerLock();
+      if (maybePromise && typeof maybePromise.catch === 'function') {
+        maybePromise.catch(() => {
+          if (onRejected) onRejected();
+        });
+      }
+    } catch {
+      if (onRejected) onRejected();
+    }
+  }
+
+  function unlockPointer() {
+    if (pointerLock.isLocked) {
+      pointerLock.unlock();
+    }
+  }
+
+  function isPointerLocked() {
+    return pointerLock.isLocked;
+  }
+
+  function alignOrbitToCamera(distance = 6.0) {
+    camera.getWorldDirection(alignForward);
+    orbit.target.copy(camera.position).addScaledVector(alignForward, distance);
+    orbit.update();
+  }
 
   function refreshShadows() {
     renderer.shadowMap.needsUpdate = true;
@@ -76,6 +155,14 @@ export function createRendererContext(canvas) {
     bloomPass,
     orbit,
     pointerLock,
+    animateCameraTo,
+    updateCameraAnimation,
+    hasCameraAnimation,
+    applyLookDelta,
+    requestPointerLock,
+    unlockPointer,
+    isPointerLocked,
+    alignOrbitToCamera,
     refreshShadows,
     render: () => composer.render(),
     dispose,

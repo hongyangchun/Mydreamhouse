@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { KOI_SPECS } from '../config/presets.js';
+import { LANDMARKS } from '../config/sceneContract.js';
+import { BOAT_CRUISE_CONFIG, KOI_SPECS } from '../config/presets.js';
 
 /**
  * Manage dynamic world entities: courtyard swing, moored wooden boat & scenic lake cruise,
@@ -63,18 +64,18 @@ export function createLivingWorld({ scene, camera, orbit }) {
     }
 
     if (boatRoot) {
-      boatRoot.position.y = -1.11 + Math.sin(elapsed * 1.4) * 0.025;
+      boatRoot.position.y = LANDMARKS.lakeBoat[1] + Math.sin(elapsed * 1.4) * 0.025;
       boatRoot.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
       boatRoot.rotation.x = Math.cos(elapsed * 0.9) * 0.018;
     }
 
     if (boatCruiseActive && navMode === 'orbit' && !hasCameraAnim) {
-      boatCruiseAngle += dt * 0.16;
-      const bx = 22.0 * Math.sin(boatCruiseAngle);
-      const bz = 44.0 + 18.0 * Math.cos(boatCruiseAngle);
-      const by = 1.45 + Math.sin(elapsed * 1.3) * 0.08;
+      boatCruiseAngle += dt * BOAT_CRUISE_CONFIG.angularSpeed;
+      const bx = BOAT_CRUISE_CONFIG.radiusX * Math.sin(boatCruiseAngle);
+      const bz = BOAT_CRUISE_CONFIG.centerZ + BOAT_CRUISE_CONFIG.radiusZ * Math.cos(boatCruiseAngle);
+      const by = BOAT_CRUISE_CONFIG.baseY + Math.sin(elapsed * BOAT_CRUISE_CONFIG.bobFreq) * BOAT_CRUISE_CONFIG.bobAmp;
       camera.position.set(bx, by, bz);
-      orbit.target.set(0.0, 2.4, -3.5);
+      orbit.target.set(...BOAT_CRUISE_CONFIG.target);
       orbit.update();
     }
 
