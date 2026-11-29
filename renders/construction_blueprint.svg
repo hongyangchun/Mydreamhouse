@@ -12,7 +12,7 @@
 <rect x="24.0" y="24.0" width="3152.0" height="2152.0" fill="none" stroke="#6eb3e8" stroke-width="3"/>
 <rect x="34.0" y="34.0" width="3132.0" height="2132.0" fill="none" stroke="#3c6b96" stroke-width="1.5"/>
 <rect x="34.0" y="34.0" width="3132.0" height="74.0" fill="#10253f" stroke="#4d82b0" stroke-width="1.5"/>
-<text x="72.0" y="71.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">山水幽居 v7 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（CONSTRUCTION BLUEPRINT）</text>
+<text x="72.0" y="71.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">山水幽居 v8 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（CONSTRUCTION BLUEPRINT）</text>
 <text x="3120.0" y="71.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="18" font-weight="normal" fill="#9bd0ff" text-anchor="end" dominant-baseline="central">比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 设计阶段: 施工图全套</text>
 <rect x="52.0" y="128.0" width="1730.0" height="1180.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
 <rect x="1802.0" y="128.0" width="1346.0" height="1180.0" fill="#0d2038" stroke="#38648c" stroke-width="1.6"/>
@@ -333,6 +333,7 @@
 <rect x="75.0" y="1951.4" width="1095.0" height="168.6" fill="#0b354d" stroke="#3898c8" stroke-width="1.5"/>
 <text x="844.2" y="2016.2" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="bold" fill="#6ee0ff" text-anchor="middle" dominant-baseline="central">南侧 262m 天然大湖 WATER_NATURAL (-1.150m)</text>
 <rect x="375.8" y="1399.2" width="62.1" height="317.2" fill="#1a2636" stroke="#7d8ea3" stroke-width="1.2"/>
+<text x="406.9" y="1416.8" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="11" font-weight="normal" fill="#9bd0ff" text-anchor="middle" dominant-baseline="central">往67m深林北路口/景石碑 ↑</text>
 <rect x="231.4" y="1495.1" width="144.4" height="118.8" fill="#1d2f42" stroke="#9ab8d8" stroke-width="1.4"/>
 <rect x="243.5" y="1499.2" width="108.0" height="112.1" fill="none" stroke="#ffda75" stroke-width="1.8" stroke-dasharray="4,3"/>
 <text x="297.5" y="1469.5" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="normal" fill="#ffda75" text-anchor="middle" dominant-baseline="central">后柱悬挑车棚(东侧零立柱)</text>
@@ -437,14 +438,14 @@
 <text x="2248.0" y="1777.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   （Door_Skybridge_2F）进入；吊桥与树屋平台配 H=1.14m 安全玻璃 + ≤100mm 竖杆。</text>
 <text x="2248.0" y="1804.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">3. 安缦立边金属屋顶：13.5°–15.4° 低坡深炭钛锌板 + 110mm 超薄刀锋檐口 +</text>
 <text x="2248.0" y="1831.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   雪松木平吊顶；真火壁炉独立穿屋顶石材烟道高出屋脊 +1.00m（3-2-10 规范）。</text>
-<text x="2248.0" y="1858.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">4. 西北悬挑车库动线：6.6m 宽回转通道 + 西侧单排钢柱深悬挑车棚（车前零立柱）+</text>
-<text x="2248.0" y="1885.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   H=3.16m 无中柱入户雨棚，SUV/轿车均可顺畅转弯出入 3 个标准车位。</text>
+<text x="2248.0" y="1858.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">4. 西北悬挑车库与67m退界：北向主路外推至距宅67m并以深林隔噪；岔路口设「山水幽居」景石碑</text>
+<text x="2248.0" y="1885.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   及对灯门柱；车库6.6m宽回转通道 + 后置悬挑车棚 + H=3.16m无中柱雨棚（已取消菜园）。</text>
 <text x="2248.0" y="1912.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">5. 东林景观重塑：取消原水沟，改建「东林苔石竹苑」枯山水微景、曲径青石汀步</text>
 <text x="2248.0" y="1939.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="normal" fill="#cde2f7" text-anchor="start" dominant-baseline="central">   与林荫茶歇木平台（紧贴自然林地），保留书房窗外一隅禅意惊鹿竹泉。</text>
 <rect x="2248.0" y="1986.0" width="874.0" height="140.0" fill="#10253f" stroke="#6eb3e8" stroke-width="1.8"/>
 <line x1="2660.0" y1="1986.0" x2="2660.0" y2="2126.0" stroke="#4d82b0" stroke-width="1.4"/>
 <line x1="2248.0" y1="2056.0" x2="3122.0" y2="2056.0" stroke="#4d82b0" stroke-width="1.4"/>
-<text x="2268.0" y="2021.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">项目名称：山水幽居 · Dream House v7</text>
+<text x="2268.0" y="2021.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="start" dominant-baseline="central">项目名称：山水幽居 · Dream House v8</text>
 <text x="2268.0" y="2091.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#9bd0ff" text-anchor="start" dominant-baseline="central">图纸内容：一/二层平面 · 场地安全总图 · 立面剖面</text>
 <text x="2680.0" y="2021.0" font-family="'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif" font-size="14" font-weight="normal" fill="#d8e9fa" text-anchor="start" dominant-baseline="central">主创设计：Antigravity Architectural AI</text>
 <text x="2680.0" y="2091.0" font-family="'Menlo', 'SF Mono', 'Monaco', monospace" font-size="14" font-weight="normal" fill="#ffda75" text-anchor="start" dominant-baseline="central">图号：A-01  |  日期：2026-11-29  |  状态：定稿</text>

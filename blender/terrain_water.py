@@ -50,19 +50,19 @@ def terrain_height_at(x: float, y: float) -> float:
         chan_z = -0.85 * (1.0 - t_drop) + (-1.85) * t_drop
         z = min(z, chan_z * t_chan + z * (1.0 - t_chan))
 
-    # Gentle natural hills outside flat residential zone & rising wooded hillside north of distant rural road (Y > 55.5)
+    # Gentle natural hills outside flat residential zone & rising wooded hillside north of distant rural road (Y > 89.0)
     compound_mask = min(1.0, _smoothstep(24.5, 34.0, abs(x)) + _smoothstep(24.0, 33.0, max(0.0, y - 6.0)))
     in_flat_feature = (
-        (-26.5 <= x <= -19.5 and 1.5 <= y <= 8.2) or   # Kitchen Herb Garden + Wash Sink + Signature Stone
-        (14.8 <= x <= 26.5 and -8.5 <= y <= 14.5) or   # East Zen Dry-Landscape Moss Garden + Woodland Tea Deck
-        (7.5 <= x <= 13.5 and -15.2 <= y <= -10.0)     # SE Lakeside Sunken Fire Pit
+        (-23.0 <= x <= -10.0 and 76.5 <= y <= 82.0) or  # Road Junction Signature Stone Plinth & Entrance Piers
+        (14.8 <= x <= 26.5 and -8.5 <= y <= 14.5) or    # East Zen Dry-Landscape Moss Garden + Woodland Tea Deck
+        (7.5 <= x <= 13.5 and -15.2 <= y <= -10.0)      # SE Lakeside Sunken Fire Pit
     )
-    if y > -13.0 and not (-31.2 < x < -13.5 and 7.0 < y < 48.0) and not in_flat_feature and y < 46.5:
+    if y > -13.0 and not (-31.2 < x < -13.5 and 7.0 < y < 81.5) and not in_flat_feature and y < 79.8:
         hill = 0.55 * math.sin(x * 0.11 + 0.4) * math.cos(y * 0.13) + 0.35 * math.sin(x * 0.23 - y * 0.19)
         z += max(0.0, hill) * 0.80 * compound_mask
-    elif y > 55.5:
-        t_back = _smoothstep(55.5, 78.0, y)
-        z += t_back * (5.2 + 1.5 * math.sin(x * 0.085) + 0.9 * math.cos(x * 0.15))
+    elif y > 89.0:
+        t_back = _smoothstep(89.0, 112.0, y)
+        z += t_back * (5.8 + 1.5 * math.sin(x * 0.085) + 0.9 * math.cos(x * 0.15))
 
     return z
 
@@ -89,10 +89,10 @@ def _build_detailed_car(cname: str, cx: float, cy: float, body_mat, mats: dict):
 def build_terrain_and_water(mats: dict):
     rng = random.Random(42)
 
-    # 1. Sculpted Ground Terrain with Metric UV mapping (expanded North to Y=80 for deep secluded woodland behind house!)
-    nx, ny = 160, 160
+    # 1. Sculpted Ground Terrain with Metric UV mapping (expanded North to Y=114 for deep 67m secluded forest buffer!)
+    nx, ny = 160, 200
     x_min, x_max = -72.0, 72.0
-    y_min, y_max = -52.0, 80.0
+    y_min, y_max = -52.0, 114.0
     bm = bmesh.new()
     grid_verts = []
     for iy in range(ny + 1):
@@ -262,19 +262,19 @@ def build_terrain_and_water(mats: dict):
             if j % 3 == 0:
                 instantiate_mesh(f"LotusBloom_{c_idx}_{j}", src_bloom, (px, py, NAT_LAKE_Z + 0.02), rot_z_deg=rng.uniform(0, 360), collection="Water")
 
-    # 8. Distant North Rural Road (pushed far north to Y in [48.0, 54.0] for a deep, secluded 33m woodland sanctuary!)
-    add_box_bounds("Road_Rural_Main", -72.0, 72.0, 48.0, 54.0, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
+    # 8. Distant North Rural Road (pushed 2x farther north to Y in [81.5, 87.5] -> 67m deep forest buffer!)
+    add_box_bounds("Road_Rural_Main", -72.0, 72.0, 81.5, 87.5, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
     for ix in range(-68, 69, 4):
-        add_box_bounds(f"Road_Dash_{ix}", ix - 0.9, ix + 0.9, 50.92, 51.08, 0.032, 0.044, mat=mats["road_line"], collection="Roads_Parking")
+        add_box_bounds(f"Road_Dash_{ix}", ix - 0.9, ix + 0.9, 84.42, 84.58, 0.032, 0.044, mat=mats["road_line"], collection="Roads_Parking")
 
-    # Branch Driveway: X in [-19.2, -14.6], Y in [1.0, 48.0] winding serenely through the secluded north woodland!
-    add_box_bounds("Road_Driveway", -19.2, -14.6, 1.0, 48.0, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
+    # Branch Driveway: X in [-19.2, -14.6], Y in [1.0, 81.5] winding serenely through the deep 67m north woodland!
+    add_box_bounds("Road_Driveway", -19.2, -14.6, 1.0, 81.5, -0.05, 0.03, mat=mats["asphalt_road"], collection="Roads_Parking")
     # Flush granite curb segments leaving wide unobstructed 8.8m vehicle mouth into Parking Lot (Y=8.6..17.4)
     # and wide pedestrian openings at Entry Crosswalk (Y=11.4..14.0) and South Transition (Y=1.0)
     add_box_bounds("Driveway_Curb_E", -14.6, -14.42, 1.0, 11.4, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
-    add_box_bounds("Driveway_Curb_E2", -14.6, -14.42, 14.0, 48.0, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
+    add_box_bounds("Driveway_Curb_E2", -14.6, -14.42, 14.0, 81.5, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     add_box_bounds("Driveway_Curb_W", -19.38, -19.2, 1.0, 8.6, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
-    add_box_bounds("Driveway_Curb_W2", -19.38, -19.2, 17.4, 48.0, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
+    add_box_bounds("Driveway_Curb_W2", -19.38, -19.2, 17.4, 81.5, 0.0, 0.09, mat=mats["plinth_granite"], collection="Roads_Parking")
     # Three sleek low granite pedestrian-friendly bollards at Y=1.0 separating cars from garden walkway (1.45m pedestrian gaps!)
     for bx in (-18.6, -16.9, -15.2):
         add_cylinder(f"Driveway_Bollard_{bx:.1f}", (bx, 1.05, 0.36), 0.11, 0.72, mat=mats["plinth_granite"], collection="Roads_Parking", segments=12)

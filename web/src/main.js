@@ -39,9 +39,10 @@ const swSecond = document.getElementById('sw-second');
 const swForest = document.getElementById('sw-forest');
 const swClay = document.getElementById('sw-clay');
 const swAudio = document.getElementById('sw-audio');
-const openBlueprintBtn = document.getElementById('open-blueprint-btn');
+const openBlueprintBtns = Array.from(document.querySelectorAll('.js-open-blueprint'));
 const closeBlueprintBtn = document.getElementById('close-blueprint-btn');
 const blueprintDialog = document.getElementById('blueprint-dialog');
+const hudDock = document.getElementById('hud-dock');
 
 const navModeBtns = Array.from(document.querySelectorAll('[data-nav-mode]'));
 const moodBtns = Array.from(document.querySelectorAll('[data-mood]'));
@@ -989,7 +990,7 @@ loader.load(
       applyMood('afternoon');
       refreshShadows();
       loadingOverlay.hidden = true;
-      statusAnnounce.textContent = '加载完成 · v6 安缦立边顶 + 东林苔石枯山水 + 树屋 2F 私密安防 + 60 FPS 流畅优化';
+      statusAnnounce.textContent = '加载完成 · v8 67m深林隔噪 + 山门石碑 + 红亭护栏 + 极简无遮挡控制条';
     }, 60);
   },
   (xhr) => {
@@ -1021,6 +1022,7 @@ const BOOKMARKS = {
   master2f:  { label: '二层主卧',   pos: [1.2, 5.8, -8.2],      target: [-1.8, 4.9, -12.2],    roof: true,  sec: true },
   bridge:    { label: '庭院木桥',   pos: [0, 2.3, 25.5],        target: [0, 2.6, -7.0],        roof: true,  sec: true },
   foyer:     { label: '入户玄关',   pos: [-15.8, 2.2, -12.6],   target: [-10.0, 1.7, -12.6],   roof: true,  sec: true },
+  entrance:  { label: '山门路口',   pos: [-15.2, 3.2, -88.2],   target: [-13.5, 1.3, -79.4],   roof: true,  sec: true },
 };
 
 let camAnim = null;
@@ -1086,6 +1088,7 @@ function setNavMode(mode) {
 
   if (mode === 'walk') {
     orbit.enabled = false;
+    if (hudDock) hudDock.hidden = true;
     walkHint.hidden = false;
     fpsCrosshair.hidden = false;
     swRoof.checked = true;
@@ -1096,6 +1099,7 @@ function setNavMode(mode) {
     statusAnnounce.textContent = '进入第一人称漫游：可上二楼、过空中吊桥进树屋，靠近秋千按 E 荡起来';
   } else {
     if (pointerLock.isLocked) pointerLock.unlock();
+    if (hudDock) hudDock.hidden = false;
     walkHint.hidden = true;
     fpsCrosshair.hidden = true;
     doorPrompt.hidden = true;
@@ -1508,7 +1512,7 @@ toggleHudBtn.addEventListener('click', () => {
   const isExpanded = toggleHudBtn.getAttribute('aria-expanded') === 'true';
   const next = !isExpanded;
   toggleHudBtn.setAttribute('aria-expanded', String(next));
-  toggleHudBtn.textContent = next ? '收起面板' : '展开面板';
+  toggleHudBtn.textContent = next ? '收起面板' : '设置面板';
   controlDrawer.hidden = !next;
 });
 
@@ -1526,10 +1530,12 @@ if (swAudio) {
     statusAnnounce.textContent = swAudio.checked ? '已开启空间环境音效（随位置渐变瀑布、炉火、惊鹿与鸟鸣）' : '已静音空间环境音效';
   });
 }
-if (openBlueprintBtn && blueprintDialog) {
-  openBlueprintBtn.addEventListener('click', () => {
-    if (pointerLock.isLocked) pointerLock.unlock();
-    blueprintDialog.showModal();
+if (blueprintDialog) {
+  openBlueprintBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (pointerLock.isLocked) pointerLock.unlock();
+      blueprintDialog.showModal();
+    });
   });
 }
 if (closeBlueprintBtn && blueprintDialog) {

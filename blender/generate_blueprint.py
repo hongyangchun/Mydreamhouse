@@ -136,7 +136,7 @@ def generate():
     b.rect(24, 24, 3152, 2152, stroke="#6eb3e8", sw=3)
     b.rect(34, 34, 3132, 2132, stroke="#3c6b96", sw=1.5)
     b.rect(34, 34, 3132, 74, fill="#10253f", stroke="#4d82b0", sw=1.5)
-    b.text(72, 71, "山水幽居 v7 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（CONSTRUCTION BLUEPRINT）", size=28, fill="#ffffff", anchor="west", weight="bold")
+    b.text(72, 71, "山水幽居 v8 · 4室4卫现代东方山居合院 建筑与园林全套施工总图（CONSTRUCTION BLUEPRINT）", size=28, fill="#ffffff", anchor="west", weight="bold")
     b.text(3120, 71, "比例 SCALE: 1:100 / 1:350 | 单位 UNIT: mm / m | 设计阶段: 施工图全套", size=18, fill="#9bd0ff", anchor="east", mono=True)
 
     # Panel dividers
@@ -392,8 +392,9 @@ def generate():
     b.rect(75, p3(0, -16.4)[1], 1095, 2120 - p3(0, -16.4)[1], fill="#0b354d", stroke="#3898c8", sw=1.5)
     b.text(*p3(15.5, -21.2), "南侧 262m 天然大湖 WATER_NATURAL (-1.150m)", size=13, fill="#6ee0ff", weight="bold")
 
-    # Rural road + branch driveway + widened 6.6m turnaround & rear-cantilevered carport
+    # Rural road (67m north buffer) + long branch driveway + widened 6.6m turnaround & rear-cantilevered carport
     b.rect(p3(-19.2, 24.5)[0], p3(-19.2, 24.5)[1], 4.6 * s3, 23.5 * s3, fill="#1a2636", stroke="#7d8ea3", sw=1.2)
+    b.text(*p3(-16.9, 23.2), "往67m深林北路口/景石碑 ↑", size=11, fill="#9bd0ff")
     b.rect(p3(-29.9, 17.4)[0], p3(-29.9, 17.4)[1], 10.7 * s3, 8.8 * s3, fill="#1d2f42", stroke="#9ab8d8", sw=1.4)
     b.rect(p3(-29.0, 17.1)[0], p3(-29.0, 17.1)[1], 8.0 * s3, 8.3 * s3, fill="none", stroke="#ffda75", sw=1.8, dash="4,3")
     b.text(*p3(-25.0, 19.3), "后柱悬挑车棚(东侧零立柱)", size=12, fill="#ffda75")
@@ -540,8 +541,8 @@ def generate():
         "   （Door_Skybridge_2F）进入；吊桥与树屋平台配 H=1.14m 安全玻璃 + ≤100mm 竖杆。",
         "3. 安缦立边金属屋顶：13.5°–15.4° 低坡深炭钛锌板 + 110mm 超薄刀锋檐口 +",
         "   雪松木平吊顶；真火壁炉独立穿屋顶石材烟道高出屋脊 +1.00m（3-2-10 规范）。",
-        "4. 西北悬挑车库动线：6.6m 宽回转通道 + 西侧单排钢柱深悬挑车棚（车前零立柱）+",
-        "   H=3.16m 无中柱入户雨棚，SUV/轿车均可顺畅转弯出入 3 个标准车位。",
+        "4. 西北悬挑车库与67m退界：北向主路外推至距宅67m并以深林隔噪；岔路口设「山水幽居」景石碑",
+        "   及对灯门柱；车库6.6m宽回转通道 + 后置悬挑车棚 + H=3.16m无中柱雨棚（已取消菜园）。",
         "5. 东林景观重塑：取消原水沟，改建「东林苔石竹苑」枯山水微景、曲径青石汀步",
         "   与林荫茶歇木平台（紧贴自然林地），保留书房窗外一隅禅意惊鹿竹泉。",
     ]
@@ -552,7 +553,7 @@ def generate():
     b.rect(2248, 1986, 874, 140, fill="#10253f", stroke="#6eb3e8", sw=1.8)
     b.line(2660, 1986, 2660, 2126, stroke="#4d82b0", sw=1.4)
     b.line(2248, 2056, 3122, 2056, stroke="#4d82b0", sw=1.4)
-    b.text(2268, 2021, "项目名称：山水幽居 · Dream House v7", size=18, fill="#ffffff", anchor="west", weight="bold")
+    b.text(2268, 2021, "项目名称：山水幽居 · Dream House v8", size=18, fill="#ffffff", anchor="west", weight="bold")
     b.text(2268, 2091, "图纸内容：一/二层平面 · 场地安全总图 · 立面剖面", size=14, fill="#9bd0ff", anchor="west")
     b.text(2680, 2021, "主创设计：Antigravity Architectural AI", size=14, fill="#d8e9fa", anchor="west")
     b.text(2680, 2091, "图号：A-01  |  日期：2026-11-29  |  状态：定稿", size=14, fill="#ffda75", anchor="west", mono=True)

@@ -520,13 +520,18 @@ def _build_treehouse(mats: dict):
 
 
 def _is_clear_zone(x: float, y: float) -> bool:
-    # Keep distant north rural road corridor (Y in [48.0, 54.0]) clear!
-    if 46.2 < y < 55.4:
+    # Keep distant north rural road corridor (Y in [81.5, 87.5]) clear!
+    if 79.8 < y < 89.2:
         return False
     if y <= -14.5:
         return False
-    # Driveway (running all the way up to Y=48.0 through the secluded north forest!), sidewalk & widened parking pad
-    if -32.2 <= x <= -12.8 and -2.2 <= y <= 48.2:
+    # Parking & carport zone + long 67m wooded branch driveway corridor
+    if -32.2 <= x <= -12.8 and -2.2 <= y <= 20.0:
+        return False
+    if -21.0 <= x <= -12.8 and 20.0 <= y <= 81.8:
+        return False
+    # Road Junction Signature Stone Monolith & Entrance Piers breathing ring
+    if math.hypot(x - (-12.6), y - 79.4) < 4.2 or math.hypot(x - (-20.1), y - 80.5) < 2.6:
         return False
     # Artificial lake, octagonal pavilion & waterfall overlook loop
     if -29.2 <= x <= -13.8 and -15.5 <= y <= 1.5:
@@ -536,8 +541,6 @@ def _is_clear_zone(x: float, y: float) -> bool:
         return False
     # Keep East Zen Dry-Landscape Moss Court, Study Bamboo Fountain, Woodland Trail & Forest Tea Deck clear!
     if 15.0 <= x <= 26.6 and -2.8 <= y <= 12.6:
-        return False
-    if -26.4 <= x <= -19.6 and 3.0 <= y <= 8.0:
         return False
     # Generous 7.2m visual breathing ring around Treehouse so the treehouse stands crystal-clear!
     if math.hypot(x - TREEHOUSE_POS[0], y - TREEHOUSE_POS[1]) < 7.2:
@@ -568,24 +571,24 @@ def build_treehouse_and_forest(mats: dict):
 
     rng = random.Random(2026)
 
-    # 1. Well-Spaced Tall Stately Natural Woodland Borders (West, East, Deep 33m Secluded North Forest & Distant Back Hillside)
+    # 1. Well-Spaced Tall Stately Natural Woodland Borders (West, East, Doubled 67m Deep Secluded North Forest & Distant Back Hillside)
     placed_xy = []
     count = 0
-    for _ in range(520):
+    for _ in range(920):
         zone = rng.choices(
             ["west", "east", "north_secluded", "north_west_secluded", "north_backdrop"],
-            weights=[20, 20, 32, 12, 16],
+            weights=[16, 16, 38, 18, 12],
         )[0]
         if zone == "west":
-            x, y = rng.uniform(-64.0, -30.5), rng.uniform(-14.0, 46.0)
+            x, y = rng.uniform(-64.0, -30.5), rng.uniform(-14.0, 79.0)
         elif zone == "east":
-            x, y = rng.uniform(18.5, 64.0), rng.uniform(-14.0, 46.0)
+            x, y = rng.uniform(18.5, 64.0), rng.uniform(-14.0, 79.0)
         elif zone == "north_secluded":
-            x, y = rng.uniform(-12.5, 58.0), rng.uniform(18.5, 46.0)
+            x, y = rng.uniform(-12.5, 58.0), rng.uniform(18.5, 79.2)
         elif zone == "north_west_secluded":
-            x, y = rng.uniform(-60.0, -20.5), rng.uniform(18.5, 46.0)
+            x, y = rng.uniform(-62.0, -21.2), rng.uniform(20.5, 79.2)
         else:
-            x, y = rng.uniform(-64.0, 64.0), rng.uniform(55.8, 76.0)
+            x, y = rng.uniform(-64.0, 64.0), rng.uniform(89.5, 111.0)
 
         if not _is_clear_zone(x, y):
             continue
@@ -619,18 +622,18 @@ def build_treehouse_and_forest(mats: dict):
         placed_xy.append((x, y))
         count += 1
 
-    # 1b. Woodland Understory Shrubs & Bushes (natural forest floor layer beneath tall trunks!)
+    # 1b. Woodland Understory Shrubs & Bushes (natural forest floor layer filling the 67m north woodland!)
     shrub_count = 0
-    for _ in range(180):
-        zone = rng.choices(["west", "east", "north_secluded", "north_west_secluded"], weights=[25, 25, 36, 14])[0]
+    for _ in range(280):
+        zone = rng.choices(["west", "east", "north_secluded", "north_west_secluded"], weights=[18, 18, 42, 22])[0]
         if zone == "west":
-            sx, sy = rng.uniform(-56.0, -30.5), rng.uniform(-13.5, 45.0)
+            sx, sy = rng.uniform(-56.0, -30.5), rng.uniform(-13.5, 78.5)
         elif zone == "east":
-            sx, sy = rng.uniform(18.5, 56.0), rng.uniform(-13.5, 45.0)
+            sx, sy = rng.uniform(18.5, 56.0), rng.uniform(-13.5, 78.5)
         elif zone == "north_secluded":
-            sx, sy = rng.uniform(-12.5, 50.0), rng.uniform(18.5, 45.5)
+            sx, sy = rng.uniform(-12.5, 50.0), rng.uniform(18.5, 78.8)
         else:
-            sx, sy = rng.uniform(-54.0, -20.5), rng.uniform(18.5, 45.5)
+            sx, sy = rng.uniform(-54.0, -21.2), rng.uniform(20.5, 78.8)
         if not _is_clear_zone(sx, sy):
             continue
         sz = terrain_height_at(sx, sy)
@@ -647,7 +650,7 @@ def build_treehouse_and_forest(mats: dict):
             collection="Forest",
         )
         shrub_count += 1
-        if shrub_count >= 95:
+        if shrub_count >= 145:
             break
 
     # 2. Curated Tall Stately Framing Trees + Courtyard Bonsai Maples & Accent Bamboo/Ferns
@@ -662,6 +665,10 @@ def build_treehouse_and_forest(mats: dict):
         ("fern", 13.6, -12.0, 1.20),
         ("bamboo", -13.5, 16.2, 1.05),
         ("bamboo", -13.5, 17.6, 1.10),
+        ("bamboo", -10.8, 79.0, 0.96),   # Bamboo & Maple framing the relocated Road Junction Entrance Stele!
+        ("maple", -11.4, 77.6, 0.86),
+        ("maple", -21.2, 79.4, 0.88),
+        ("bamboo", -21.6, 77.8, 0.95),
         ("bamboo", 15.8, 13.8, 1.05),
         ("bamboo", 15.8, 11.4, 1.00),
         ("bamboo", 16.85, 3.55, 1.02),  # Framing Study Zen Bamboo Fountain cleanly behind stepping stones!

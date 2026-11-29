@@ -637,35 +637,22 @@ def build_courtyard_and_bridge(mats: dict):
     add_cylinder("Study_BambooFountain_Stream", (fx_b - 0.10, fy_b, 0.48), 0.016, 0.18, mat=mats["water_foam"], collection="Water", segments=8)
 
     # =========================================================================
-    # 8. CHEF'S KITCHEN HERB GARDEN + WASH SINK + DRIVEWAY SIGNATURE STONE MONOLITH + SE STARLIGHT FIRE PIT
+    # 8. ESTATE ROAD-JUNCTION SIGNATURE STONE STELE & SE LAKESIDE STARLIGHT FIRE PIT
     # =========================================================================
-    add_box_bounds("Kitchen_HerbGarden_Pad", -25.6, -20.4, 3.6, 7.4, 0.005, 0.035, mat=stone, collection=col)
-    for hs_x in (-20.0, -19.4):
-        add_box(f"SteppingStone_Herb_{hs_x:.1f}", (hs_x, 5.5, 0.04), (0.48, 0.88, 0.025), mat=mats["travertine"], collection=col, bevel=0.008)
-    for bi, by_h in enumerate((4.35, 5.50, 6.65)):
-        add_box_bounds(f"Kitchen_HerbBed_{bi}", -25.0, -21.2, by_h - 0.42, by_h + 0.42, 0.035, 0.48, mat=cedar, collection=col)
-        add_box_bounds(f"Kitchen_HerbSoil_{bi}", -24.92, -21.28, by_h - 0.34, by_h + 0.34, 0.40, 0.46, mat=mats["mud_bed"], collection=col)
-        for hi in range(6):
-            hx = -24.60 + hi * 0.60
-            hmat = mats["leaf_bright"] if (hi + bi) % 2 == 0 else mats["leaf_mid"]
-            bm_hb = bmesh.new()
-            bmesh.ops.create_icosphere(bm_hb, subdivisions=2, radius=0.18 + 0.04 * ((hi + bi) % 3))
-            for v in bm_hb.verts:
-                v.co.z *= 0.68
-            hb_obj = create_mesh_obj(f"HerbTuft_{bi}_{hi}", bm_hb, mat=hmat, collection=col, smooth=False)
-            hb_obj.location = Vector((hx, by_h + (0.06 if hi % 2 == 0 else -0.06), 0.56))
+    # Signature Granite Monolith relocated to North Rural Road <-> Driveway Junction (`X=-12.6, Y=79.4`)
+    # angled -32° to welcome arrivals cleanly! (NW herb garden completely removed per owner request.)
+    add_box("Entry_StonePad", (-12.60, 79.40, 0.025), (2.85, 3.25, 0.05), mat=stone, collection=col, rot_z_deg=-32.0, bevel=0.012)
+    add_box("Entry_StoneBase", (-12.60, 79.40, 0.18), (1.05, 2.35, 0.32), mat=rock, collection=col, rot_z_deg=-32.0, bevel=0.05)
+    add_box("Entry_StoneStele", (-12.60, 79.40, 1.18), (0.38, 1.65, 1.85), mat=mats["plinth_granite"], collection=col, rot_z_deg=-32.0, bevel=0.03)
+    add_box("Entry_StoneInlay", (-12.42, 79.52, 1.26), (0.04, 0.28, 1.22), mat=mats["brass_handle"], collection=col, rot_z_deg=-32.0)
+    add_box("Entry_StoneLight", (-12.22, 79.64, 0.06), (0.18, 0.65, 0.06), mat=lantern, collection=col, rot_z_deg=-32.0)
 
-    # Herb Garden Granite Outdoor Wash Sink + Brass Faucet + Cedar Garden Tool Chest
-    add_box_bounds("Herb_WashSink_Ped", -20.85, -20.42, 4.15, 4.75, 0.035, 0.72, mat=mats["plinth_granite"], collection=col)
-    add_box_bounds("Herb_WashSink_Basin", -20.90, -20.38, 4.10, 4.80, 0.72, 0.86, mat=mats["travertine"], collection=col)
-    add_cylinder("Herb_WashSink_Faucet", (-20.48, 4.45, 0.98), 0.018, 0.28, mat=mats["brass_handle"], collection=col, segments=10)
-    add_box_bounds("Herb_ToolChest", -20.95, -20.45, 6.45, 7.15, 0.035, 0.46, mat=cedar, collection=col)
-
-    # Signature Granite Monolith at Driveway Entry Corner (`X=-20.1, Y=2.1`)
-    add_box("Entry_StoneBase", (-20.10, 2.10, 0.14), (0.95, 1.85, 0.28), mat=rock, collection=col, bevel=0.05)
-    add_box("Entry_StoneStele", (-20.10, 2.10, 1.05), (0.34, 1.25, 1.62), mat=mats["plinth_granite"], collection=col, bevel=0.03)
-    add_box("Entry_StoneInlay", (-19.91, 2.10, 1.15), (0.02, 0.24, 1.10), mat=mats["brass_handle"], collection=col)
-    add_box("Entry_StoneLight", (-19.72, 2.10, 0.06), (0.14, 0.42, 0.06), mat=lantern, collection=col)
+    # Twin Low Granite & Bronze Entrance Gate Piers framing the Driveway Mouth (Y=80.5)
+    for gp_side, gp_x in (("W", -20.10), ("E", -13.70)):
+        add_box(f"EntryGate_PierBase_{gp_side}", (gp_x, 80.50, 0.14), (0.58, 0.58, 0.28), mat=rock, collection=col, bevel=0.03)
+        add_box(f"EntryGate_PierCol_{gp_side}", (gp_x, 80.50, 0.72), (0.44, 0.44, 0.90), mat=mats["plinth_granite"], collection=col, bevel=0.02)
+        add_box(f"EntryGate_PierGlow_{gp_side}", (gp_x, 80.50, 1.24), (0.28, 0.28, 0.16), mat=lantern, collection=col)
+        add_box(f"EntryGate_PierCap_{gp_side}", (gp_x, 80.50, 1.35), (0.50, 0.50, 0.06), mat=mats["bronze_frame"], collection=col, bevel=0.01)
 
     # SE Lakeside Peninsula Sunken Starlight Fire Pit (`X=10.5, Y=-12.6`)
     fpx, fpy = 10.5, -12.6
@@ -687,11 +674,11 @@ def build_courtyard_and_bridge(mats: dict):
         add_box(f"SE_FirePit_Bench_{b_idx}", (bx_b, by_b, 0.24), (0.48, 1.18, 0.38), mat=teak, collection=col, rot_z_deg=ang_fp, bevel=0.02)
 
     # =========================================================================
-    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG ZEN GARDEN, HERB GARDEN & FIRE PIT
+    # 9. AMAN-STYLE LOW GARDEN BOLLARD LIGHTS ALONG ZEN GARDEN, ENTRANCE & FIRE PIT
     # =========================================================================
     for bi, (bx_l, by_l) in enumerate((
         (16.95, 0.45), (15.65, 4.10), (15.65, 11.45), (21.15, 11.45),
-        (15.75, -4.10), (20.15, 3.30), (20.15, -0.70), (-20.85, 3.85),
-        (-20.85, 7.15), (2.75, -0.15), (-2.30, -0.45), (8.35, -12.6), (12.65, -12.6),
+        (15.75, -4.10), (20.15, 3.30), (20.15, -0.70), (-14.10, 77.50),
+        (-19.70, 77.50), (2.75, -0.15), (-2.30, -0.45), (8.35, -12.6), (12.65, -12.6),
     )):
         _add_aman_bollard(f"GardenBollard_{bi}", bx_l, by_l, 0.02, mats["bronze_frame"], lantern, col)
