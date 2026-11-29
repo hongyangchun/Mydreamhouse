@@ -321,9 +321,34 @@ def _build_treehouse(mats: dict):
     tr_roof.rotation_euler = (0.0, 0.0, math.radians(22.5))
     add_cylinder("Treehouse_Finial", (tx, ty, dz + cab_h + 1.56), 0.10, 0.30, mat=roof_ridge, collection=col, segments=8)
 
-    # Interior Daybed, Cushions, Low Tea Table & Glowing Lantern
-    add_box("Treehouse_Daybed", (tx - 0.68, ty + 0.28, dz + 0.26), (1.05, 1.78, 0.36), mat=mats["fabric_linen"], collection=col, rot_z_deg=25.0, bevel=0.04)
-    add_box("Treehouse_Pillow", (tx - 0.92, ty + 0.72, dz + 0.50), (0.48, 0.34, 0.16), mat=mats["fabric_terracotta"], collection=col, rot_z_deg=25.0, bevel=0.04)
+    # Simple Minimalist Forest Study Interior (Walnut Desk, Chair, Desk Lamp, Open 3-Tier Bookcase w/ Books, Rug & Lantern)
+    # Positioned cleanly around the ancient trunk (tx+0.50, ty+0.45) leaving South entry door (i=5) 100% open!
+    add_box("Treehouse_StudyRug", (tx - 0.55, ty - 0.15, dz + 0.015), (1.70, 1.55, 0.02), mat=mats["fabric_sage"], collection=col, rot_z_deg=0.0)
+    # Minimalist Walnut Writing Desk facing the panoramic West woodland window
+    add_box("Treehouse_DeskTop", (tx - 1.25, ty + 0.05, dz + 0.74), (0.62, 1.40, 0.055), mat=walnut, collection=col, bevel=0.012)
+    for dlx, dly in ((-1.48, -0.56), (-1.48, 0.66), (-1.02, -0.56), (-1.02, 0.66)):
+        add_cylinder(f"Treehouse_DeskLeg_{dlx:.2f}_{dly:.2f}", (tx + dlx, ty + dly, dz + 0.36), 0.024, 0.72, mat=walnut, collection=col, segments=8)
+    # Open Reading Book & Warm Brass Desk Lamp on Desk
+    add_box("Treehouse_BookOpen", (tx - 1.22, ty + 0.02, dz + 0.785), (0.28, 0.38, 0.025), mat=mats["fabric_linen"], collection=col)
+    add_cylinder("Treehouse_LampBase", (tx - 1.32, ty + 0.50, dz + 0.79), 0.075, 0.03, mat=mats["brass_handle"], collection=col, segments=12)
+    add_cylinder("Treehouse_LampStem", (tx - 1.32, ty + 0.50, dz + 0.96), 0.014, 0.32, mat=mats["brass_handle"], collection=col, segments=8)
+    add_cylinder("Treehouse_LampShade", (tx - 1.28, ty + 0.48, dz + 1.12), 0.11, 0.14, mat=lantern, collection=col, segments=14)
+    # Simple Study Chair tucked comfortably facing West desk (completely clear of trunk & entry door!)
+    add_box("Treehouse_ChairSeat", (tx - 0.55, ty - 0.05, dz + 0.44), (0.46, 0.46, 0.055), mat=mats["fabric_linen"], collection=col, bevel=0.015)
+    add_box("Treehouse_ChairBack", (tx - 0.34, ty - 0.05, dz + 0.78), (0.05, 0.44, 0.22), mat=walnut, collection=col, bevel=0.01)
+    for cby in (-0.22, 0.12):
+        add_cylinder(f"Treehouse_ChairPost_{cby:.2f}", (tx - 0.34, ty + cby, dz + 0.61), 0.018, 0.34, mat=walnut, collection=col, segments=8)
+    for clx, cly in ((-0.74, -0.24), (-0.74, 0.14), (-0.36, -0.24), (-0.36, 0.14)):
+        add_cylinder(f"Treehouse_ChairLeg_{clx:.2f}_{cly:.2f}", (tx + clx, ty + cly, dz + 0.21), 0.02, 0.42, mat=walnut, collection=col, segments=8)
+    # Open 3-Tier Walnut Bookcase neatly placed along East wall (tx+1.45, ty-0.25) with visible standing books!
+    bx_s, by_s = tx + 1.42, ty - 0.35
+    for sy_side in (by_s - 0.52, by_s + 0.52):
+        add_box(f"Treehouse_ShelfSide_{sy_side:.2f}", (bx_s, sy_side, dz + 0.62), (0.30, 0.04, 1.24), mat=walnut, collection=col)
+    for s_idx, sz_h in enumerate((0.06, 0.44, 0.82, 1.22)):
+        add_box(f"Treehouse_ShelfPlank_{s_idx}", (bx_s, by_s, dz + sz_h), (0.30, 1.04, 0.035), mat=walnut, collection=col)
+    for row_z in (dz + 0.58, dz + 0.96):
+        for bi, (dy_b, bm_k) in enumerate(((-0.34, "book_red"), (-0.12, "book_blue"), (0.12, "book_ochre"), (0.34, "book_red"))):
+            add_box(f"Treehouse_Books_{row_z:.2f}_{bi}", (bx_s - 0.02, by_s + dy_b, row_z), (0.20, 0.16, 0.24), mat=mats[bm_k], collection=col)
     add_cylinder("Treehouse_Lantern", (tx - 0.15, ty - 0.15, dz + 2.15), 0.20, 0.30, mat=lantern, collection=col, segments=14)
     # 12 Warm Edison String Bulbs around Eaves
     for i in range(12):

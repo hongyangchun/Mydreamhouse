@@ -134,22 +134,24 @@ scene.add(sunLight);
 
 // Practical warm point lights (Three.js Y-up: X, Z_blender, -Y_blender)
 const practicalLightSpecs = [
-  [0, 3.1, -9.8, 7.5, 18],      // Living room
-  [-10.1, 3.1, -1.5, 6.5, 16],  // Kitchen & Dining
-  [-10.2, 3.1, -12.6, 5.5, 14], // Entry Foyer
-  [10.1, 3.1, -3.8, 6.0, 16],   // Study & Gym
-  [-0.6, 6.6, -9.8, 7.0, 16],   // 2F Master Suite
-  [4.3, 6.5, -10.2, 6.0, 15],   // 2F Tea Corner
-  [0, 3.3, -6.0, 4.5, 14],      // Veranda
-  [-22.0, 2.5, 6.8, 9.5, 20],   // Red Pavilion
-  [11.2, 5.85, -21.8, 9.5, 20], // NE Treehouse
-  [0, 1.4, 23.5, 5.5, 14],      // Wooden Pier
+  [-1.5, 3.1, -10.1, 7.5, 18, '#ffba66', false],   // Living room
+  [-4.55, 1.05, -10.15, 12.0, 14, '#ff7d29', true], // Living room glowing hearth fireplace!
+  [-10.2, 3.1, -1.5, 6.5, 16, '#ffba66', false],   // Kitchen & Dining
+  [-10.2, 3.1, -12.6, 5.5, 14, '#ffba66', false],  // Entry Foyer
+  [10.2, 3.1, -1.2, 6.0, 16, '#ffba66', false],    // Study & Gym
+  [-1.2, 6.6, -10.2, 7.0, 16, '#ffba66', false],   // 2F Master Suite
+  [4.4, 6.5, -11.0, 6.0, 15, '#ffba66', false],    // 2F Tea Corner
+  [0, 3.3, -6.0, 4.5, 14, '#ffba66', false],       // Veranda
+  [-22.0, 2.5, 6.8, 9.5, 20, '#ffba66', false],    // Red Pavilion
+  [11.2, 5.85, -21.8, 9.5, 20, '#ffba66', false],  // NE Treehouse Study
+  [0, 1.4, 23.5, 5.5, 14, '#ffba66', false],       // Wooden Pier
 ];
 
-const practicalLights = practicalLightSpecs.map(([x, y, z, baseIntensity, distance]) => {
-  const pl = new THREE.PointLight('#ffba66', baseIntensity * 0.2, distance, 1.6);
+const practicalLights = practicalLightSpecs.map(([x, y, z, baseIntensity, distance, color, alwaysWarm]) => {
+  const pl = new THREE.PointLight(color, baseIntensity * (alwaysWarm ? 0.55 : 0.2), distance, 1.6);
   pl.position.set(x, y, z);
   pl.userData.baseIntensity = baseIntensity;
+  pl.userData.alwaysWarm = alwaysWarm;
   scene.add(pl);
   return pl;
 });
@@ -219,10 +221,14 @@ function applyMood(moodKey) {
   loadAndApplyHDRI(moodKey);
 
   practicalLights.forEach((pl) => {
-    pl.intensity = pl.userData.baseIntensity * cfg.practicalMult;
+    const mult = pl.userData.alwaysWarm ? Math.max(0.55, cfg.practicalMult) : cfg.practicalMult;
+    pl.intensity = pl.userData.baseIntensity * mult;
   });
   emissiveMaterials.forEach((mat) => {
-    mat.emissiveIntensity = moodKey === 'sunset' ? 3.2 : moodKey === 'morning' ? 1.5 : 0.7;
+    const isFire = (mat.name || '').includes('Fireplace');
+    mat.emissiveIntensity = isFire
+      ? (moodKey === 'sunset' ? 4.2 : 2.8)
+      : (moodKey === 'sunset' ? 3.2 : moodKey === 'morning' ? 1.5 : 0.7);
   });
 
   const sunDir = sunLight.position.clone().normalize();
@@ -478,6 +484,8 @@ function registerMesh(mesh, colliderGroup) {
     colName === 'Roof_Main' ||
     colName === 'Forest' ||
     mesh.name.includes('Stair_Tread') ||
+    mesh.name.includes('Stair_Handrail') ||
+    mesh.name.includes('Floor2_Landing_N') ||
     mesh.name.includes('Treehouse_StairTread') ||
     mesh.name.includes('Treehouse_AncientTree') ||
     mesh.name.includes('Bridge_Plank_') ||
@@ -564,7 +572,7 @@ const BOOKMARKS = {
   pavilion:  { label: '飞檐红亭',   pos: [-13.5, 4.3, 18.5],  target: [-22.0, 1.5, 6.8],  roof: true,  sec: true },
   treehouse: { label: '古树树屋',   pos: [8.4, 6.2, -13.0],   target: [10.6, 4.8, -21.2], roof: true,  sec: true },
   master2f:  { label: '二层主卧',   pos: [1.2, 5.8, -8.2],    target: [-1.8, 4.9, -12.2], roof: true,  sec: true },
-  living:    { label: '全景客厅',   pos: [-0.6, 1.72, -11.4], target: [0, 1.4, 4.0],      roof: true,  sec: true },
+  living:    { label: '全景客厅',   pos: [0.85, 2.0, -8.3],   target: [-4.8, 1.25, -10.15], roof: true,  sec: true },
   foyer:     { label: '入户玄关',   pos: [-15.8, 2.2, -12.6], target: [-10.0, 1.7, -12.6],roof: true,  sec: true },
 };
 
@@ -647,11 +655,14 @@ function setNavMode(mode) {
 
 function playerCollisions() {
   if (!octreeReady) return;
-  const result = worldOctree.capsuleIntersect(playerCollider);
   playerOnFloor = false;
-  if (result) {
-    playerOnFloor = result.normal.y > 0.35;
-    if (!playerOnFloor) {
+  // Multi-iteration resolution prevents getting snagged at ramp-to-landing seams
+  for (let iter = 0; iter < 3; iter++) {
+    const result = worldOctree.capsuleIntersect(playerCollider);
+    if (!result) break;
+    if (result.normal.y > 0.35) {
+      playerOnFloor = true;
+    } else {
       playerVelocity.addScaledVector(result.normal, -result.normal.dot(playerVelocity));
     }
     if (result.depth >= 1e-6) {

@@ -316,6 +316,8 @@ def build_materials() -> dict:
     mats["warm_cove"] = make_emissive_mat("WarmCoveGlow", color=(1.0, 0.80, 0.50), strength=4.5)
     mats["red_silk_lantern"] = make_emissive_mat("RedSilkLantern", color=(1.0, 0.36, 0.18), strength=6.5)
     mats["tv_screen"] = make_emissive_mat("ScreenSoft", color=(0.14, 0.18, 0.22), strength=0.45)
+    mats["fireplace_flame"] = make_emissive_mat("FireplaceFlame", color=(1.0, 0.44, 0.08), strength=14.0)
+    mats["fireplace_ember"] = make_emissive_mat("FireplaceEmber", color=(0.95, 0.20, 0.03), strength=8.5)
 
     # Clay Override Material (Fake User keeps it persisted in .blend)
     clay = _new_mat("ClayOverride")
