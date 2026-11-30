@@ -1,7 +1,7 @@
 import './style.css';
 import * as THREE from 'three';
 import { COLLECTIONS } from './config/sceneContract.js';
-import { BOOKMARKS, MOOD_PRESETS } from './config/presets.js';
+import { BOOKMARKS, CUTAWAY_STAGES, MOOD_PRESETS } from './config/presets.js';
 import { createViewerStore } from './state/viewerStore.js';
 import { createRendererContext } from './engine/rendererContext.js';
 import { createMaterialEffects } from './scene/materialEffects.js';
@@ -192,6 +192,7 @@ loadDreamHouseScene({
   });
 
 const clock = new THREE.Clock();
+const isPromoMode = new URLSearchParams(window.location.search).get('promo') === '1';
 
 function animate() {
   requestAnimationFrame(animate);
@@ -223,4 +224,51 @@ function animate() {
   engine.render();
 }
 
-animate();
+if (isPromoMode) {
+  engine.orbit.enableDamping = false;
+  for (const id of ['hud-dock', 'brand-reset-btn', 'status-announce', 'door-prompt', 'fps-crosshair']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  }
+  window.__PROMO__ = {
+    isReady: () => Boolean(sceneHandle) && !store.getState().loading.visible,
+    setMood: (m) => applyMood(m),
+    setRoof: (r) => {
+      store.setRoofStyle(r);
+      applySceneVisibility();
+    },
+    setCutaway: (stage) => {
+      const cfg = CUTAWAY_STAGES[stage];
+      if (!cfg) return;
+      store.setLayerVisibility('roof', cfg.roof);
+      store.setLayerVisibility('secondFloor', cfg.secondFloor);
+      applySceneVisibility();
+    },
+    setClay: (flag) => {
+      const enabled = Boolean(flag);
+      store.setClayMode(enabled);
+      materialEffects.setClayMode(enabled, store.getState().mood);
+    },
+    setCamera: (pos, target, fov) => {
+      engine.camera.position.set(...pos);
+      engine.orbit.target.set(...target);
+      if (fov && engine.camera.fov !== fov) {
+        engine.camera.fov = fov;
+        engine.camera.updateProjectionMatrix();
+      }
+      engine.orbit.update();
+    },
+    stepAndRender: (dt, elapsed) => {
+      const { navMode } = store.getState();
+      engine.updateCameraAnimation(dt);
+      doorSystem.update(dt, engine.refreshShadows);
+      livingWorld.update(dt, elapsed, { navMode, hasCameraAnim: false, prefersReducedMotion: false });
+      environment.update(dt, elapsed, false);
+      engine.orbit.update();
+      materialEffects.updateWater(dt, false);
+      engine.render();
+    },
+  };
+} else {
+  animate();
+}
