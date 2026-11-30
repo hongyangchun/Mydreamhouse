@@ -30,10 +30,36 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
   const pBoxMax = new THREE.Vector3();
   const pBox = new THREE.Box3();
   const tmpLook = new THREE.Vector3();
+  const nodeSize = new THREE.Vector3();
+
+  /**
+   * three's Octree.split() recurses to level 16 whenever a node holds > 8 triangles, copying each triangle into
+   * EVERY child box it touches. Beveled-box corner fans (9-14 triangles sharing one vertex) can never be
+   * separated by an axis-aligned split, so levels 10-16 re-copy ~100k such clusters into 8 children each:
+   * millions of nodes, a multi-second build and GBs of RAM. A node smaller than the player capsule gains
+   * nothing for capsule queries, so splitting stops at MIN_OCTREE_NODE_SIZE. Scoped to the synchronous build.
+   */
+  const MIN_OCTREE_NODE_SIZE = 0.2; // ~60% of the capsule radius: queries stay ~2-30µs, build ~0.5s
 
   function buildOctree(colliderGroup) {
-    worldOctree.fromGraphNode(colliderGroup);
+    if (octreeReady || !colliderGroup) return octreeReady; // idempotent: never rebuild once ready
+    const baseSplit = Octree.prototype.split;
+    Octree.prototype.split = function (level) {
+      this.box.getSize(nodeSize);
+      if (Math.min(nodeSize.x, nodeSize.y, nodeSize.z) < MIN_OCTREE_NODE_SIZE) return;
+      return baseSplit.call(this, level);
+    };
+    try {
+      worldOctree.fromGraphNode(colliderGroup);
+    } finally {
+      Octree.prototype.split = baseSplit;
+    }
     octreeReady = true;
+    return octreeReady;
+  }
+
+  function ensureOctree(colliderGroup) {
+    return octreeReady || buildOctree(colliderGroup);
   }
 
   function placePlayerAt(pos, lookTarget) {
@@ -151,6 +177,8 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
 
   return {
     buildOctree,
+    ensureOctree,
+    isOctreeReady: () => octreeReady,
     placePlayerAt,
     resetToSpawn,
     update,

@@ -1,9 +1,12 @@
 import './style.css';
 import * as THREE from 'three';
 import { COLLECTIONS } from './config/sceneContract.js';
-import { BOOKMARKS, CUTAWAY_STAGES, MOOD_PRESETS } from './config/presets.js';
+import { BOOKMARKS, CUTAWAY_STAGES } from './config/presets.js';
+import { composeAtmosphere } from './config/atmosphereConfig.js';
+import { DEFAULT_ESTATE_STYLE, ESTATE_STYLES } from './config/colorPalettes.js';
 import { createViewerStore } from './state/viewerStore.js';
 import { createRendererContext } from './engine/rendererContext.js';
+import { createOrbitCameraEnhancer } from './engine/orbitCameraEnhancer.js';
 import { createMaterialEffects } from './scene/materialEffects.js';
 import { loadDreamHouseScene } from './scene/sceneLoader.js';
 import { createEnvironmentSystem } from './world/environmentSystem.js';
@@ -26,11 +29,13 @@ const canvas = document.getElementById('scene-canvas');
 const store = createViewerStore();
 const engine = createRendererContext(canvas);
 const doorSystem = createDoorSystem();
+let activeAtmosphere = composeAtmosphere();
 const environment = createEnvironmentSystem({
   scene: engine.scene,
   renderer: engine.renderer,
   bloomPass: engine.bloomPass,
 });
+environment.applyAtmosphere(activeAtmosphere); // eager: HDRI download + PMREM compile overlap the GLB download
 const materialEffects = createMaterialEffects({
   scene: engine.scene,
   sunLight: environment.sunLight,
@@ -47,25 +52,49 @@ const walkController = createWalkController({
 });
 const audioEngine = new SpatialAudioEngine();
 
+/**
+ * Any manual camera intent (drag, fly key, double-click focus) hands control back from
+ * auto-orbit and the boat cruise; the store subscription below re-syncs OrbitControls.autoRotate.
+ */
+function handleUserCameraInteraction() {
+  if (store.getState().autoOrbit) store.setAutoOrbit(false);
+  livingWorld.setBoatCruiseActive(false);
+}
+const orbitEnhancer = createOrbitCameraEnhancer({
+  camera: engine.camera,
+  orbit: engine.orbit,
+  scene: engine.scene,
+  animateCameraTo: engine.animateCameraTo,
+  clampCameraGround: engine.clampCameraGround,
+  onUserInteract: handleUserCameraInteraction,
+  onFocusStatus: store.setStatus,
+});
+store.subscribe((s) => engine.setAutoRotate(Boolean(s.autoOrbit && s.navMode === 'orbit')));
+
 let sceneHandle = null;
 let lastPromptState = { hoveredDoor: null, promptText: null };
 
-const ROOF_COLLECTION_MAP = {
-  aman: COLLECTIONS.roofAman,
-  modern: COLLECTIONS.roofModern,
-  hybrid: COLLECTIONS.roofHybrid,
-};
-
-const LAYER_COLLECTION_MAP = {
-  secondFloor: COLLECTIONS.secondFloor,
-  forest: COLLECTIONS.forest,
-};
+const ALL_ROOF_COLLECTIONS = [COLLECTIONS.roofAman, COLLECTIONS.roofModern, COLLECTIONS.roofHybrid, COLLECTIONS.roofJiangnan];
+const STYLE_ROOF_MAP = Object.fromEntries(Object.entries(ESTATE_STYLES).map(([k, cfg]) => [k, COLLECTIONS[cfg.roofCollectionKey]]));
+const STYLE_DETAIL_MAP = Object.fromEntries(Object.entries(ESTATE_STYLES).map(([k, cfg]) => [k, COLLECTIONS[cfg.styleCollectionKey]]));
+const LAYER_COLLECTION_MAP = { secondFloor: COLLECTIONS.secondFloor, forest: COLLECTIONS.forest };
 
 function applySceneVisibility() {
   if (!sceneHandle) return;
-  const { visibility, roofStyle } = store.getState();
-  Object.entries(ROOF_COLLECTION_MAP).forEach(([styleKey, collectionName]) => {
-    sceneHandle.setCollectionVisible(collectionName, visibility.roof && styleKey === roofStyle);
+  const { visibility, estateStyle } = store.getState();
+  const visibleRoofs = new Set();
+  Object.entries(STYLE_ROOF_MAP).forEach(([styleKey, collectionName]) => {
+    if (visibility.roof && styleKey === estateStyle) {
+      visibleRoofs.add(collectionName);
+    }
+  });
+  ALL_ROOF_COLLECTIONS.forEach((collectionName) => {
+    sceneHandle.setCollectionVisible(collectionName, visibleRoofs.has(collectionName));
+  });
+  Object.entries(STYLE_DETAIL_MAP).forEach(([styleKey, collectionName]) => {
+    const active = styleKey === estateStyle;
+    sceneHandle.setCollectionVisible(collectionName, active);
+    sceneHandle.setCollectionVisible(`${collectionName}::2F`, active && visibility.secondFloor);
   });
   Object.entries(LAYER_COLLECTION_MAP).forEach(([layer, collectionName]) => {
     sceneHandle.setCollectionVisible(collectionName, visibility[layer]);
@@ -80,12 +109,24 @@ function toggleHoveredDoor() {
   return true;
 }
 
-function applyMood(moodKey) {
-  const cfg = MOOD_PRESETS[moodKey];
-  if (!cfg) return;
-  store.setMood(moodKey);
-  environment.applyMood(moodKey);
-  materialEffects.applyMoodMaterials(moodKey, cfg, store.getState().clayMode);
+function applyCurrentAtmosphere() {
+  const s = store.getState();
+  activeAtmosphere = composeAtmosphere({ season: s.season, weather: s.weather, timeOfDay: s.timeOfDay });
+  environment.applyAtmosphere(activeAtmosphere);
+  materialEffects.applyAtmosphereMaterials(activeAtmosphere, s.clayMode);
+  engine.refreshShadows();
+}
+
+const applyAtmoChange = (fn) => (val) => {
+  fn(val);
+  applyCurrentAtmosphere();
+};
+
+function applyEstateStyle(styleKey) {
+  store.setEstateStyle(styleKey);
+  applySceneVisibility();
+  materialEffects.applyColorPalette(styleKey, activeAtmosphere, store.getState().clayMode);
+  environment.setLampColor(ESTATE_STYLES[styleKey]?.lampColor || '#ffad54');
   engine.refreshShadows();
 }
 
@@ -96,6 +137,7 @@ function setNavMode(mode) {
   if (mode === 'walk') {
     engine.orbit.enabled = false;
     applySceneVisibility();
+    if (sceneHandle) walkController.ensureOctree(sceneHandle.colliderGroup); // collisions ready before spawn
     walkController.resetToSpawn();
   } else {
     engine.unlockPointer();
@@ -120,11 +162,7 @@ function jumpToBookmark(key) {
   });
 }
 
-engine.orbit.addEventListener('start', () => {
-  if (livingWorld.isBoatCruiseActive()) {
-    livingWorld.setBoatCruiseActive(false);
-  }
-});
+engine.orbit.addEventListener('start', handleUserCameraInteraction);
 
 const hud = createHudController({
   store,
@@ -135,7 +173,9 @@ const hud = createHudController({
   onWalkLookDelta: (dx, dy) => engine.applyLookDelta(dx, dy, 0.0032),
   onWalkPrimaryClick: toggleHoveredDoor,
   onInteractKey: toggleHoveredDoor,
-  onMoodChange: applyMood,
+  onSeasonChange: applyAtmoChange(store.setSeason),
+  onWeatherChange: applyAtmoChange(store.setWeather),
+  onTimeOfDayChange: applyAtmoChange(store.setTimeOfDay),
   onBookmarkSelect: jumpToBookmark,
   onNavModeChange: setNavMode,
   onOrbitToolChange: (tool) => {
@@ -146,22 +186,25 @@ const hud = createHudController({
     store.cycleCutaway();
     applySceneVisibility();
   },
-  onRoofStyleChange: (style) => {
-    store.setRoofStyle(style);
-    applySceneVisibility();
-  },
+  onEstateStyleChange: applyEstateStyle,
   onLayerToggle: (layer, visible) => {
     store.setLayerVisibility(layer, visible);
     applySceneVisibility();
+    if (layer === 'forest' && visible) {
+      materialEffects.applyAtmosphereMaterials(activeAtmosphere, store.getState().clayMode);
+    }
   },
   onClayToggle: (enabled) => {
     store.setClayMode(enabled);
-    materialEffects.setClayMode(enabled, store.getState().mood);
+    materialEffects.setClayMode(enabled, activeAtmosphere);
   },
   onAudioToggle: (enabled) => {
     store.setAudioEnabled(enabled);
     audioEngine.setEnabled(enabled);
   },
+  onAutoOrbitToggle: () => store.toggleAutoOrbit(),
+  onResetView: () => jumpToBookmark('aerial'),
+  onCanvasDoubleClick: (x, y) => orbitEnhancer.focusAtClientPoint(x, y, canvas),
 });
 
 loadDreamHouseScene({
@@ -172,19 +215,18 @@ loadDreamHouseScene({
 })
   .then((loaded) => {
     sceneHandle = loaded;
-    livingWorld.setEntities({
-      boatRoot: loaded.boatRoot,
-      flameMeshes: loaded.flameMeshes,
-      waterfowlNodes: loaded.waterfowlNodes,
-    });
-    store.setLoading({ label: '正在构建游戏级物理碰撞网格…' });
-    setTimeout(() => {
-      walkController.buildOctree(loaded.colliderGroup);
-      applySceneVisibility();
-      applyMood('afternoon');
-      store.setLoading({ visible: false, progress: 100, label: '100%' });
-      store.setStatus('加载完成 · v10 L型二层双套房 + 全通大露台 + 三套屋顶造型一键切换');
-    }, 60);
+    livingWorld.setEntities({ boatRoot: loaded.boatRoot, flameMeshes: loaded.flameMeshes, waterfowlNodes: loaded.waterfowlNodes });
+    // Reveal the styled, lit scene right away. The walk octree is NOT built here (a synchronous multi-second
+    // job; an idle callback would fire right as the user starts dragging) — it is built lazily in setNavMode('walk').
+    applyEstateStyle(DEFAULT_ESTATE_STYLE);
+    applyCurrentAtmosphere();
+    store.setLoading({ visible: false, progress: 100, label: '100%' });
+    store.setStatus('加载完成 · 四套明快整宅风格 + 四季×天气×时段 全生态联动');
+    // Walk was requested while the GLB was still loading: setNavMode() could not build the octree yet.
+    if (store.getState().navMode === 'walk') {
+      walkController.ensureOctree(loaded.colliderGroup);
+      walkController.resetToSpawn();
+    }
   })
   .catch((err) => {
     console.error('Failed to load GLB:', err);
@@ -198,7 +240,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
-  const { navMode, mood } = store.getState();
+  const { navMode } = store.getState();
 
   engine.updateCameraAnimation(dt);
   doorSystem.update(dt, engine.refreshShadows);
@@ -208,14 +250,14 @@ function animate() {
     prefersReducedMotion,
   });
   environment.update(dt, elapsed, prefersReducedMotion);
-  audioEngine.update(engine.camera.position, elapsed, mood);
+  audioEngine.update(engine.camera.position, elapsed, activeAtmosphere);
 
   if (navMode === 'orbit') {
+    orbitEnhancer.updateOrbitFly(dt, hud.getMoveKeys());
     engine.orbit.update();
+    if (engine.clampCameraGround(0.45)) engine.camera.lookAt(engine.orbit.target);
   } else {
-    walkController.update(dt, hud.getMoveKeys(), {
-      prefersReducedMotion,
-    });
+    walkController.update(dt, hud.getMoveKeys(), { prefersReducedMotion });
     lastPromptState = walkController.evaluatePrompt();
     hud.setWalkPrompt(lastPromptState.promptText);
   }
@@ -232,11 +274,13 @@ if (isPromoMode) {
   }
   window.__PROMO__ = {
     isReady: () => Boolean(sceneHandle) && !store.getState().loading.visible,
-    setMood: (m) => applyMood(m),
-    setRoof: (r) => {
-      store.setRoofStyle(r);
-      applySceneVisibility();
-    },
+    setMood: applyAtmoChange(store.setMood),
+    setSeason: applyAtmoChange(store.setSeason),
+    setWeather: applyAtmoChange(store.setWeather),
+    setTimeOfDay: applyAtmoChange(store.setTimeOfDay),
+    setStyle: (styleKey) => applyEstateStyle(styleKey),
+    setRoof: (r) => applyEstateStyle(r === 'modern' ? 'modern' : r === 'hybrid' ? 'tuscan' : r === 'aman' ? 'nordic' : r),
+    setPalette: (paletteKey) => applyEstateStyle(paletteKey),
     setCutaway: (stage) => {
       const cfg = CUTAWAY_STAGES[stage];
       if (!cfg) return;
@@ -247,7 +291,7 @@ if (isPromoMode) {
     setClay: (flag) => {
       const enabled = Boolean(flag);
       store.setClayMode(enabled);
-      materialEffects.setClayMode(enabled, store.getState().mood);
+      materialEffects.setClayMode(enabled, activeAtmosphere);
     },
     setCamera: (pos, target, fov) => {
       engine.camera.position.set(...pos);

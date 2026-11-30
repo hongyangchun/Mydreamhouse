@@ -113,9 +113,14 @@ def render_sampled_shot(
         raise RuntimeError(f"Missing camera: {cam_name}")
     scene.camera = cam
 
-    set_collection_render_visible(COLLECTIONS["roofAman"], roof_visible)
+    set_collection_render_visible(COLLECTIONS["roofAman"], False)
     set_collection_render_visible(COLLECTIONS["roofModern"], False)
     set_collection_render_visible(COLLECTIONS["roofHybrid"], False)
+    set_collection_render_visible(COLLECTIONS["roofJiangnan"], roof_visible)
+    set_collection_render_visible(COLLECTIONS["styleJiangnan"], True)
+    set_collection_render_visible(COLLECTIONS["styleNordic"], False)
+    set_collection_render_visible(COLLECTIONS["styleTuscan"], False)
+    set_collection_render_visible(COLLECTIONS["styleConcrete"], False)
     set_collection_render_visible(COLLECTIONS["secondFloor"], second_visible)
     set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)

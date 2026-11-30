@@ -10,7 +10,7 @@ Architecture v10: 4-Bed / 4.5-Bath Neo-Chinese + Modern Glass L-Shaped Courtyard
       - Central Shared Core: 25 m² Cherry-Viewing Family Tea Lounge + South Balcony overlooking 10.8m late-cherry tree
       - East Wing Suite: 2F Secondary En-Suite (Bed3_2F + Bath5_2F) + Covered Treehouse Breeze-Porch to Canopy Skybridge
 - Wing Fronts: Landscaped Low-Maintenance Green-Roof Planter Zones (Y = -4.5..1.5) + Curated Sunset/Stargazing Decks
-- Layer 1 Switchable Roofs: Roof_Aman (default), Roof_Modern (cantilevered flat), Roof_Hybrid (mixed pitched/flat terrace)
+- Layer 1 Switchable Roofs: Roof_Aman (default), Roof_Modern (cantilevered flat), Roof_Hybrid (mixed pitched/flat terrace), Roof_Jiangnan (Suzhou curved slate & Matou gables)
 """
 import math
 import bmesh
@@ -189,6 +189,102 @@ def _add_flat_cantilever_roof(
     add_box_bounds(f"{name}_CoveN", x0 + 0.35, x1 - 0.35, y1 - 0.29, y1 - 0.24, z0 - 0.015, z0 + 0.01, mat=cove_mat, collection=collection)
 
 
+def _add_matou_gable(name: str, gx: float, y0: float, y1: float, z_eave: float, ridge_h: float, plaster_mat, ridge_mat, collection: str):
+    """Build a stepped 3-tier Suzhou white-plaster horse-head gable wall (马头墙) capped with slate coping."""
+    ym = 0.5 * (y0 + y1)
+    half_y = 0.5 * (y1 - y0)
+    tiers = (
+        (y0 - 0.12, y1 + 0.12, z_eave - 0.05, z_eave + 0.32 * ridge_h + 0.38),
+        (y0 + 0.22 * half_y, y1 - 0.22 * half_y, z_eave + 0.28 * ridge_h, z_eave + 0.68 * ridge_h + 0.44),
+        (ym - 0.34 * half_y, ym + 0.34 * half_y, z_eave + 0.62 * ridge_h, z_eave + ridge_h + 0.48),
+    )
+    for ti, (ty0, ty1, tz0, tz1) in enumerate(tiers):
+        add_box_bounds(f"{name}_Wall_{ti}", gx - 0.13, gx + 0.13, ty0, ty1, tz0, tz1, mat=plaster_mat, collection=collection)
+        add_box_bounds(f"{name}_Cap_{ti}", gx - 0.19, gx + 0.19, ty0 - 0.06, ty1 + 0.06, tz1, tz1 + 0.08, mat=ridge_mat, collection=collection)
+
+
+def _add_jiangnan_tile_roof(
+    name: str,
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z_eave: float,
+    ridge_h: float,
+    overhang: float,
+    tile_mat,
+    ridge_mat,
+    soffit_mat,
+    plaster_mat,
+    cove_mat,
+    collection: str = "Roof_Jiangnan",
+):
+    """Build a concave Suzhou slate-tile roof with corner-upturned eaves, ridge finials, ribs & Matou gables."""
+    ox0, ox1 = x0 - overhang, x1 + overhang
+    oy0, oy1 = y0 - overhang, y1 + overhang
+    ym = 0.5 * (oy0 + oy1)
+    half_y = 0.5 * (oy1 - oy0)
+    nx_segs = 10
+    ny_rings = 5
+    thick = 0.09
+
+    bm = bmesh.new()
+    for side in (-1.0, 1.0):
+        grid_t, grid_b = [], []
+        for ix in range(nx_segs + 1):
+            fx = ix / nx_segs
+            x = ox0 + (ox1 - ox0) * fx
+            corner_boost = (max(0.0, abs(fx * 2.0 - 1.0) - 0.68) / 0.32) ** 1.6
+            row_t, row_b = [], []
+            for iy in range(ny_rings + 1):
+                fy = iy / ny_rings
+                y = oy0 + half_y * fy if side < 0 else oy1 - half_y * fy
+                flare = 0.24 * corner_boost * ((1.0 - fy) ** 2.0)
+                z_base = z_eave + ridge_h * (fy ** 1.48) + flare
+                row_b.append(bm.verts.new((x, y, z_base)))
+                row_t.append(bm.verts.new((x, y, z_base + thick)))
+            grid_b.append(row_b)
+            grid_t.append(row_t)
+
+        for ix in range(nx_segs):
+            for iy in range(ny_rings):
+                if side < 0:
+                    bm.faces.new((grid_t[ix][iy], grid_t[ix + 1][iy], grid_t[ix + 1][iy + 1], grid_t[ix][iy + 1])).material_index = 0
+                    bm.faces.new((grid_b[ix][iy + 1], grid_b[ix + 1][iy + 1], grid_b[ix + 1][iy], grid_b[ix][iy])).material_index = 1
+                else:
+                    bm.faces.new((grid_t[ix][iy + 1], grid_t[ix + 1][iy + 1], grid_t[ix + 1][iy], grid_t[ix][iy])).material_index = 0
+                    bm.faces.new((grid_b[ix][iy], grid_b[ix + 1][iy], grid_b[ix + 1][iy + 1], grid_b[ix][iy + 1])).material_index = 1
+            bm.faces.new((grid_b[ix][0], grid_b[ix + 1][0], grid_t[ix + 1][0], grid_t[ix][0]) if side < 0 else (grid_b[ix + 1][0], grid_b[ix][0], grid_t[ix][0], grid_t[ix + 1][0])).material_index = 2
+        for iy in range(ny_rings):
+            bm.faces.new((grid_b[0][iy], grid_t[0][iy], grid_t[0][iy + 1], grid_b[0][iy + 1]) if side < 0 else (grid_b[0][iy + 1], grid_t[0][iy + 1], grid_t[0][iy], grid_b[0][iy])).material_index = 2
+            bm.faces.new((grid_b[nx_segs][iy + 1], grid_t[nx_segs][iy + 1], grid_t[nx_segs][iy], grid_b[nx_segs][iy]) if side < 0 else (grid_b[nx_segs][iy], grid_t[nx_segs][iy], grid_t[nx_segs][iy + 1], grid_b[nx_segs][iy + 1])).material_index = 2
+
+    create_mesh_obj(f"{name}_Slope", bm, mat=[tile_mat, soffit_mat, ridge_mat], collection=collection, uv_scale=0.65)
+
+    # Traditional Suzhou main ridge & upturned corner horns
+    z_ridge = z_eave + ridge_h + thick
+    add_box_bounds(f"{name}_Ridge", ox0 - 0.06, ox1 + 0.06, ym - 0.11, ym + 0.11, z_ridge - 0.02, z_ridge + 0.12, mat=ridge_mat, collection=collection)
+    for hx in (ox0 - 0.12, ox1 + 0.12):
+        add_box_bounds(f"{name}_Horn_{hx:.1f}", hx - 0.08, hx + 0.08, ym - 0.09, ym + 0.09, z_ridge + 0.06, z_ridge + 0.24, mat=ridge_mat, collection=collection)
+
+    # Raised vertical tile seams (筒瓦屋脊条)
+    bm_ribs = bmesh.new()
+    num_ribs = max(10, int((ox1 - ox0) / 0.44))
+    slope_len = math.hypot(half_y, ridge_h)
+    slope_ang = math.atan2(ridge_h, half_y)
+    for i in range(num_ribs + 1):
+        rx = ox0 + 0.14 + (ox1 - ox0 - 0.28) * (i / num_ribs)
+        for sgn in (-1, 1):
+            cy = 0.5 * (ym + (oy0 if sgn == 1 else oy1))
+            cz = z_eave + 0.46 * ridge_h + thick + 0.015
+            append_bm_box(bm_ribs, (rx, cy, cz), (0.032, slope_len * 0.96, 0.035), rot_matrix=Matrix.Rotation(sgn * slope_ang, 3, "X"))
+    create_mesh_obj(f"{name}_TileSeams", bm_ribs, mat=ridge_mat, collection=collection, smooth=False)
+
+    if cove_mat is not None:
+        for cy_c in (oy0 + 0.36, oy1 - 0.36):
+            add_box_bounds(f"{name}_EaveCove_{cy_c:.1f}", ox0 + 0.45, ox1 - 0.45, cy_c - 0.025, cy_c + 0.025, z_eave + 0.06, z_eave + 0.09, mat=cove_mat, collection=collection)
+
+
 def _build_ground_slabs_and_veranda(mats: dict):
     """Build 1F plinths, slabs, entry porch, threshold ramps, veranda posts and beauty benches."""
     plinth = mats["plinth_granite"]
@@ -251,6 +347,7 @@ def _build_ground_slabs_and_veranda(mats: dict):
 def _build_ground_walls(mats: dict):
     """Build all v10 1F exterior and interior partition walls with flush window/door openings."""
     plaster = mats["plaster_white"]
+    plaster_int = mats["plaster_interior"]
     walnut = mats["wood_walnut"]
     bronze = mats["bronze_frame"]
     glass = mats["glass"]
@@ -273,7 +370,7 @@ def _build_ground_walls(mats: dict):
     add_wall_with_openings(
         "Wall_NorthCorridor_SW", (-7.4, 12.9), (-5.4, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
         openings=[{"u0": 0.5, "u1": 1.5, "z0": 0.0, "z1": 2.35, "type": "open"}],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
     add_wall_with_openings(
         "Wall_NorthCorridor_SE", (3.8, 12.9), (13.0, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
@@ -281,7 +378,7 @@ def _build_ground_walls(mats: dict):
             {"u0": 2.0, "u1": 3.0, "z0": 0.0, "z1": 2.35, "type": "open"},  # 1F Garden Guest Bedroom Door (X=5.8..6.8)
             {"u0": 3.6, "u1": 5.0, "z0": 0.0, "z1": 3.10, "type": "open"},  # Portal into shortened 5.9m East Corridor (X=7.4..8.8)
         ],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
 
     # North Wing South Wall (Y = 7.0): Sightline Gallery [-7.4..-5.4], Grand Living [-5.4..3.8], Garden Guest Bed [3.8..7.4]
@@ -298,13 +395,13 @@ def _build_ground_walls(mats: dict):
     )
 
     # Public Bath 1 & Sightline Gallery / Living Partitions
-    add_wall_with_openings("Part_PubBath1_S", (-7.4, 9.6), (-5.4, 9.6), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster, walnut, glass, "Ground_Floor")
+    add_wall_with_openings("Part_PubBath1_S", (-7.4, 9.6), (-5.4, 9.6), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
     add_wall_with_openings(
         "Part_PubBath1_E", (-5.4, 7.0), (-5.4, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
         openings=[{"u0": 0.2, "u1": 1.8, "z0": 0.0, "z1": 2.65, "type": "open"}],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
-    add_wall_with_openings("Part_Living_Guest", (3.8, 7.0), (3.8, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster, walnut, glass, "Ground_Floor")
+    add_wall_with_openings("Part_Living_Guest", (3.8, 7.0), (3.8, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
 
     # West Wing (Foyer + Dedicated Hallway + Enclosed Laundry + Chef's L-Kitchen + 8-Seat Dining)
     add_wall_with_openings(
@@ -339,13 +436,13 @@ def _build_ground_walls(mats: dict):
     add_wall_with_openings(
         "Part_Foyer_South", (-13.0, 10.4), (-7.4, 10.4), FLOOR1_Z, WALL1_H, INT_WALL_T,
         openings=[{"u0": 3.4, "u1": 5.4, "z0": 0.0, "z1": 2.65, "type": "open"}],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
-    add_wall_with_openings("Part_Laundry_South", (-13.0, 7.4), (-9.8, 7.4), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster, walnut, glass, "Ground_Floor")
+    add_wall_with_openings("Part_Laundry_South", (-13.0, 7.4), (-9.8, 7.4), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
     add_wall_with_openings(
         "Part_Laundry_East", (-9.8, 7.4), (-9.8, 10.4), FLOOR1_Z, WALL1_H, INT_WALL_T,
         openings=[{"u0": 1.0, "u1": 2.0, "z0": 0.0, "z1": 2.35, "type": "open"}],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
 
     # East Wing v10: Shortened 5.9m Courtyard Corridor + Accessible Elder En-Suite (North) + Grand Woodland Study + Lakeside Gym
@@ -377,15 +474,15 @@ def _build_ground_walls(mats: dict):
     add_wall_with_openings(
         "Part_EastCorridor_E", (8.8, 7.0), (8.8, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
         openings=[{"u0": 3.4, "u1": 4.4, "z0": 0.0, "z1": 2.35, "type": "open"}],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
     add_wall_with_openings(
         "Part_Elder_Bath2", (8.8, 8.9), (13.0, 8.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
         openings=[{"u0": 0.6, "u1": 1.6, "z0": 0.0, "z1": 2.30, "type": "open"}],
-        wall_mat=plaster, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
+        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
     )
-    add_wall_with_openings("Part_Elder_Study", (8.8, 7.0), (13.0, 7.0), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster, walnut, glass, "Ground_Floor")
-    add_wall_with_openings("Part_Study_Gym", (11.0, 1.2), (13.0, 1.2), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster, walnut, glass, "Ground_Floor")
+    add_wall_with_openings("Part_Elder_Study", (8.8, 7.0), (13.0, 7.0), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
+    add_wall_with_openings("Part_Study_Gym", (11.0, 1.2), (13.0, 1.2), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
 
 
 def _build_interactive_doors(mats: dict):
@@ -491,7 +588,7 @@ def _build_l_staircase(mats: dict) -> float:
 
 def _build_second_floor_structure(mats: dict, top_z: float):
     """Build v10 L-shaped 2F structural slabs, sky-terrace decking, exterior walls, chimney and privacy walls."""
-    plaster, plinth, oak = mats["plaster_white"], mats["plinth_granite"], mats["wood_oak_floor"]
+    plaster, plaster_int, plinth, oak = mats["plaster_white"], mats["plaster_interior"], mats["plinth_granite"], mats["wood_oak_floor"]
     teak, walnut, bronze = mats["wood_teak"], mats["wood_walnut"], mats["bronze_frame"]
     glass, tile_bath, travertine = mats["glass"], mats["tile_bath"], mats["travertine"]
 
@@ -597,17 +694,17 @@ def _build_second_floor_structure(mats: dict, top_z: float):
 
     # 2F Interior Partitions (X = 0.0 blocks 100% of public walkthrough into Master Suite)
     add_wall_with_openings("Part2_MasterEntry_E", (0.0, 7.2), (0.0, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 1.20, "u1": 2.30, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 1.20, "u1": 2.30, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_Closet_E", (-5.4, 7.2), (-5.4, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 0.4, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open"}, {"u0": 5.0, "u1": 6.0, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 0.4, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open"}, {"u0": 5.0, "u1": 6.0, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_MasterBath_S", (-10.0, 11.2), (-5.4, 11.2), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 1.8, "u1": 2.8, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_EastSuite_W", (6.8, 7.2), (6.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 1.8, "u1": 2.8, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
+    add_wall_with_openings("Part2_EastSuite_W", (6.8, 7.2), (6.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster_int, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_EastSuite_N", (6.8, 12.8), (11.6, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 2.20, "u1": 3.25, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_EastBath5_S", (6.8, 10.4), (8.8, 10.4), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 2.20, "u1": 3.25, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
+    add_wall_with_openings("Part2_EastBath5_S", (6.8, 10.4), (8.8, 10.4), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster_int, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_EastBath5_E", (8.8, 10.4), (8.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 0.35, "u1": 1.30, "z0": 0.0, "z1": 2.34, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 0.35, "u1": 1.30, "z0": 0.0, "z1": 2.34, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
 
 
 def _build_second_floor_features(mats: dict):
@@ -804,6 +901,33 @@ def _build_roof_hybrid(mats: dict):
     add_box_bounds("RoofHyb_EastSedum", 7.6, 12.9, 6.9, 14.7, TOP2_Z + 0.20, TOP2_Z + 0.25, mat=mats["moss_velvet"], collection=col)
 
 
+def _build_roof_jiangnan(mats: dict):
+    """Scheme 4: Traditional Suzhou curved slate-tile pitched roofs with stepped Matou gables."""
+    plaster, cedar, bronze = mats["plaster_white"], mats["wood_cedar"], mats["bronze_frame"]
+    tile, ridge, cove = mats["roof_slate"], mats["roof_ridge"], mats["warm_cove"]
+    col = "Roof_Jiangnan"
+
+    _add_jiangnan_tile_roof("RoofJN_Center", -5.6, 6.8, 7.1, 14.6, TOP2_Z + 0.30, 1.62, 1.05, tile, ridge, cedar, plaster, cove, col)
+    add_box_bounds("RoofJN_Clerestory", -5.50, 6.70, 7.16, 14.54, TOP2_Z, TOP2_Z + 0.30, mat=bronze, collection=col)
+    add_box_bounds("RoofJN_ClerestoryGlass", -5.40, 6.60, 7.14, 14.56, TOP2_Z + 0.04, TOP2_Z + 0.26, mat=mats["glass"], collection=col)
+    _add_matou_gable("RoofJN_Matou_CW", -5.66, 7.1, 14.6, TOP2_Z + 0.30, 1.62, plaster, ridge, col)
+    _add_matou_gable("RoofJN_Matou_CE", 6.84, 7.1, 14.6, TOP2_Z + 0.30, 1.62, plaster, ridge, col)
+
+    _add_jiangnan_tile_roof("RoofJN_West", -13.1, -5.5, 7.1, 14.6, TOP2_Z, 1.20, 0.90, tile, ridge, cedar, plaster, cove, col)
+    _add_jiangnan_tile_roof("RoofJN_East", 6.7, 12.8, 7.1, 14.6, TOP2_Z, 1.20, 0.90, tile, ridge, cedar, plaster, cove, col)
+    _add_matou_gable("RoofJN_Matou_W", -13.12, 7.1, 14.6, TOP2_Z, 1.20, plaster, ridge, col)
+    _add_matou_gable("RoofJN_Matou_E", 12.82, 7.1, 14.6, TOP2_Z, 1.20, plaster, ridge, col)
+
+    for rci, (rcx, rcy) in enumerate(((-6.48, 6.02), (7.65, 6.02))):
+        bm_rc = bmesh.new()
+        for ci in range(9):
+            cz_cup = TOP2_Z - 0.04 - ci * 0.32
+            res = bmesh.ops.create_cone(bm_rc, cap_ends=False, cap_tris=False, segments=8, radius1=0.022, radius2=0.068, depth=0.14)
+            bmesh.ops.translate(bm_rc, vec=Vector((0, 0, cz_cup)), verts=res["verts"])
+        rc_obj = create_mesh_obj(f"RoofJN_RainChain_{rci}", bm_rc, mat=mats["bronze_frame"], collection=col, smooth=True)
+        rc_obj.location = Vector((rcx, rcy, 0.0))
+
+
 def _build_drainage(mats: dict):
     """Build permanent wing roof scuppers and ground-level copper rain chains & granite basins."""
     plinth = mats["plinth_granite"]
@@ -833,4 +957,5 @@ def build_architecture(mats: dict):
     _build_roof_aman(mats)
     _build_roof_modern(mats)
     _build_roof_hybrid(mats)
+    _build_roof_jiangnan(mats)
     _build_drainage(mats)

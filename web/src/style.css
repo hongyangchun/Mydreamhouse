@@ -305,7 +305,9 @@ body,
 .seg-btn.is-active,
 .bm-btn.is-active,
 .pop-card.is-active,
-.mood-card.is-active {
+.mood-card.is-active,
+.atmo-pill.is-active,
+.palette-card.is-active {
   background: var(--accent-soft);
   border-color: var(--accent-color);
   color: var(--text-active);
@@ -388,11 +390,11 @@ body,
 }
 
 .pop-moods {
-  width: min(264px, calc(100vw - 24px));
+  width: min(308px, calc(100vw - 24px));
 }
 
 .pop-arch {
-  width: min(280px, calc(100vw - 24px));
+  width: min(316px, calc(100vw - 24px));
 }
 
 .pop-section {
@@ -490,6 +492,29 @@ body,
 .mood-dot--night { background: #4a6bb5; }
 .mood-dot--snow { background: #e8f2fc; }
 
+.atmo-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.atmo-pill {
+  min-block-size: 32px;
+  padding: 5px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass);
+  background: var(--bg-control);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.atmo-pill:hover {
+  background: var(--bg-control-hover);
+}
+
 .seg-group {
   display: flex;
   gap: 6px;
@@ -509,8 +534,65 @@ body,
 .seg-btn:hover,
 .bm-btn:hover,
 .pop-card:hover,
-.mood-card:hover {
+.mood-card:hover,
+.palette-card:hover {
   background: var(--bg-control-hover);
+}
+
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.palette-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass);
+  background: var(--bg-control);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.palette-swatches {
+  display: inline-flex;
+  align-items: center;
+}
+
+.palette-swatches i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+}
+
+.palette-swatches i + i {
+  margin-left: -3px;
+}
+
+.palette-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.palette-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.palette-sub {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+  line-height: 1.2;
 }
 
 .switch-list {

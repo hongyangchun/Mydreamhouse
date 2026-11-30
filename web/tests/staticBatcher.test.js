@@ -22,6 +22,11 @@ test('optimizeStaticBatches merges grouped meshes, normalizes attributes, and le
 
   scene.add(m1, m2, single);
 
+  let disposed = false;
+  geom1.addEventListener('dispose', () => {
+    disposed = true;
+  });
+
   const collectionBuckets = new Map([
     ['Ground_Floor', [m1, m2, single]],
   ]);
@@ -51,4 +56,55 @@ test('optimizeStaticBatches merges grouped meshes, normalizes attributes, and le
   assert.equal(originalMaterials.has(m1), false);
   assert.equal(originalMaterials.has(merged), true);
   assert.equal(originalMaterials.has(single), true);
+  // Geometries consumed entirely by the merge are released
+  assert.equal(disposed, true);
+});
+
+test('optimizeStaticBatches only disposes geometries no surviving mesh still shares', () => {
+  const scene = new THREE.Scene();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x8899aa });
+
+  // Instanced glTF nodes: one BufferGeometry behind a merged mesh AND a dynamic door leaf
+  const shared = new THREE.BoxGeometry(1, 1, 1);
+  // Referenced only by a mesh that left the scene but is still tracked in originalMaterials
+  const tracked = new THREE.BoxGeometry(1, 1, 1);
+  // Referenced only by merged meshes -> safe to release
+  const orphan = new THREE.BoxGeometry(1, 1, 1);
+
+  const a = new THREE.Mesh(shared, mat);
+  const b = new THREE.Mesh(tracked, mat);
+  const c = new THREE.Mesh(orphan, mat);
+  const doorLeaf = new THREE.Mesh(shared, mat);
+  const detached = new THREE.Mesh(tracked, mat);
+  scene.add(a, b, c, doorLeaf);
+
+  const collectionBuckets = new Map([['Ground_Floor', [a, b, c, doorLeaf]]]);
+  const info = { mat, isGlass: false, isWater: false };
+  const originalMaterials = new Map([
+    [a, info],
+    [b, info],
+    [c, info],
+    [doorLeaf, info],
+    [detached, info],
+  ]);
+  const mergeCandidates = new Map([
+    [`Ground_Floor::${mat.uuid}::0`, { colName: 'Ground_Floor', mat, isGlass: false, meshes: [a, b, c] }],
+  ]);
+
+  const disposed = [];
+  const track = (geometry, label) => geometry.addEventListener('dispose', () => disposed.push(label));
+  track(shared, 'shared');
+  track(tracked, 'tracked');
+  track(orphan, 'orphan');
+
+  const res = optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials });
+  assert.equal(res.mergedOldCount, 3);
+  assert.equal(res.mergedBatchCount, 1);
+
+  // The door leaf and the detached-but-tracked mesh keep drawing from their geometries untouched
+  assert.deepEqual(disposed, ['orphan']);
+  assert.ok(doorLeaf.parent === scene);
+  assert.equal(originalMaterials.has(doorLeaf), true);
+  assert.equal(originalMaterials.has(detached), true);
+  assert.equal(collectionBuckets.get('Ground_Floor').includes(doorLeaf), true);
 });

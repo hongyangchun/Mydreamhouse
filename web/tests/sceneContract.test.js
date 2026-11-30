@@ -15,10 +15,15 @@ test('blenderToThree maps Z-up to Three.js Y-up', () => {
 });
 
 test('landmarks and collections match shared scene_spec contract', () => {
-  assert.equal(COLLECTION_ORDER.length, 16);
+  assert.equal(COLLECTION_ORDER.length, 21);
   assert.equal(COLLECTIONS.roofAman, 'Roof_Aman');
   assert.equal(COLLECTIONS.roofModern, 'Roof_Modern');
   assert.equal(COLLECTIONS.roofHybrid, 'Roof_Hybrid');
+  assert.equal(COLLECTIONS.roofJiangnan, 'Roof_Jiangnan');
+  assert.equal(COLLECTIONS.styleJiangnan, 'Style_Jiangnan');
+  assert.equal(COLLECTIONS.styleNordic, 'Style_Nordic');
+  assert.equal(COLLECTIONS.styleTuscan, 'Style_Tuscan');
+  assert.equal(COLLECTIONS.styleConcrete, 'Style_Concrete');
   assert.equal(NODE_NAMES.courtyardCherry, 'Courtyard_CherryTree');
   assert.equal(NODE_NAMES.waterfowlPrefix, 'Waterfowl_');
   assert.ok(INITIAL_OPEN_DOORS.has('Door_Living_Slider'));
@@ -30,6 +35,11 @@ test('shouldSkipCollider excludes legacy-free structural non-colliders and doors
   assert.equal(shouldSkipCollider('RoofAman_Center_Slope', 'Roof_Aman', false), true);
   assert.equal(shouldSkipCollider('RoofMod_Center_Deck', 'Roof_Modern', false), true);
   assert.equal(shouldSkipCollider('RoofHyb_Center_Slope', 'Roof_Hybrid', false), true);
+  assert.equal(shouldSkipCollider('RoofJN_Center_Slope', 'Roof_Jiangnan', false), true);
+  assert.equal(shouldSkipCollider('StyleJN_Lattice_1F', 'Style_Jiangnan', false), true);
+  assert.equal(shouldSkipCollider('StyleND_OakFrames_1F', 'Style_Nordic', false), true);
+  assert.equal(shouldSkipCollider('StyleTS_Shutters_1F', 'Style_Tuscan', false), true);
+  assert.equal(shouldSkipCollider('StyleCC_MetalFins_1F', 'Style_Concrete', false), true);
   assert.equal(shouldSkipCollider('Tree_Oak', 'Forest', false), true);
   assert.equal(shouldSkipCollider('Door_Panel', 'Doors_Interactive', true), true);
   assert.equal(shouldSkipCollider('Stair_Tread_1', 'Ground_Floor', false), true);

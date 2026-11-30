@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
-import { MOOD_PRESETS } from '../config/presets.js';
+import { composeAtmosphere } from '../config/atmosphereConfig.js';
 import { createSoftGlowSpriteTexture } from '../scene/proceduralTextures.js';
+import { createSeasonalParticles } from './seasonalParticles.js';
 
 /**
  * Manage atmospheric particle effects: starry night sky dome, forest fireflies,
@@ -170,27 +171,27 @@ export function createAtmosphereParticles({ scene }) {
     rainRipples.push({ mesh: rMesh, phase: i / 28, speed: 0.8 + Math.random() * 0.6 });
   }
 
-  let activeMood = 'afternoon';
+  const seasonalParticles = createSeasonalParticles({ scene });
+  let activeAtmo = composeAtmosphere();
   const [chimneyX, chimneyY, chimneyZ] = LANDMARKS.chimneyFlue;
   const [onsenX, onsenY, onsenZ] = LANDMARKS.onsen2F;
 
-  function setMood(moodKey) {
-    activeMood = moodKey;
-    const isRain = moodKey === 'rain';
-    starfieldPoints.visible = moodKey === 'night';
-    fireflyPoints.visible = moodKey === 'night';
-    snowPoints.visible = moodKey === 'snow';
+  function setAtmosphere(atmoCfg) {
+    activeAtmo = atmoCfg || activeAtmo;
+    const isRain = Boolean(activeAtmo.isRain);
+    starfieldPoints.visible = Boolean(activeAtmo.starfieldVisible);
+    fireflyPoints.visible = Boolean(activeAtmo.firefliesVisible);
+    snowPoints.visible = Boolean(activeAtmo.isSnow);
     rainLines.visible = isRain;
     rainRipples.forEach((r) => {
       r.mesh.visible = isRain;
     });
+    seasonalParticles.setAtmosphere(activeAtmo);
   }
 
   function update(dt, elapsed, prefersReducedMotion) {
     if (prefersReducedMotion) return;
-    const cfg = MOOD_PRESETS[activeMood] || MOOD_PRESETS.afternoon;
-
-    const smokeVis = cfg.smokeVisibility;
+    const smokeVis = activeAtmo.smokeVisibility;
     for (let i = 0; i < smokeSprites.length; i++) {
       const item = smokeSprites[i];
       item.t = (item.t + dt * 0.16) % 1.0;
@@ -205,7 +206,7 @@ export function createAtmosphereParticles({ scene }) {
       item.sp.material.opacity = Math.sin(p * Math.PI) * smokeVis;
     }
 
-    const steamVis = cfg.steamVisibility;
+    const steamVis = activeAtmo.steamVisibility;
     for (let i = 0; i < steamSprites.length; i++) {
       const item = steamSprites[i];
       item.t = (item.t + dt * 0.24) % 1.0;
@@ -277,10 +278,12 @@ export function createAtmosphereParticles({ scene }) {
         r.mesh.material.opacity = (1.0 - r.phase) * 0.38;
       }
     }
+
+    seasonalParticles.update(dt, elapsed);
   }
 
   return {
-    setMood,
+    setAtmosphere,
     update,
   };
 }

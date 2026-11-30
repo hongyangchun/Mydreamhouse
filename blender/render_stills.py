@@ -24,9 +24,14 @@ def render_still(cam_name: str, out_path: str, preset: str, roof_vis: bool = Tru
         raise RuntimeError(f"Camera not found: {cam_name}")
     scene.camera = cam
 
-    set_collection_render_visible(COLLECTIONS["roofAman"], roof_vis)
+    set_collection_render_visible(COLLECTIONS["roofAman"], False)
     set_collection_render_visible(COLLECTIONS["roofModern"], False)
     set_collection_render_visible(COLLECTIONS["roofHybrid"], False)
+    set_collection_render_visible(COLLECTIONS["roofJiangnan"], roof_vis)
+    set_collection_render_visible(COLLECTIONS["styleJiangnan"], True)
+    set_collection_render_visible(COLLECTIONS["styleNordic"], False)
+    set_collection_render_visible(COLLECTIONS["styleTuscan"], False)
+    set_collection_render_visible(COLLECTIONS["styleConcrete"], False)
     set_collection_render_visible(COLLECTIONS["secondFloor"], sec_vis)
     set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)

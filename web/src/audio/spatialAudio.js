@@ -108,26 +108,33 @@ export class SpatialAudioEngine {
     osc.stop(now + 0.20);
   }
 
-  update(camPos, elapsed, activeMood) {
+  update(camPos, elapsed, atmoOrMood) {
     if (!this.enabled || !this.ctx) return;
     const now = this.ctx.currentTime;
     const distAtt = (targetVec, maxD) => Math.max(0, 1 - camPos.distanceTo(targetVec) / maxD);
+    const isAtmo = atmoOrMood && typeof atmoOrMood === 'object';
+    const isRain = isAtmo ? Boolean(atmoOrMood.isRain) : atmoOrMood === 'rain';
+    const isSnow = isAtmo ? Boolean(atmoOrMood.isSnow) : atmoOrMood === 'snow';
+    const windGain = isRain || isSnow || (isAtmo && atmoOrMood.season === 'winter') ? 0.14 : 0.095;
+    const birdsAllowed = isAtmo
+      ? Boolean(atmoOrMood.birdsEnabled)
+      : atmoOrMood !== 'night' && atmoOrMood !== 'rain' && atmoOrMood !== 'snow';
 
-    this.channels.wind.gain.setTargetAtTime(0.10, now, 0.2);
+    this.channels.wind.gain.setTargetAtTime(windGain, now, 0.2);
 
     const wfGain = distAtt(this._waterfallVec, AUDIO_SOURCES.waterfall.maxDistance) * 0.26;
     this.channels.waterfall.gain.setTargetAtTime(wfGain, now, 0.15);
 
     const fireGain = distAtt(this._fireplaceVec, AUDIO_SOURCES.fireplace.maxDistance) * 0.24;
     this.channels.fire.gain.setTargetAtTime(fireGain, now, 0.15);
-    this.channels.rain.gain.setTargetAtTime(activeMood === 'rain' ? 0.16 : 0.0, now, 0.25);
+    this.channels.rain.gain.setTargetAtTime(isRain ? 0.16 : 0.0, now, 0.25);
 
     if (elapsed > this.nextKnockAt) {
       this.nextKnockAt = elapsed + 7.5 + Math.random() * 4.0;
       this._playHollowKnock(distAtt(this._bambooVec, AUDIO_SOURCES.bambooFountain.maxDistance));
     }
 
-    if (activeMood !== 'night' && activeMood !== 'rain' && elapsed > this.nextBirdAt) {
+    if (birdsAllowed && elapsed > this.nextBirdAt) {
       this.nextBirdAt = elapsed + 3.2 + Math.random() * 4.5;
       this._playBirdChirp(0.8);
     }

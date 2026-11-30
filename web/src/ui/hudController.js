@@ -1,4 +1,6 @@
-import { BOOKMARKS, CUTAWAY_STAGES, MOOD_PRESETS, ROOF_STYLES } from '../config/presets.js';
+import { BOOKMARKS, CUTAWAY_STAGES } from '../config/presets.js';
+import { SEASONS, TIMES_OF_DAY, WEATHERS } from '../config/atmosphereConfig.js';
+import { ESTATE_STYLES } from '../config/colorPalettes.js';
 
 /**
  * Unified Bottom Dock + Tethered Popover HUD Controller.
@@ -14,53 +16,59 @@ export function createHudController({
   onWalkLookDelta,
   onWalkPrimaryClick,
   onInteractKey,
-  onMoodChange,
+  onSeasonChange,
+  onWeatherChange,
+  onTimeOfDayChange,
   onBookmarkSelect,
   onNavModeChange,
   onOrbitToolChange,
   onCutawayCycle,
-  onRoofStyleChange,
+  onEstateStyleChange,
   onLayerToggle,
   onClayToggle,
   onAudioToggle,
+  onAutoOrbitToggle,
+  onResetView,
+  onCanvasDoubleClick,
 }) {
-  const loadingOverlay = document.getElementById('loading-overlay');
-  const loadProgress = document.getElementById('load-progress');
-  const loadPercent = document.getElementById('load-percent');
-  const brandResetBtn = document.getElementById('brand-reset-btn');
-  const hudDock = document.getElementById('hud-dock');
-  const walkHint = document.getElementById('walk-hint');
-  const btnExitWalk = document.getElementById('btn-exit-walk');
-  const fpsCrosshair = document.getElementById('fps-crosshair');
-  const doorPrompt = document.getElementById('door-prompt');
-  const doorPromptText = document.getElementById('door-prompt-text');
-  const statusAnnounce = document.getElementById('status-announce');
-
-  const btnCutawayCycle = document.getElementById('btn-cutaway-cycle');
-  const lblCutaway = document.getElementById('lbl-cutaway');
-  const lblBookmark = document.getElementById('lbl-bookmark');
-  const lblMood = document.getElementById('lbl-mood');
-  const lblRoof = document.getElementById('lbl-roof');
-
-  const swRoof = document.getElementById('sw-roof');
-  const swSecond = document.getElementById('sw-second');
-  const swForest = document.getElementById('sw-forest');
-  const swClay = document.getElementById('sw-clay');
+  const byId = (id) => document.getElementById(id);
+  const loadingOverlay = byId('loading-overlay'), loadProgress = byId('load-progress'), loadPercent = byId('load-percent');
+  const brandResetBtn = byId('brand-reset-btn'), hudDock = byId('hud-dock'), walkHint = byId('walk-hint');
+  const btnExitWalk = byId('btn-exit-walk'), fpsCrosshair = byId('fps-crosshair'), statusAnnounce = byId('status-announce');
+  const doorPrompt = byId('door-prompt'), doorPromptText = byId('door-prompt-text');
+  const btnCutawayCycle = byId('btn-cutaway-cycle'), btnAutoOrbit = byId('btn-auto-orbit');
+  const lblCutaway = byId('lbl-cutaway'), lblBookmark = byId('lbl-bookmark'), lblMood = byId('lbl-mood'), lblStyle = byId('lbl-style');
+  const swRoof = byId('sw-roof'), swSecond = byId('sw-second'), swForest = byId('sw-forest'), swClay = byId('sw-clay');
 
   const openBlueprintBtns = Array.from(document.querySelectorAll('.js-open-blueprint'));
-  const closeBlueprintBtn = document.getElementById('close-blueprint-btn');
-  const blueprintDialog = document.getElementById('blueprint-dialog');
+  const closeBlueprintBtn = byId('close-blueprint-btn'), blueprintDialog = byId('blueprint-dialog');
   const audioBtns = Array.from(document.querySelectorAll('.js-toggle-audio'));
 
   const navModeBtns = Array.from(document.querySelectorAll('[data-nav-mode]'));
   const orbitToolBtns = Array.from(document.querySelectorAll('[data-orbit-tool]'));
-  const moodBtns = Array.from(document.querySelectorAll('[data-mood]'));
-  const roofStyleBtns = Array.from(document.querySelectorAll('[data-roof-style]'));
+  const seasonBtns = Array.from(document.querySelectorAll('[data-season]'));
+  const weatherBtns = Array.from(document.querySelectorAll('[data-weather]'));
+  const timeOfDayBtns = Array.from(document.querySelectorAll('[data-time-of-day]'));
+  const estateStyleBtns = Array.from(document.querySelectorAll('[data-estate-style]'));
   const bookmarkBtns = Array.from(document.querySelectorAll('[data-cam]'));
   const popovers = Array.from(document.querySelectorAll('.dock-popover'));
-  const popViews = document.getElementById('pop-views');
+  const popViews = byId('pop-views');
 
-  const moveKeys = { w: false, a: false, s: false, d: false, shift: false, space: false };
+  const moveKeys = { w: false, a: false, s: false, d: false, q: false, e: false, shift: false, space: false };
+  // Compact key map: event key (lower-cased) -> moveKeys flag (arrows alias WASD); Space uses e.code.
+  const KEY_FLAGS = {
+    w: 'w', arrowup: 'w', s: 's', arrowdown: 's', a: 'a', arrowleft: 'a', d: 'd', arrowright: 'd', q: 'q', e: 'e', shift: 'shift',
+  };
+
+  function setMoveKey(e, pressed) {
+    const flag = e.code === 'Space' ? 'space' : KEY_FLAGS[(e.key || '').toLowerCase()];
+    if (flag) moveKeys[flag] = pressed;
+  }
+
+  // Releasing every held key on window blur keeps the orbit camera from flying off unattended.
+  const resetMoveKeys = () => {
+    for (const k in moveKeys) moveKeys[k] = false;
+  };
 
   let walkDragLooking = false;
   let walkLastX = 0;
@@ -89,53 +97,47 @@ export function createHudController({
     });
   }
 
+  function syncButtonGroup(btns, attr, activeVal) {
+    btns.forEach((btn) => {
+      const active = btn.dataset[attr] === activeVal;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function syncToggle(btn, active) {
+    if (!btn) return;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
+
   const unsubscribe = store.subscribe((state) => {
     const isWalk = state.navMode === 'walk';
 
-    navModeBtns.forEach((btn) => {
-      const active = btn.dataset.navMode === state.navMode;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
-    orbitToolBtns.forEach((btn) => {
-      const active = btn.dataset.orbitTool === state.orbitTool;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
-    moodBtns.forEach((btn) => {
-      const active = btn.dataset.mood === state.mood;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
-    roofStyleBtns.forEach((btn) => {
-      const active = btn.dataset.roofStyle === state.roofStyle;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-
-    bookmarkBtns.forEach((btn) => {
-      const active = btn.dataset.cam === state.bookmark;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    syncButtonGroup(navModeBtns, 'navMode', state.navMode);
+    syncButtonGroup(orbitToolBtns, 'orbitTool', state.orbitTool);
+    syncButtonGroup(seasonBtns, 'season', state.season);
+    syncButtonGroup(weatherBtns, 'weather', state.weather);
+    syncButtonGroup(timeOfDayBtns, 'timeOfDay', state.timeOfDay);
+    syncButtonGroup(estateStyleBtns, 'estateStyle', state.estateStyle);
+    syncButtonGroup(bookmarkBtns, 'cam', state.bookmark);
 
     const isCutaway = state.cutawayStage !== 'full';
-    if (btnCutawayCycle) {
-      btnCutawayCycle.classList.toggle('is-active', isCutaway);
-      btnCutawayCycle.setAttribute('aria-pressed', String(isCutaway));
-    }
+    syncToggle(btnCutawayCycle, isCutaway);
+    syncToggle(btnAutoOrbit, state.autoOrbit);
     if (lblCutaway) lblCutaway.textContent = CUTAWAY_STAGES[state.cutawayStage]?.label || '完整';
     if (lblBookmark) lblBookmark.textContent = BOOKMARKS[state.bookmark]?.label || '鸟瞰全景';
-    if (lblMood) lblMood.textContent = MOOD_PRESETS[state.mood]?.shortLabel || '午后';
-    if (lblRoof) lblRoof.textContent = ROOF_STYLES[state.roofStyle]?.shortLabel || '安缦重檐';
+    if (lblMood) {
+      const s = SEASONS[state.season]?.label || '春';
+      const t = TIMES_OF_DAY[state.timeOfDay]?.label || '午后';
+      const w = WEATHERS[state.weather]?.shortLabel || '晴';
+      lblMood.textContent = `${s}·${t}·${w}`;
+    }
+    if (lblStyle) lblStyle.textContent = ESTATE_STYLES[state.estateStyle]?.shortLabel || '江南苏韵';
 
     audioBtns.forEach((btn) => {
       btn.textContent = state.audioEnabled ? '🔊' : '🔇';
-      btn.classList.toggle('is-active', state.audioEnabled);
-      btn.setAttribute('aria-pressed', String(state.audioEnabled));
+      syncToggle(btn, state.audioEnabled);
     });
 
     canvas.classList.toggle('is-pan-tool', !isWalk && state.orbitTool === 'pan');
@@ -192,9 +194,9 @@ export function createHudController({
     }
   }
 
-  function handlePointerUp() {
+  const handlePointerUp = () => {
     walkDragLooking = false;
-  }
+  };
 
   function handleCanvasClick() {
     if (store.getState().navMode !== 'walk') return;
@@ -210,56 +212,55 @@ export function createHudController({
     }
   }
 
+  const isDialogOpen = () => Boolean(blueprintDialog?.open);
+
   function handleKeyDown(e) {
-    const k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') moveKeys.w = true;
-    if (k === 's' || e.key === 'ArrowDown') moveKeys.s = true;
-    if (k === 'a' || e.key === 'ArrowLeft') moveKeys.a = true;
-    if (k === 'd' || e.key === 'ArrowRight') moveKeys.d = true;
-    if (e.key === 'Shift') moveKeys.shift = true;
-    if (e.code === 'Space') {
-      moveKeys.space = true;
-      if (store.getState().navMode === 'walk') e.preventDefault();
-    }
-    if (k === 'e' && store.getState().navMode === 'walk') {
-      onInteractKey();
+    setMoveKey(e, true);
+    const { navMode } = store.getState();
+    if (e.code === 'Space' && navMode === 'walk') e.preventDefault();
+    // Walk mode: E toggles the hovered door. Orbit mode: E/Q fly up/down, R resets the view.
+    if (e.key.toLowerCase() === 'e' && navMode === 'walk') onInteractKey();
+    if (e.key.toLowerCase() === 'r' && !e.repeat && navMode === 'orbit' && !isDialogOpen()) {
+      onResetView();
     }
   }
 
   function handleKeyUp(e) {
-    const k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') moveKeys.w = false;
-    if (k === 's' || e.key === 'ArrowDown') moveKeys.s = false;
-    if (k === 'a' || e.key === 'ArrowLeft') moveKeys.a = false;
-    if (k === 'd' || e.key === 'ArrowRight') moveKeys.d = false;
-    if (e.key === 'Shift') moveKeys.shift = false;
-    if (e.code === 'Space') moveKeys.space = false;
+    setMoveKey(e, false);
+  }
+
+  function handleCanvasDblClick(e) {
+    if (store.getState().navMode !== 'orbit' || isDialogOpen()) return;
+    onCanvasDoubleClick(e.clientX, e.clientY);
   }
 
   popovers.forEach((pop) => {
     const trigger = document.querySelector(`[popovertarget="${pop.id}"]`);
     if (!trigger) return;
-    pop.addEventListener('toggle', (e) => {
-      trigger.classList.toggle('is-popover-open', e.newState === 'open');
-    });
+    pop.addEventListener('toggle', (e) => trigger.classList.toggle('is-popover-open', e.newState === 'open'));
   });
 
   canvas.addEventListener('pointerdown', handlePointerDown);
   window.addEventListener('pointermove', handlePointerMove);
   window.addEventListener('pointerup', handlePointerUp);
   canvas.addEventListener('click', handleCanvasClick);
+  canvas.addEventListener('dblclick', handleCanvasDblClick);
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('blur', resetMoveKeys);
 
   brandResetBtn?.addEventListener('click', () => onBookmarkSelect('aerial'));
   btnCutawayCycle?.addEventListener('click', () => onCutawayCycle());
   btnExitWalk?.addEventListener('click', () => onNavModeChange('orbit'));
+  btnAutoOrbit?.addEventListener('click', () => onAutoOrbitToggle());
   audioBtns.forEach((btn) => btn.addEventListener('click', () => onAudioToggle(!store.getState().audioEnabled)));
 
   navModeBtns.forEach((btn) => btn.addEventListener('click', () => onNavModeChange(btn.dataset.navMode)));
   orbitToolBtns.forEach((btn) => btn.addEventListener('click', () => onOrbitToolChange(btn.dataset.orbitTool)));
-  moodBtns.forEach((btn) => btn.addEventListener('click', () => onMoodChange(btn.dataset.mood)));
-  roofStyleBtns.forEach((btn) => btn.addEventListener('click', () => onRoofStyleChange(btn.dataset.roofStyle)));
+  seasonBtns.forEach((btn) => btn.addEventListener('click', () => onSeasonChange(btn.dataset.season)));
+  weatherBtns.forEach((btn) => btn.addEventListener('click', () => onWeatherChange(btn.dataset.weather)));
+  timeOfDayBtns.forEach((btn) => btn.addEventListener('click', () => onTimeOfDayChange(btn.dataset.timeOfDay)));
+  estateStyleBtns.forEach((btn) => btn.addEventListener('click', () => onEstateStyleChange(btn.dataset.estateStyle)));
   bookmarkBtns.forEach((btn) =>
     btn.addEventListener('click', () => {
       onBookmarkSelect(btn.dataset.cam);
@@ -293,8 +294,10 @@ export function createHudController({
     window.removeEventListener('pointermove', handlePointerMove);
     window.removeEventListener('pointerup', handlePointerUp);
     canvas.removeEventListener('click', handleCanvasClick);
+    canvas.removeEventListener('dblclick', handleCanvasDblClick);
     window.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('keyup', handleKeyUp);
+    window.removeEventListener('blur', resetMoveKeys);
   }
 
   return {

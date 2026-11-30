@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
-import { MOOD_PRESETS, PRACTICAL_LIGHTS } from '../config/presets.js';
+import { composeAtmosphere } from '../config/atmosphereConfig.js';
+import { PRACTICAL_LIGHTS } from '../config/presets.js';
 import { createAtmosphereParticles } from './atmosphereParticles.js';
 
 /**
@@ -40,7 +41,7 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
   const rgbeLoader = new RGBELoader();
   const hdriCache = new Map();
 
-  let currentMoodKey = 'afternoon';
+  let activeAtmo = composeAtmosphere();
 
   function applyEnvOnly(envMap, showAsBg) {
     scene.environment = envMap;
@@ -49,10 +50,8 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
     }
   }
 
-  function loadAndApplyHDRI(moodKey) {
-    const cfg = MOOD_PRESETS[moodKey];
-    if (!cfg) return;
-    const { hdriFile, showHdriBackground } = cfg;
+  function loadAndApplyHDRI(hdriFile, showHdriBackground) {
+    if (!hdriFile) return;
     if (hdriCache.has(hdriFile)) {
       applyEnvOnly(hdriCache.get(hdriFile), showHdriBackground);
       return;
@@ -64,9 +63,8 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
         const envMap = pmrem.fromEquirectangular(hdrTex).texture;
         hdrTex.dispose();
         hdriCache.set(hdriFile, envMap);
-        const activeCfg = MOOD_PRESETS[currentMoodKey];
-        if (activeCfg && activeCfg.hdriFile === hdriFile) {
-          applyEnvOnly(envMap, activeCfg.showHdriBackground);
+        if (activeAtmo.hdriFile === hdriFile) {
+          applyEnvOnly(envMap, activeAtmo.showHdriBackground);
         }
       },
       undefined,
@@ -74,38 +72,44 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
     );
   }
 
-  function applyMood(moodKey) {
-    const cfg = MOOD_PRESETS[moodKey];
-    if (!cfg) return;
-    currentMoodKey = moodKey;
+  function applyAtmosphere(atmoCfg) {
+    if (!atmoCfg) return;
+    activeAtmo = atmoCfg;
 
-    scene.background = new THREE.Color(cfg.bg);
-    scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
-    sunLight.position.set(...cfg.sunPos);
-    sunLight.color.set(cfg.sunColor);
-    sunLight.intensity = cfg.sunIntensity;
-    hemiLight.intensity = cfg.hemiIntensity;
-    scene.environmentIntensity = cfg.envIntensity;
-    renderer.toneMappingExposure = cfg.exposure;
-    bloomPass.strength = cfg.bloomStrength;
+    scene.background = new THREE.Color(atmoCfg.bg);
+    scene.fog = new THREE.FogExp2(atmoCfg.fogColor, atmoCfg.fogDensity);
+    sunLight.position.set(...atmoCfg.sunPos);
+    sunLight.color.set(atmoCfg.sunColor);
+    sunLight.intensity = atmoCfg.sunIntensity;
+    hemiLight.intensity = atmoCfg.hemiIntensity;
+    scene.environmentIntensity = atmoCfg.envIntensity;
+    renderer.toneMappingExposure = atmoCfg.exposure;
+    bloomPass.strength = atmoCfg.bloomStrength;
 
-    particles.setMood(moodKey);
-    loadAndApplyHDRI(moodKey);
+    particles.setAtmosphere(atmoCfg);
+    loadAndApplyHDRI(atmoCfg.hdriFile, atmoCfg.showHdriBackground);
 
     practicalLights.forEach((pl) => {
-      const mult = pl.userData.alwaysWarm ? Math.max(0.75, cfg.practicalMult) : cfg.practicalMult;
+      const mult = pl.userData.alwaysWarm ? Math.max(0.75, atmoCfg.practicalMult) : atmoCfg.practicalMult;
       pl.intensity = pl.userData.baseIntensity * mult;
+    });
+  }
+
+  function setLampColor(hexColor) {
+    practicalLights.forEach((pl) => {
+      if (!pl.userData.fireFlicker) {
+        pl.color.set(hexColor);
+      }
     });
   }
 
   function update(dt, elapsed, prefersReducedMotion) {
     if (prefersReducedMotion) return;
-    const cfg = MOOD_PRESETS[currentMoodKey] || MOOD_PRESETS.afternoon;
 
     for (let i = 0; i < practicalLights.length; i++) {
       const pl = practicalLights[i];
       if (!pl.userData.fireFlicker) continue;
-      const mult = Math.max(0.75, cfg.practicalMult);
+      const mult = Math.max(0.75, activeAtmo.practicalMult);
       const flicker = 0.88 + 0.16 * Math.sin(elapsed * 11.0 + i * 2.1) + 0.08 * Math.cos(elapsed * 17.5);
       pl.intensity = pl.userData.baseIntensity * mult * flicker;
     }
@@ -116,7 +120,8 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
   return {
     sunLight,
     hemiLight,
-    applyMood,
+    applyAtmosphere,
+    setLampColor,
     update,
   };
 }

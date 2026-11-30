@@ -3,7 +3,7 @@
     "name": "山水幽居",
     "subtitle": "Dream House",
     "version": "v10",
-    "scheme": "v10 · L型二层三屋顶方案"
+    "scheme": "v10 · L型二层四风格整宅方案"
   },
   "coordinateSystem": {
     "blender": "right-handed Z-up (+Y North, +Z Up)",
@@ -42,6 +42,11 @@
       "Roof_Aman",
       "Roof_Modern",
       "Roof_Hybrid",
+      "Roof_Jiangnan",
+      "Style_Jiangnan",
+      "Style_Nordic",
+      "Style_Tuscan",
+      "Style_Concrete",
       "Courtyard_Bridge",
       "Pavilion",
       "Treehouse",
@@ -60,6 +65,11 @@
       "roofAman": "Roof_Aman",
       "roofModern": "Roof_Modern",
       "roofHybrid": "Roof_Hybrid",
+      "roofJiangnan": "Roof_Jiangnan",
+      "styleJiangnan": "Style_Jiangnan",
+      "styleNordic": "Style_Nordic",
+      "styleTuscan": "Style_Tuscan",
+      "styleConcrete": "Style_Concrete",
       "courtyardBridge": "Courtyard_Bridge",
       "pavilion": "Pavilion",
       "treehouse": "Treehouse",
@@ -131,6 +141,11 @@
       "Roof_Aman",
       "Roof_Modern",
       "Roof_Hybrid",
+      "Roof_Jiangnan",
+      "Style_Jiangnan",
+      "Style_Nordic",
+      "Style_Tuscan",
+      "Style_Concrete",
       "Forest"
     ],
     "colliderSkipNameSubstrings": [

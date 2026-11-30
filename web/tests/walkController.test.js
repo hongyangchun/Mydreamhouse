@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { Octree } from 'three/examples/jsm/math/Octree.js';
 import { createWalkController } from '../src/physics/walkController.js';
 import { createDoorSystem } from '../src/world/doorSystem.js';
 import { PLAYER_CONFIG } from '../src/config/presets.js';
@@ -41,4 +42,86 @@ test('walkController handles spawn reset, floor collision, door prompt, and deep
 
   // Neutral prompt when no door is hovered
   assert.deepEqual(wc.evaluatePrompt(), { hoveredDoor: null, promptText: null });
+});
+
+test('walkController builds the octree lazily, idempotently, and exposes readiness', () => {
+  const camera = new THREE.PerspectiveCamera(50, 1.5, 0.1, 100);
+  const wc = createWalkController({ camera, doorSystem: createDoorSystem() });
+  assert.equal(wc.isOctreeReady(), false);
+
+  const calls = [];
+  const original = Octree.prototype.fromGraphNode;
+  Octree.prototype.fromGraphNode = function patched(group) {
+    calls.push(group);
+    return original.call(this, group);
+  };
+  const colliderGroup = new THREE.Group();
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(20, 0.2, 20));
+  slab.position.set(0, -0.1, 0);
+  slab.updateMatrixWorld(true);
+  colliderGroup.add(slab);
+  try {
+    assert.equal(wc.ensureOctree(colliderGroup), true);
+    assert.equal(wc.isOctreeReady(), true);
+    // Walk clicked during GLB load and the later setNavMode() guard race for the same group: built exactly once.
+    assert.equal(wc.ensureOctree(colliderGroup), true);
+    assert.equal(wc.buildOctree(new THREE.Group()), true);
+  } finally {
+    Octree.prototype.fromGraphNode = original;
+  }
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0], colliderGroup);
+
+  // Until a collider group exists the controller stays honestly "not ready" instead of building an empty octree
+  const fresh = createWalkController({ camera, doorSystem: createDoorSystem() });
+  assert.equal(fresh.ensureOctree(null), false);
+  assert.equal(fresh.isOctreeReady(), false);
+});
+
+test('walkController bounds Octree.split() to a minimum node size and restores the prototype afterwards', () => {
+  const camera = new THREE.PerspectiveCamera(50, 1.5, 0.1, 100);
+  const wc = createWalkController({ camera, doorSystem: createDoorSystem() });
+
+  // A 0.3 m knot of four overlapping dense cubes: every octant holds hundreds of inseparable triangles, so
+  // stock three.js recurses to level 16 re-copying them into 8 children each time (exponential blow-up). The
+  // guard must stop after the single root split (children are 0.17 m < MIN_OCTREE_NODE_SIZE).
+  const group = new THREE.Group();
+  for (const [dx, dy, dz] of [[0, 0, 0], [0.03, 0, 0], [0, 0.03, 0], [0, 0, 0.03]]) {
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3, 6, 6, 6));
+    cube.position.set(dx, dy, dz);
+    cube.updateMatrixWorld(true);
+    group.add(cube);
+  }
+  const baseSplit = Octree.prototype.split;
+  let splitCalls = 0;
+  const countedSplit = function (level) {
+    splitCalls++;
+    return baseSplit.call(this, level);
+  };
+  Octree.prototype.split = countedSplit;
+  const t0 = performance.now();
+  try {
+    assert.equal(wc.buildOctree(group), true);
+  } finally {
+    Octree.prototype.split = baseSplit;
+  }
+  assert.equal(splitCalls, 1);
+  assert.equal(wc.isOctreeReady(), true);
+  assert.ok(performance.now() - t0 < 500, 'bounded build must be fast');
+
+  // Sanity: without the guard the same knot explodes (proves the test is meaningful).
+  let unguarded = 0;
+  const probe = new Octree();
+  const origSplit = Octree.prototype.split;
+  Octree.prototype.split = function (level) {
+    if (level >= 6) return; // cap the probe so the test itself cannot hang
+    unguarded++;
+    return origSplit.call(this, level);
+  };
+  try {
+    probe.fromGraphNode(group);
+  } finally {
+    Octree.prototype.split = origSplit;
+  }
+  assert.ok(unguarded > 8, `expected deep recursion without the guard, got ${unguarded} splits`);
 });

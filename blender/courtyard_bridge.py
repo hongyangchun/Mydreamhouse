@@ -29,27 +29,6 @@ from mesh_utils import (
 )
 
 
-def _add_stone_lantern(name: str, x: float, y: float, z: float, stone_mat, glow_mat, collection: str):
-    add_box(f"{name}_Base", (x, y, z + 0.08), (0.38, 0.38, 0.16), mat=stone_mat, collection=collection, bevel=0.015)
-    add_cylinder(f"{name}_Post", (x, y, z + 0.42), 0.085, 0.52, mat=stone_mat, collection=collection, segments=8)
-    add_box(f"{name}_Light", (x, y, z + 0.78), (0.24, 0.24, 0.24), mat=glow_mat, collection=collection)
-    # Four corner mullions around lantern firebox
-    for cx in (-0.125, 0.125):
-        for cy in (-0.125, 0.125):
-            add_box(f"{name}_Bar_{cx:.2f}_{cy:.2f}", (x + cx, y + cy, z + 0.78), (0.03, 0.03, 0.26), mat=stone_mat, collection=collection)
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.34, radius2=0.05, depth=0.24)
-    cap = create_mesh_obj(f"{name}_Cap", bm, mat=stone_mat, collection=collection)
-    cap.location = Vector((x, y, z + 1.02))
-
-
-def _add_aman_bollard(name: str, x: float, y: float, z: float, bronze_mat, glow_mat, collection: str):
-    """Low architectural Aman-resort bronze & warm-glow path bollard (0.58m tall)."""
-    add_box(f"{name}_Base", (x, y, z + 0.22), (0.11, 0.11, 0.44), mat=bronze_mat, collection=collection, bevel=0.01)
-    add_box(f"{name}_Glow", (x, y, z + 0.48), (0.095, 0.095, 0.10), mat=glow_mat, collection=collection)
-    add_box(f"{name}_Cap", (x, y, z + 0.55), (0.13, 0.13, 0.045), mat=bronze_mat, collection=collection, bevel=0.008)
-
-
 def _add_outdoor_chair(name: str, cx: float, cy: float, z: float, rot_z_deg: float, teak_mat, cushion_mat, collection: str):
     ang = math.radians(rot_z_deg)
     ca, sa = math.cos(ang), math.sin(ang)
@@ -342,15 +321,6 @@ def _build_courtyard_paths(mats: dict, col: str):
         rk_obj = create_mesh_obj(f"Garden_Island_Rock_{side}", bm_rk, mat=rock, collection=col, smooth=True, uv_scale=0.8)
         rk_obj.location = Vector((sx, -5.8, 0.12))
 
-    # Stone Garden Lanterns (placed cleanly off walkways so zero walking obstruction!)
-    for idx, (lx, ly) in enumerate((
-        (-1.88, 3.8), (1.88, 3.8),
-        (-1.88, -4.2), (1.88, -4.2),
-        (-1.88, -13.7), (1.88, -13.7),
-        (-13.7, -6.8), (-13.6, 14.5), (12.2, 16.9), (9.2, 16.8), (-16.6, -12.6),
-    )):
-        _add_stone_lantern(f"StoneLantern_{idx}", lx, ly, 0.02, mats["plinth_granite"], lantern, col)
-
 
 def _build_south_bridge_and_boat(mats: dict, col: str):
     """Build the south wooden bridge, walkable collider, lakeside pier, boat dock and skiff."""
@@ -612,7 +582,6 @@ def _build_lakeside_bench(mats: dict, col: str):
         add_box(f"SteppingStone_Bench_{sy_b:.2f}", (-10.8, sy_b, 0.045), (1.15, 0.46, 0.028), mat=mats["travertine"], collection=col, bevel=0.008)
     for bx_p in (-11.95, -9.65):
         add_box(f"Lakeside_Bench_Pier_{bx_p:.2f}", (bx_p, -12.25, 0.24), (0.22, 0.68, 0.40), mat=mats["plinth_granite"], collection=col, bevel=0.015)
-        _add_aman_bollard(f"GardenBollard_Bench_{bx_p:.2f}", bx_p + (-0.45 if bx_p < -10.8 else 0.45), -12.75, 0.05, mats["bronze_frame"], lantern, col)
     add_box("Lakeside_Bench_Seat", (-10.8, -12.25, 0.46), (2.72, 0.62, 0.075), mat=teak, collection=col, bevel=0.015)
     add_box("Lakeside_Bench_Cushion", (-10.8, -12.28, 0.525), (2.32, 0.54, 0.065), mat=mats["fabric_linen"], collection=col, bevel=0.02)
     b_back = add_box("Lakeside_Bench_Back", (-10.8, -11.92, 0.74), (2.72, 0.07, 0.48), mat=teak, collection=col, bevel=0.015)
@@ -735,13 +704,6 @@ def _build_entrance_and_bollards(mats: dict, col: str):
         add_box(f"EntryGate_PierCol_{gp_side}", (gp_x, 80.50, 0.72), (0.44, 0.44, 0.90), mat=mats["plinth_granite"], collection=col, bevel=0.02)
         add_box(f"EntryGate_PierGlow_{gp_side}", (gp_x, 80.50, 1.24), (0.28, 0.28, 0.16), mat=lantern, collection=col)
         add_box(f"EntryGate_PierCap_{gp_side}", (gp_x, 80.50, 1.35), (0.50, 0.50, 0.06), mat=mats["bronze_frame"], collection=col, bevel=0.01)
-
-    for bi, (bx_l, by_l) in enumerate((
-        (16.95, 0.45), (15.65, 4.10), (15.65, 11.45), (21.15, 11.45),
-        (15.75, -4.10), (20.15, 3.30), (20.15, -0.70), (-14.10, 77.50),
-        (-19.70, 77.50), (2.75, -0.15), (-2.30, -0.45),
-    )):
-        _add_aman_bollard(f"GardenBollard_{bi}", bx_l, by_l, 0.02, mats["bronze_frame"], lantern, col)
 
 
 def build_courtyard_and_bridge(mats: dict):

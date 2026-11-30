@@ -41,12 +41,16 @@ export function createRendererContext(canvas) {
   orbit.enableDamping = true;
   orbit.dampingFactor = 0.07;
   orbit.enablePan = true;
-  orbit.screenSpacePanning = false;
+  // screenSpacePanning keeps vertical/horizontal panning glued to the drag direction on screen.
+  orbit.screenSpacePanning = true;
   orbit.panSpeed = 1.15;
   orbit.zoomToCursor = true;
-  orbit.maxPolarAngle = Math.PI * 0.495;
-  orbit.minDistance = 1.8;
+  // Allow a low-angle upward tilt (eaves, 2F terraces, treehouse) & close-up inspection (0.6m).
+  orbit.maxPolarAngle = Math.PI * 0.62;
+  orbit.minDistance = 0.6;
   orbit.maxDistance = 260.0;
+  orbit.autoRotate = false;
+  orbit.autoRotateSpeed = 0.85;
   orbit.target.set(0, 2.4, -4.5);
 
   function setOrbitTool(tool) {
@@ -66,22 +70,39 @@ export function createRendererContext(canvas) {
   const alignForward = new THREE.Vector3();
   let cameraAnim = null;
 
+  const toVec3 = (v) => (Array.isArray(v) ? new THREE.Vector3(...v) : new THREE.Vector3().copy(v));
+
   function animateCameraTo(pos, target, { duration = 0.9, instant = false } = {}) {
+    const endPos = toVec3(pos);
+    const endTarget = toVec3(target);
     if (instant) {
-      camera.position.set(...pos);
-      orbit.target.set(...target);
+      camera.position.copy(endPos);
+      orbit.target.copy(endTarget);
       orbit.update();
       cameraAnim = null;
       return;
     }
     cameraAnim = {
       startPos: camera.position.clone(),
-      endPos: new THREE.Vector3(...pos),
+      endPos,
       startTarget: orbit.target.clone(),
-      endTarget: new THREE.Vector3(...target),
+      endTarget,
       progress: 0,
       duration,
     };
+  }
+
+  /**
+   * Keep the orbit camera above the terrain; returns true when a correction was applied.
+   */
+  function clampCameraGround(minY = 0.45) {
+    if (camera.position.y >= minY) return false;
+    camera.position.y = minY;
+    return true;
+  }
+
+  function setAutoRotate(enabled) {
+    orbit.autoRotate = Boolean(enabled);
   }
 
   function updateCameraAnimation(dt) {
@@ -97,6 +118,7 @@ export function createRendererContext(canvas) {
       camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
       orbit.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
     }
+    clampCameraGround();
     orbit.update();
     return true;
   }
@@ -175,6 +197,8 @@ export function createRendererContext(canvas) {
     animateCameraTo,
     updateCameraAnimation,
     hasCameraAnimation,
+    clampCameraGround,
+    setAutoRotate,
     applyLookDelta,
     requestPointerLock,
     unlockPointer,

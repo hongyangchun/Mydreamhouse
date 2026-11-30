@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOOKMARKS, MOOD_PRESETS, NAV_MODES, ORBIT_TOOLS, ROOF_STYLES } from '../web/src/config/presets.js';
+import { BOOKMARKS, NAV_MODES, ORBIT_TOOLS } from '../web/src/config/presets.js';
+import { SEASONS, TIMES_OF_DAY, WEATHERS } from '../web/src/config/atmosphereConfig.js';
+import { ESTATE_STYLES } from '../web/src/config/colorPalettes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -157,15 +159,17 @@ function main() {
   const html = fs.readFileSync(WEB_HTML, 'utf8');
   assertSetsEqual(extractDataAttrs(html, 'data-nav-mode'), NAV_MODES, 'data-nav-mode', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-orbit-tool'), ORBIT_TOOLS, 'data-orbit-tool', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-mood'), Object.keys(MOOD_PRESETS), 'data-mood', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-roof-style'), Object.keys(ROOF_STYLES), 'data-roof-style', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-season'), Object.keys(SEASONS), 'data-season', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-weather'), Object.keys(WEATHERS), 'data-weather', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-time-of-day'), Object.keys(TIMES_OF_DAY), 'data-time-of-day', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-estate-style'), Object.keys(ESTATE_STYLES), 'data-estate-style', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', errors);
 
-  // Mood HDRI assets exist
-  for (const [mood, cfg] of Object.entries(MOOD_PRESETS)) {
+  // Time-of-day HDRI assets exist
+  for (const [tod, cfg] of Object.entries(TIMES_OF_DAY)) {
     const hdrPath = path.join(PUBLIC_HDRI_DIR, `${cfg.hdriFile}.hdr`);
     if (!fs.existsSync(hdrPath)) {
-      errors.push(`Mood "${mood}" references missing HDRI file: ${hdrPath}`);
+      errors.push(`TimeOfDay "${tod}" references missing HDRI file: ${hdrPath}`);
     }
   }
 

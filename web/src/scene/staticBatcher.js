@@ -12,6 +12,7 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
 
   let mergedOldCount = 0;
   let mergedBatchCount = 0;
+  const mergedSourceGeometries = new Set();
 
   mergeCandidates.forEach(({ colName, mat, isGlass, meshes }) => {
     if (meshes.length < 2) return;
@@ -56,11 +57,22 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
     meshes.forEach((m) => {
       originalMaterials.delete(m);
       if (m.parent) m.parent.remove(m);
-      m.geometry.dispose();
+      mergedSourceGeometries.add(m.geometry);
     });
 
     mergedOldCount += meshes.length;
     mergedBatchCount += 1;
+  });
+
+  // Instanced glTF nodes share one BufferGeometry across buckets, dynamic meshes (doors, boat,
+  // waterfowl) and colliders, so only release geometries that no surviving mesh still draws from.
+  const geometriesInUse = new Set();
+  originalMaterials.forEach((_info, mesh) => geometriesInUse.add(mesh.geometry));
+  scene.traverse((obj) => {
+    if (obj.isMesh) geometriesInUse.add(obj.geometry);
+  });
+  mergedSourceGeometries.forEach((geometry) => {
+    if (geometry && !geometriesInUse.has(geometry)) geometry.dispose();
   });
 
   console.info(`[Scene Perf] Merged ${mergedOldCount} static meshes into ${mergedBatchCount} GPU batches`);

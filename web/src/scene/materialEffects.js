@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import { NODE_NAMES } from '../config/sceneContract.js';
+import { createPaletteApplier } from './paletteApplier.js';
+import { createSeasonalBotany } from './seasonalBotany.js';
 
 /**
  * Manage PBR material classification, water shaders/normal scrolling,
- * emissive tuning, seasonal snow tinting, and clay override mode.
+ * seasonal botany & snow tinting, rain wetness, emissive tuning, and clay override mode.
  */
 export function createMaterialEffects({ scene, sunLight, textureLoader = null }) {
   const originalMaterials = new Map();
@@ -13,6 +15,15 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   const fastWaterMaterials = [];
   const snowTintMaterials = new Map();
   const rainWetMaterials = new Map();
+  const paletteApplier = createPaletteApplier({
+    snowTintMaterials,
+    rainWetMaterials,
+    fastWaterMaterials,
+  });
+  const seasonalBotany = createSeasonalBotany({
+    originalMaterials,
+    snowTintMaterials,
+  });
 
   const clayMaterial = new THREE.MeshStandardMaterial({
     color: '#dad8d2',
@@ -100,6 +111,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
       speedY: isOnsen || isFountain ? -0.14 : 0.032,
       fixedColor,
       defaultColor,
+      isArtLake,
     });
     originalMaterials.set(mesh, { mat: fastMat, isGlass: false, isWater: true });
   }
@@ -157,6 +169,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
         mat.color &&
         (matName.includes('Roof') ||
           matName.includes('Grass') ||
+          matName.includes('Moss') ||
           matName.includes('Leaf') ||
           matName.includes('Foliage') ||
           matName.includes('PavilionRed'))
@@ -182,6 +195,8 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
       }
     }
 
+    paletteApplier.registerPaletteMaterial(mesh, mesh.material, isGlass);
+    seasonalBotany.registerBotanyMaterial(mesh.material);
     originalMaterials.set(mesh, { mat: mesh.material, isGlass, isWater: false });
     return { isGlass, isWater: false };
   }
@@ -190,7 +205,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     snowTintMaterials.forEach((baseColor, mat) => {
       if (!baseColor || clayMode) return;
       if (enableSnow) {
-        const ratio = mat.name.includes('Roof') || mat.name.includes('Grass') ? 0.62 : 0.34;
+        const ratio = mat.name.includes('Roof') || mat.name.includes('Grass') || mat.name.includes('Moss') ? 0.62 : 0.34;
         mat.color.copy(baseColor).lerp(snowWhite, ratio);
       } else {
         mat.color.copy(baseColor);
@@ -198,19 +213,23 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     });
   }
 
-  function setClayMode(enabled, activeMood) {
+  function setClayMode(enabled, activeAtmo) {
     originalMaterials.forEach((info, mesh) => {
       if (info.isGlass || info.isWater) return;
       mesh.material = enabled ? clayMaterial : info.mat;
     });
-    if (!enabled && activeMood === 'snow') {
-      applySnowTint(true, false);
+    if (!enabled && activeAtmo) {
+      applyAtmosphereMaterials(activeAtmo, false);
     }
   }
 
-  function applyMoodMaterials(moodKey, moodCfg, clayMode) {
-    applySnowTint(moodKey === 'snow', clayMode);
-    const isRain = moodKey === 'rain' && !clayMode;
+  function applyAtmosphereMaterials(atmoCfg, clayMode) {
+    if (!atmoCfg) return;
+    if (atmoCfg.season) {
+      seasonalBotany.applySeason(atmoCfg.season);
+    }
+    applySnowTint(Boolean(atmoCfg.isSnow), clayMode);
+    const isRain = Boolean(atmoCfg.isRain) && !clayMode;
     rainWetMaterials.forEach((baseRough, mat) => {
       mat.roughness = isRain ? Math.max(0.12, baseRough * 0.62) : baseRough;
     });
@@ -218,11 +237,11 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     emissiveMaterials.forEach((mat) => {
       const name = mat.name || '';
       if (name.includes('Fireplace')) {
-        mat.emissiveIntensity = moodCfg.fireEmissive;
+        mat.emissiveIntensity = atmoCfg.fireEmissive;
       } else if (name.includes('EVCharger')) {
         mat.emissiveIntensity = 2.4;
       } else {
-        mat.emissiveIntensity = moodCfg.lampEmissive;
+        mat.emissiveIntensity = atmoCfg.lampEmissive;
       }
     });
 
@@ -230,13 +249,13 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     threeWaterObjects.forEach((w) => {
       if (w.material?.uniforms) {
         w.material.uniforms.sunDirection.value.copy(sunDir);
-        w.material.uniforms.sunColor.value.set(moodCfg.sunColor);
-        w.material.uniforms.waterColor.value.setHex(w.userData?.fixedColor ?? moodCfg.waterColor);
+        w.material.uniforms.sunColor.value.set(atmoCfg.sunColor);
+        w.material.uniforms.waterColor.value.setHex(w.userData?.fixedColor ?? atmoCfg.waterColor);
       }
     });
     fastWaterMaterials.forEach((fw) => {
       if (!fw.fixedColor) {
-        fw.mat.color.setHex(moodCfg.fastWaterColor ?? fw.defaultColor);
+        fw.mat.color.setHex(atmoCfg.fastWaterColor ?? fw.defaultColor);
       }
     });
   }
@@ -258,11 +277,19 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     }
   }
 
+  function applyColorPalette(paletteKey, atmoCfg, clayMode) {
+    if (!paletteApplier.applyPalette(paletteKey)) return;
+    if (atmoCfg) {
+      applyAtmosphereMaterials(atmoCfg, clayMode);
+    }
+  }
+
   return {
     originalMaterials,
     registerMeshMaterial,
     setClayMode,
-    applyMoodMaterials,
+    applyAtmosphereMaterials,
+    applyColorPalette,
     updateWater,
   };
 }

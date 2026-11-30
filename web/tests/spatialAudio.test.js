@@ -71,17 +71,17 @@ test('SpatialAudioEngine initializes lazily, attenuates by distance, and mutes n
   // Both hollow bamboo knock & daytime bird chirp should trigger at elapsed=10.0
   assert.equal(events.oscillatorsStarted, 2);
 
-  // Rain mood activates rain noise loop and suppresses bird chirps
+  // Rain atmosphere activates rain noise loop and suppresses bird chirps
   engine.nextBirdAt = 0;
   engine.nextKnockAt = 999;
-  engine.update(camPos, 11.0, 'rain');
+  engine.update(camPos, 11.0, { isRain: true, isSnow: false, season: 'spring', birdsEnabled: false });
   assert.ok(engine.channels.rain.gain.value > 0.1);
   assert.equal(events.oscillatorsStarted, 2);
 
-  // Night mood suppresses bird chirps and fades out rain
+  // Night & Winter suppress bird chirps and fade out rain
   engine.nextBirdAt = 0;
   engine.nextKnockAt = 999;
-  engine.update(camPos, 12.0, 'night');
+  engine.update(camPos, 12.0, { isRain: false, isSnow: true, season: 'winter', birdsEnabled: false });
   assert.equal(engine.channels.rain.gain.value, 0);
   assert.equal(events.oscillatorsStarted, 2);
 

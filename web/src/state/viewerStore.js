@@ -1,4 +1,13 @@
-import { BOOKMARKS, CUTAWAY_STAGES, MOOD_PRESETS, NAV_MODES, ORBIT_TOOLS, ROOF_STYLES } from '../config/presets.js';
+import { BOOKMARKS, CUTAWAY_STAGES, NAV_MODES, ORBIT_TOOLS } from '../config/presets.js';
+import {
+  DEFAULT_ATMOSPHERE,
+  LEGACY_MOOD_MAP,
+  SEASONS,
+  TIMES_OF_DAY,
+  WEATHERS,
+  composeAtmosphere,
+} from '../config/atmosphereConfig.js';
+import { DEFAULT_ESTATE_STYLE, ESTATE_STYLES } from '../config/colorPalettes.js';
 
 /**
  * Derive current architectural cutaway stage ('full' | '2f' | '1f') from layer visibility.
@@ -17,8 +26,10 @@ export function createViewerStore(initialOverrides = {}) {
   const state = {
     navMode: 'orbit',
     orbitTool: 'rotate',
-    mood: 'afternoon',
-    roofStyle: 'aman',
+    season: DEFAULT_ATMOSPHERE.season,
+    weather: DEFAULT_ATMOSPHERE.weather,
+    timeOfDay: DEFAULT_ATMOSPHERE.timeOfDay,
+    estateStyle: DEFAULT_ESTATE_STYLE,
     bookmark: 'aerial',
     visibility: {
       roof: true,
@@ -27,7 +38,8 @@ export function createViewerStore(initialOverrides = {}) {
     },
     clayMode: false,
     audioEnabled: false,
-    statusMessage: '左键旋转 · 切「拖动」平移看细节 · 滚轮指向缩放',
+    autoOrbit: false,
+    statusMessage: '左键旋转 · 双击聚焦 · WASD/QE 飞巡 · R 复位',
     loading: {
       visible: true,
       progress: 0,
@@ -61,6 +73,7 @@ export function createViewerStore(initialOverrides = {}) {
   function setNavMode(mode) {
     if (!NAV_MODES.includes(mode)) return;
     state.navMode = mode;
+    state.autoOrbit = false;
     if (mode === 'walk') {
       state.visibility.roof = true;
       state.visibility.secondFloor = true;
@@ -69,7 +82,7 @@ export function createViewerStore(initialOverrides = {}) {
       state.statusMessage =
         state.orbitTool === 'pan'
           ? '拖动平移模式：左键拖动画布自由巡视细节 · 滚轮指向缩放'
-          : '轨道俯瞰模式：左键旋转 · 切「拖动」平移看细节 · 滚轮指向缩放';
+          : '轨道俯瞰模式：左键旋转 · 双击聚焦 · WASD/QE 飞巡 · R 复位';
     }
     notify();
   }
@@ -86,18 +99,57 @@ export function createViewerStore(initialOverrides = {}) {
     notify();
   }
 
-  function setMood(moodKey) {
-    const preset = MOOD_PRESETS[moodKey];
-    if (!preset) return;
-    state.mood = moodKey;
-    state.statusMessage = `已切换天时：${preset.label}`;
+  function setSeason(seasonKey) {
+    if (!SEASONS[seasonKey]) return;
+    state.season = seasonKey;
+    if (seasonKey !== 'winter' && state.weather === 'snow') {
+      state.weather = 'clear';
+    }
+    const atmo = composeAtmosphere(state);
+    state.statusMessage = `已切换节气：${atmo.label}`;
     notify();
+  }
+
+  function setWeather(weatherKey) {
+    if (!WEATHERS[weatherKey]) return;
+    state.weather = weatherKey;
+    if (weatherKey === 'snow' && state.season !== 'winter') {
+      state.season = 'winter';
+    }
+    const atmo = composeAtmosphere(state);
+    state.statusMessage = `已切换天气：${atmo.label}`;
+    notify();
+  }
+
+  function setTimeOfDay(timeKey) {
+    if (!TIMES_OF_DAY[timeKey]) return;
+    state.timeOfDay = timeKey;
+    const atmo = composeAtmosphere(state);
+    state.statusMessage = `已切换时段：${atmo.label}`;
+    notify();
+  }
+
+  function setAtmosphere(partial = {}) {
+    if (partial.season && SEASONS[partial.season]) state.season = partial.season;
+    if (partial.weather && WEATHERS[partial.weather]) state.weather = partial.weather;
+    if (partial.timeOfDay && TIMES_OF_DAY[partial.timeOfDay]) state.timeOfDay = partial.timeOfDay;
+    if (state.weather === 'snow') state.season = 'winter';
+    const atmo = composeAtmosphere(state);
+    state.statusMessage = `已切换环境：${atmo.label}`;
+    notify();
+  }
+
+  function setMood(moodKey) {
+    const mapped = LEGACY_MOOD_MAP[moodKey];
+    if (!mapped) return;
+    setAtmosphere(mapped);
   }
 
   function selectBookmark(key) {
     const bm = BOOKMARKS[key];
     if (!bm) return;
     state.bookmark = key;
+    state.autoOrbit = false;
     if (state.navMode === 'walk') {
       state.navMode = 'orbit';
     }
@@ -127,13 +179,13 @@ export function createViewerStore(initialOverrides = {}) {
     notify();
   }
 
-  function setRoofStyle(style) {
-    const cfg = ROOF_STYLES[style];
+  function setEstateStyle(styleKey) {
+    const cfg = ESTATE_STYLES[styleKey];
     if (!cfg) return;
-    state.roofStyle = style;
+    state.estateStyle = styleKey;
     state.visibility.roof = true;
     state.visibility.secondFloor = true;
-    state.statusMessage = `已切换屋顶造型：${cfg.label}`;
+    state.statusMessage = `已切换整宅风格：${cfg.label}`;
     notify();
   }
 
@@ -159,6 +211,25 @@ export function createViewerStore(initialOverrides = {}) {
     notify();
   }
 
+  /**
+   * Slow 360° auto-orbit is an orbit-mode-only affordance: it is refused in walk mode and
+   * automatically cleared by setNavMode / selectBookmark (any explicit camera intent wins).
+   */
+  function setAutoOrbit(enabled) {
+    const next = Boolean(enabled);
+    if (next && state.navMode === 'walk') return;
+    if (state.autoOrbit === next) return;
+    state.autoOrbit = next;
+    state.statusMessage = next
+      ? '已开启 360° 慢速环拍：拖拽画布或按 WASD 即可接管'
+      : '已停止环拍 · 左键旋转 · 双击聚焦 · WASD/QE 飞巡 · R 复位';
+    notify();
+  }
+
+  function toggleAutoOrbit() {
+    setAutoOrbit(!state.autoOrbit);
+  }
+
   function setStatus(message) {
     state.statusMessage = String(message);
     notify();
@@ -174,13 +245,19 @@ export function createViewerStore(initialOverrides = {}) {
     subscribe,
     setNavMode,
     setOrbitTool,
+    setSeason,
+    setWeather,
+    setTimeOfDay,
+    setAtmosphere,
     setMood,
     cycleCutaway,
-    setRoofStyle,
+    setEstateStyle,
     selectBookmark,
     setLayerVisibility,
     setClayMode,
     setAudioEnabled,
+    setAutoOrbit,
+    toggleAutoOrbit,
     setStatus,
     setLoading,
   };

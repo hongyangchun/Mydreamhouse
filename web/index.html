@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>山水幽居 v10 · Dream House 写实 3D 游戏漫游</title>
+  <!-- Break the serial waterfall: fetch the model, Draco wasm and sky HDRI in parallel with the JS bundle -->
+  <link rel="preload" href="/models/dream_house.glb" as="fetch" crossorigin>
+  <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" crossorigin>
+  <link rel="preload" href="/hdri/afternoon.hdr" as="fetch" crossorigin>
 </head>
 <body>
   <main id="viewer-root">
@@ -43,6 +47,7 @@
       <div class="dock-group" role="group" aria-label="俯瞰左键工具">
         <button type="button" class="dock-btn is-active" data-orbit-tool="rotate" aria-pressed="true">↻ 旋转</button>
         <button type="button" class="dock-btn" data-orbit-tool="pan" aria-pressed="false">✋ 拖动</button>
+        <button id="btn-auto-orbit" type="button" class="dock-btn" aria-pressed="false" title="一键 360° 慢速环绕观赏（拖拽即接管）">◎ 环拍</button>
       </div>
       <span class="dock-sep" aria-hidden="true"></span>
       <div class="dock-group" role="group" aria-label="场景与建筑控制">
@@ -53,10 +58,10 @@
           视角 · <span id="lbl-bookmark">鸟瞰全景</span> <span class="chev" aria-hidden="true">▾</span>
         </button>
         <button id="btn-pop-moods" type="button" class="dock-btn dock-trigger" popovertarget="pop-moods">
-          天时 · <span id="lbl-mood">午后</span> <span class="chev" aria-hidden="true">▾</span>
+          天时 · <span id="lbl-mood">春·午后·晴</span> <span class="chev" aria-hidden="true">▾</span>
         </button>
         <button id="btn-pop-arch" type="button" class="dock-btn dock-trigger" popovertarget="pop-arch">
-          建筑 · <span id="lbl-roof">安缦重檐</span> <span class="chev" aria-hidden="true">▾</span>
+          建筑 · <span id="lbl-style">江南苏韵</span> <span class="chev" aria-hidden="true">▾</span>
         </button>
       </div>
       <span class="dock-sep" aria-hidden="true"></span>
@@ -96,41 +101,78 @@
       </section>
     </div>
 
-    <!-- Tethered Popover 2: Time of Day & Weather -->
-    <div id="pop-moods" popover="auto" class="dock-popover pop-moods" aria-label="天时气象与四季光影">
+    <!-- Tethered Popover 2: Composable Season x Weather x Time of Day -->
+    <div id="pop-moods" popover="auto" class="dock-popover pop-moods" aria-label="四季、天气与时段联动控制">
       <section class="pop-section">
-        <h2 class="pop-heading">天时气象与四季光影</h2>
-        <div class="mood-grid" role="group" aria-label="光影与天气预设">
-          <button type="button" class="mood-card" data-mood="morning" aria-pressed="false">
-            <span class="mood-dot mood-dot--morning" aria-hidden="true"></span><span>清晨微雾</span>
-          </button>
-          <button type="button" class="mood-card is-active" data-mood="afternoon" aria-pressed="true">
-            <span class="mood-dot mood-dot--afternoon" aria-hidden="true"></span><span>晴朗午后</span>
-          </button>
-          <button type="button" class="mood-card" data-mood="sunset" aria-pressed="false">
-            <span class="mood-dot mood-dot--sunset" aria-hidden="true"></span><span>金色黄昏</span>
-          </button>
-          <button type="button" class="mood-card" data-mood="rain" aria-pressed="false">
-            <span class="mood-dot mood-dot--rain" aria-hidden="true"></span><span>江南细雨</span>
-          </button>
-          <button type="button" class="mood-card" data-mood="night" aria-pressed="false">
-            <span class="mood-dot mood-dot--night" aria-hidden="true"></span><span>静谧星夜</span>
-          </button>
-          <button type="button" class="mood-card" data-mood="snow" aria-pressed="false">
-            <span class="mood-dot mood-dot--snow" aria-hidden="true"></span><span>冬日初雪</span>
-          </button>
+        <h2 class="pop-heading">四季生态（草木花叶同步更替）</h2>
+        <div class="atmo-row" role="group" aria-label="四季选择">
+          <button type="button" class="atmo-pill is-active" data-season="spring" aria-pressed="true">春 · 樱藤</button>
+          <button type="button" class="atmo-pill" data-season="summer" aria-pressed="false">夏 · 荷荫</button>
+          <button type="button" class="atmo-pill" data-season="autumn" aria-pressed="false">秋 · 枫桦</button>
+          <button type="button" class="atmo-pill" data-season="winter" aria-pressed="false">冬 · 寒枝</button>
+        </div>
+      </section>
+      <section class="pop-section">
+        <h2 class="pop-heading">气象天气</h2>
+        <div class="atmo-row" role="group" aria-label="天气选择">
+          <button type="button" class="atmo-pill is-active" data-weather="clear" aria-pressed="true">晴朗</button>
+          <button type="button" class="atmo-pill" data-weather="mist" aria-pressed="false">薄雾</button>
+          <button type="button" class="atmo-pill" data-weather="rain" aria-pressed="false">细雨</button>
+          <button type="button" class="atmo-pill" data-weather="snow" aria-pressed="false">飘雪</button>
+        </div>
+      </section>
+      <section class="pop-section">
+        <h2 class="pop-heading">日照时段</h2>
+        <div class="atmo-row" role="group" aria-label="时段选择">
+          <button type="button" class="atmo-pill" data-time-of-day="morning" aria-pressed="false">清晨</button>
+          <button type="button" class="atmo-pill is-active" data-time-of-day="afternoon" aria-pressed="true">午后</button>
+          <button type="button" class="atmo-pill" data-time-of-day="sunset" aria-pressed="false">黄昏</button>
+          <button type="button" class="atmo-pill" data-time-of-day="night" aria-pressed="false">星夜</button>
         </div>
       </section>
     </div>
 
-    <!-- Tethered Popover 3: Roof Schemes & Layer Visibility -->
-    <div id="pop-arch" popover="auto" class="dock-popover pop-arch" aria-label="屋顶方案与建筑图层">
+    <!-- Tethered Popover 3: Whole-Estate Style Editions & Layer Visibility -->
+    <div id="pop-arch" popover="auto" class="dock-popover pop-arch" aria-label="整宅风格方案与建筑图层">
       <section class="pop-section">
-        <h2 class="pop-heading">屋顶造型方案</h2>
-        <div class="seg-group" role="group" aria-label="屋顶造型切换">
-          <button type="button" class="seg-btn is-active" data-roof-style="aman" aria-pressed="true">安缦重檐</button>
-          <button type="button" class="seg-btn" data-roof-style="modern" aria-pressed="false">现代平顶</button>
-          <button type="button" class="seg-btn" data-roof-style="hybrid" aria-pressed="false">退台混合</button>
+        <h2 class="pop-heading">整宅风格方案（屋顶 · 外立面 · 窗型 · 地灯）</h2>
+        <div class="palette-grid" role="group" aria-label="整宅建筑风格切换">
+          <button type="button" class="palette-card is-active" data-estate-style="jiangnan" aria-pressed="true">
+            <span class="palette-swatches" aria-hidden="true">
+              <i style="background:#ffffff"></i><i style="background:#9eb2c4"></i><i style="background:#a62e24"></i>
+            </span>
+            <span class="palette-meta">
+              <span class="palette-title">江南苏韵</span>
+              <span class="palette-sub">银青黛瓦 · 雕花窗 · 石灯笼</span>
+            </span>
+          </button>
+          <button type="button" class="palette-card" data-estate-style="nordic" aria-pressed="false">
+            <span class="palette-swatches" aria-hidden="true">
+              <i style="background:#edd6b6"></i><i style="background:#568270"></i><i style="background:#f4efe6"></i>
+            </span>
+            <span class="palette-meta">
+              <span class="palette-title">北欧森居</span>
+              <span class="palette-sub">森林铜绿 · 原木窗 · 暖铜灯</span>
+            </span>
+          </button>
+          <button type="button" class="palette-card" data-estate-style="tuscan" aria-pressed="false">
+            <span class="palette-swatches" aria-hidden="true">
+              <i style="background:#dea46e"></i><i style="background:#d46842"></i><i style="background:#5b724f"></i>
+            </span>
+            <span class="palette-meta">
+              <span class="palette-title">托斯卡纳</span>
+              <span class="palette-sub">陶红瓦顶 · 拱券百叶 · 铁艺灯</span>
+            </span>
+          </button>
+          <button type="button" class="palette-card" data-estate-style="modern" aria-pressed="false">
+            <span class="palette-swatches" aria-hidden="true">
+              <i style="background:#f8f4ec"></i><i style="background:#c8b494"></i><i style="background:#1896a8"></i>
+            </span>
+            <span class="palette-meta">
+              <span class="palette-title">现代白墅</span>
+              <span class="palette-sub">香槟平顶 · 金属挑檐 · 几何灯</span>
+            </span>
+          </button>
         </div>
       </section>
       <section class="pop-section">

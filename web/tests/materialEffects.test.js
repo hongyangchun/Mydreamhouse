@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createMaterialEffects } from '../src/scene/materialEffects.js';
-import { MOOD_PRESETS } from '../src/config/presets.js';
+import { composeAtmosphere } from '../src/config/atmosphereConfig.js';
+import { ESTATE_STYLES } from '../src/config/colorPalettes.js';
 
 function makeMockTextureLoader() {
   return {
@@ -15,7 +16,7 @@ function makeMockTextureLoader() {
   };
 }
 
-test('materialEffects classifies materials, toggles clay/snow mode, and scrolls fast water normals', () => {
+test('materialEffects classifies materials, toggles clay/snow/seasons, and applies bright style palettes', () => {
   const scene = new THREE.Scene();
   const sunLight = new THREE.DirectionalLight('#ffffff', 2.0);
   sunLight.position.set(10, 20, 10);
@@ -51,23 +52,275 @@ test('materialEffects classifies materials, toggles clay/snow mode, and scrolls 
 
   const origRoofRoughness = roofMesh.material.roughness;
   const origRoofHex = roofMesh.material.color.getHex();
-  fx.applyMoodMaterials('rain', MOOD_PRESETS.rain, false);
+  const springRain = composeAtmosphere({ season: 'spring', weather: 'rain', timeOfDay: 'afternoon' });
+  const winterSnow = composeAtmosphere({ season: 'winter', weather: 'snow', timeOfDay: 'afternoon' });
+  const springClear = composeAtmosphere({ season: 'spring', weather: 'clear', timeOfDay: 'afternoon' });
+  const summerClear = composeAtmosphere({ season: 'summer', weather: 'clear', timeOfDay: 'afternoon' });
+
+  fx.applyAtmosphereMaterials(springRain, false);
   assert.ok(roofMesh.material.roughness < origRoofRoughness);
 
-  fx.applyMoodMaterials('snow', MOOD_PRESETS.snow, false);
+  fx.applyAtmosphereMaterials(winterSnow, false);
   assert.equal(roofMesh.material.roughness, origRoofRoughness);
   assert.notEqual(roofMesh.material.color.getHex(), origRoofHex);
 
-  fx.setClayMode(true, 'snow');
+  fx.setClayMode(true, winterSnow);
   assert.notEqual(roofMesh.material.name, 'Mat_RoofMetal');
   assert.equal(glassMesh.material.name, 'Mat_Glass');
 
-  fx.setClayMode(false, 'afternoon');
-  fx.applyMoodMaterials('afternoon', MOOD_PRESETS.afternoon, false);
+  fx.setClayMode(false, springClear);
+  fx.applyAtmosphereMaterials(springClear, false);
   assert.equal(roofMesh.material.name, 'Mat_RoofMetal');
   assert.equal(roofMesh.material.color.getHex(), origRoofHex);
 
   const offsetBefore = lakeMesh.material.normalMap.offset.x;
   fx.updateWater(0.5, false);
   assert.ok(lakeMesh.material.normalMap.offset.x > offsetBefore);
+
+  // Seasonal botany transitions: cherry blossom -> summer broadleaf -> winter bare
+  const blossomTex = new THREE.Texture();
+  const broadleafTex = new THREE.Texture();
+  const cherryCanopyMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ name: 'FoliageCherryBlossom', map: blossomTex })
+  );
+  const camphorMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ name: 'FoliageCamphor', map: broadleafTex })
+  );
+  const lotusMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshStandardMaterial({ name: 'LotusPink' })
+  );
+  [cherryCanopyMesh, camphorMesh, lotusMesh].forEach((m) => fx.registerMeshMaterial(m));
+
+  fx.applyAtmosphereMaterials(springClear, false);
+  assert.equal(cherryCanopyMesh.visible, true);
+  assert.equal(cherryCanopyMesh.material.map, blossomTex);
+  assert.equal(lotusMesh.visible, false);
+
+  fx.applyAtmosphereMaterials(summerClear, false);
+  assert.equal(cherryCanopyMesh.visible, true);
+  assert.equal(cherryCanopyMesh.material.map, broadleafTex);
+  assert.equal(lotusMesh.visible, true);
+
+  fx.applyAtmosphereMaterials(winterSnow, false);
+  assert.equal(cherryCanopyMesh.visible, false);
+  assert.equal(camphorMesh.visible, true);
+  assert.equal(lotusMesh.visible, false);
+
+  // Style switching: Nordic uses teak wall map, Modern uses granite deck map, Tuscan uses red_tile roof map
+  const slateTex = new THREE.Texture();
+  const pavTex = new THREE.Texture();
+  const plasterTex = new THREE.Texture();
+  const teakTex = new THREE.Texture();
+  const graniteTex = new THREE.Texture();
+
+  const plasterMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ name: 'PlasterWhite', map: plasterTex })
+  );
+  const deckMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ name: 'WoodTeakDeck', map: teakTex })
+  );
+  const graniteMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ name: 'PlinthGranite', map: graniteTex })
+  );
+  const standingRoofMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ name: 'RoofMetalStandingSeam' })
+  );
+  const slateMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ name: 'RoofSlateTile', map: slateTex })
+  );
+  const pavMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ name: 'PavilionRedTile', map: pavTex })
+  );
+  const lampMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 0.2, 0.2),
+    new THREE.MeshStandardMaterial({ name: 'WarmLanternGlow', color: 0xffb86c, emissive: 0xffb86c })
+  );
+  const carportGlass = new THREE.Mesh(
+    new THREE.BoxGeometry(2, 0.05, 2),
+    glassMesh.material
+  );
+  carportGlass.name = 'Carport_GlassTop';
+
+  [plasterMesh, deckMesh, graniteMesh, standingRoofMesh, slateMesh, pavMesh, lampMesh, carportGlass]
+    .forEach((m) => fx.registerMeshMaterial(m));
+  assert.notEqual(carportGlass.material, glassMesh.material);
+
+  fx.applyColorPalette('nordic', springClear, false);
+  assert.equal(plasterMesh.material.map, teakTex);
+  assert.equal(deckMesh.material.map, teakTex);
+  assert.equal(standingRoofMesh.material.map, null);
+  assert.equal(pavMesh.material.map, slateTex);
+
+  fx.applyColorPalette('tuscan', springClear, false);
+  assert.equal(plasterMesh.material.map, plasterTex);
+  assert.equal(standingRoofMesh.material.map, pavTex);
+  assert.equal(pavMesh.material.map, pavTex);
+  assert.equal(carportGlass.material.color.getHexString(), ESTATE_STYLES.tuscan.carportGlass.color.slice(1));
+  assert.equal(lakeMesh.material.color.getHex(), ESTATE_STYLES.tuscan.artLakeColor);
+
+  fx.applyColorPalette('modern', winterSnow, false);
+  assert.equal(plasterMesh.material.map, plasterTex);
+  assert.equal(deckMesh.material.map, graniteTex);
+  assert.equal(lampMesh.material.emissive.getHexString(), ESTATE_STYLES.modern.lampColor.slice(1));
+  assert.notEqual(pavMesh.material.color.getHexString(), ESTATE_STYLES.modern.materials.PavilionRedTile.color.slice(1));
+  fx.applyAtmosphereMaterials(springClear, false);
+  assert.equal(pavMesh.material.color.getHexString(), ESTATE_STYLES.modern.materials.PavilionRedTile.color.slice(1));
+});
+
+test('stone & marble materials track palette color and roughness across style switches', () => {
+  const scene = new THREE.Scene();
+  const sunLight = new THREE.DirectionalLight('#ffffff', 2.0);
+  const fx = createMaterialEffects({
+    scene,
+    sunLight,
+    textureLoader: makeMockTextureLoader(),
+  });
+  const clearSpring = composeAtmosphere({ season: 'spring', weather: 'clear', timeOfDay: 'afternoon' });
+
+  const graniteTex = new THREE.Texture();
+  const marbleTex = new THREE.Texture();
+  const makeStone = (name, map) => {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ name, map })
+    );
+    fx.registerMeshMaterial(mesh);
+    return mesh;
+  };
+  const stoneMeshes = {
+    TravertineStone: makeStone('TravertineStone', graniteTex),
+    MarbleWhite: makeStone('MarbleWhite', marbleTex),
+    TileBathGrey: makeStone('TileBathGrey', graniteTex),
+    PlinthGranite: makeStone('PlinthGranite', graniteTex),
+    ZenRakedGravel: makeStone('ZenRakedGravel', graniteTex),
+  };
+  const stoneKeys = Object.keys(stoneMeshes);
+  const styles = ['jiangnan', 'nordic', 'tuscan', 'modern'];
+
+  // Every style must define every stone/marble slot, or switching styles leaves stale colors.
+  for (const style of styles) {
+    for (const key of stoneKeys) {
+      const spec = ESTATE_STYLES[style].materials[key];
+      assert.ok(spec, `${style} palette is missing ${key}`);
+      assert.match(spec.color, /^#[0-9a-f]{6}$/i, `${style}.${key} color must be a 6-digit hex`);
+      assert.equal(typeof spec.roughness, 'number', `${style}.${key} must define roughness`);
+    }
+  }
+
+  const seenColors = new Map();
+  for (const style of ['jiangnan', 'tuscan', 'modern']) {
+    fx.applyColorPalette(style, clearSpring, false);
+    for (const key of stoneKeys) {
+      const spec = ESTATE_STYLES[style].materials[key];
+      const mat = stoneMeshes[key].material;
+      assert.equal(mat.color.getHexString(), spec.color.slice(1), `${key} color after switching to ${style}`);
+      assert.equal(mat.roughness, spec.roughness, `${key} roughness after switching to ${style}`);
+      // Stone maps are never swapped by style (only plaster/deck/paver/roof/pavilion swap maps).
+      assert.equal(mat.map, key === 'MarbleWhite' ? marbleTex : graniteTex, `${key} map must persist`);
+    }
+    const palette = stoneKeys.map((key) => stoneMeshes[key].material.color.getHexString()).join(',');
+    if (seenColors.has(palette)) {
+      assert.fail(`${style} leaves stone colors identical to ${seenColors.get(palette)}`);
+    }
+    seenColors.set(palette, style);
+  }
+
+  // Rain re-wets tracked stone from the *current* style's roughness, not a stale one.
+  const rain = composeAtmosphere({ season: 'spring', weather: 'rain', timeOfDay: 'afternoon' });
+  fx.applyColorPalette('tuscan', rain, false);
+  const wetTravertine = stoneMeshes.TravertineStone.material.roughness;
+  assert.ok(wetTravertine < ESTATE_STYLES.tuscan.materials.TravertineStone.roughness);
+  fx.applyAtmosphereMaterials(clearSpring, false);
+  assert.equal(stoneMeshes.TravertineStone.material.roughness, ESTATE_STYLES.tuscan.materials.TravertineStone.roughness);
+});
+
+test('entry/courtyard pavers swap stone_path vs granite maps per style while asphalt & boulder recolor', () => {
+  const scene = new THREE.Scene();
+  const sunLight = new THREE.DirectionalLight('#ffffff', 2.0);
+  const fx = createMaterialEffects({
+    scene,
+    sunLight,
+    textureLoader: makeMockTextureLoader(),
+  });
+  const clearSpring = composeAtmosphere({ season: 'spring', weather: 'clear', timeOfDay: 'afternoon' });
+
+  const stonePathTex = new THREE.Texture();
+  const graniteTex = new THREE.Texture();
+  const makeMesh = (name, map) => {
+    const mat = new THREE.MeshStandardMaterial({ name });
+    if (map) mat.map = map;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+    fx.registerMeshMaterial(mesh);
+    return mesh;
+  };
+  const paverMesh = makeMesh('BluestonePaver', stonePathTex);
+  const plinthMesh = makeMesh('PlinthGranite', graniteTex);
+  const drivewayKeys = {
+    BluestonePaver: paverMesh,
+    AsphaltRoad: makeMesh('AsphaltRoad'),
+    BoulderRock: makeMesh('BoulderRock'),
+  };
+  const asphaltMesh = drivewayKeys.AsphaltRoad;
+  const styles = Object.keys(ESTATE_STYLES);
+
+  // Every style must define the driveway material slots and a registered paverMapSource.
+  const sources = new Set();
+  for (const style of styles) {
+    const cfg = ESTATE_STYLES[style];
+    assert.ok(['stone_path', 'granite'].includes(cfg.paverMapSource), `${style}.paverMapSource must be a bundle slot`);
+    sources.add(cfg.paverMapSource);
+    for (const key of Object.keys(drivewayKeys)) {
+      const spec = cfg.materials[key];
+      assert.ok(spec, `${style} palette is missing ${key}`);
+      assert.match(spec.color, /^#[0-9a-f]{6}$/i, `${style}.${key} color must be a 6-digit hex`);
+    }
+    assert.equal(typeof cfg.materials.BluestonePaver.roughness, 'number', `${style}.BluestonePaver must define roughness`);
+    assert.equal(typeof cfg.materials.AsphaltRoad.roughness, 'number', `${style}.AsphaltRoad must define roughness`);
+  }
+  assert.equal(sources.size, 2, 'paverMapSource must span both stone_path and granite');
+
+  // Paver texture swap follows paverMapSource (stone_path for jiangnan/tuscan, granite for nordic/modern).
+  fx.applyColorPalette('jiangnan', clearSpring, false);
+  assert.equal(paverMesh.material.map, stonePathTex);
+  fx.applyColorPalette('nordic', clearSpring, false);
+  assert.equal(paverMesh.material.map, graniteTex);
+  fx.applyColorPalette('tuscan', clearSpring, false);
+  assert.equal(paverMesh.material.map, stonePathTex);
+  fx.applyColorPalette('modern', clearSpring, false);
+  assert.equal(paverMesh.material.map, graniteTex);
+  // PlinthGranite keeps its own granite map; it is only the *source* of the granite bundle.
+  assert.equal(plinthMesh.material.map, graniteTex);
+
+  // Color & roughness land on every driveway material; paver/asphalt tints are distinct per style.
+  const seenPaver = new Set();
+  const seenAsphalt = new Set();
+  for (const style of styles) {
+    const mats = ESTATE_STYLES[style].materials;
+    fx.applyColorPalette(style, clearSpring, false);
+    for (const [key, mesh] of Object.entries(drivewayKeys)) {
+      assert.equal(mesh.material.color.getHexString(), mats[key].color.slice(1), `${key} color after switching to ${style}`);
+    }
+    assert.equal(paverMesh.material.roughness, mats.BluestonePaver.roughness);
+    assert.equal(asphaltMesh.material.roughness, mats.AsphaltRoad.roughness);
+    seenPaver.add(paverMesh.material.color.getHexString());
+    seenAsphalt.add(asphaltMesh.material.color.getHexString());
+  }
+  assert.equal(seenPaver.size, styles.length, 'BluestonePaver must be unmistakably distinct in every style');
+  assert.equal(seenAsphalt.size, styles.length, 'AsphaltRoad must be distinct in every style');
+
+  // Asphalt (name contains 'Road') re-wets in rain and dries back to the *current* style's roughness.
+  const rain = composeAtmosphere({ season: 'spring', weather: 'rain', timeOfDay: 'afternoon' });
+  fx.applyColorPalette('modern', rain, false);
+  assert.ok(asphaltMesh.material.roughness < ESTATE_STYLES.modern.materials.AsphaltRoad.roughness);
+  fx.applyAtmosphereMaterials(clearSpring, false);
+  assert.equal(asphaltMesh.material.roughness, ESTATE_STYLES.modern.materials.AsphaltRoad.roughness);
 });

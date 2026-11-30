@@ -1,0 +1,26 @@
+# Cloudflare Workers / Pages static-asset cache headers (copied from web/public to dist at build time).
+# Hashed Vite bundles never change under the same name -> cache forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Stable-versioned binary assets (rename the file when its content changes).
+/draco/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/hdri/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/textures/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The model is re-exported per release and must stay in lock-step with the hashed JS bundle
+# (shared GLTF node-name contract): short browser cache, then always ETag revalidated.
+/models/*
+  Cache-Control: public, max-age=300, must-revalidate
+
+# HTML entry point must always pick up the newest bundle hashes.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate

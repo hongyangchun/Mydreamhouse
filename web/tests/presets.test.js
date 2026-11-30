@@ -3,24 +3,35 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AUDIO_SOURCES, BOOKMARKS, KOI_SPECS, MOOD_PRESETS, ORBIT_TOOLS, PRACTICAL_LIGHTS, ROOF_STYLES, WATERFOWL_SPECS } from '../src/config/presets.js';
+import { AUDIO_SOURCES, BOOKMARKS, KOI_SPECS, ORBIT_TOOLS, PRACTICAL_LIGHTS, WATERFOWL_SPECS } from '../src/config/presets.js';
+import { SEASONS, TIMES_OF_DAY, WEATHERS, composeAtmosphere } from '../src/config/atmosphereConfig.js';
+import { ESTATE_STYLES } from '../src/config/colorPalettes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_HDRI_DIR = path.resolve(__dirname, '../public/hdri');
 
-test('all 6 mood presets define valid HDRI files on disk', () => {
-  assert.deepEqual(Object.keys(MOOD_PRESETS), ['morning', 'afternoon', 'sunset', 'rain', 'night', 'snow']);
-  for (const [key, cfg] of Object.entries(MOOD_PRESETS)) {
+test('all 4 seasons, 4 weathers, and 4 time-of-day presets compose cleanly with valid HDRIs', () => {
+  assert.deepEqual(Object.keys(SEASONS), ['spring', 'summer', 'autumn', 'winter']);
+  assert.deepEqual(Object.keys(WEATHERS), ['clear', 'mist', 'rain', 'snow']);
+  assert.deepEqual(Object.keys(TIMES_OF_DAY), ['morning', 'afternoon', 'sunset', 'night']);
+  for (const [key, cfg] of Object.entries(TIMES_OF_DAY)) {
     const hdrPath = path.join(PUBLIC_HDRI_DIR, `${cfg.hdriFile}.hdr`);
-    assert.ok(fs.existsSync(hdrPath), `Missing HDRI for mood ${key}: ${hdrPath}`);
-    assert.equal(typeof cfg.smokeVisibility, 'number');
-    assert.equal(typeof cfg.steamVisibility, 'number');
+    assert.ok(fs.existsSync(hdrPath), `Missing HDRI for timeOfDay ${key}: ${hdrPath}`);
   }
+  const summerNight = composeAtmosphere({ season: 'summer', weather: 'clear', timeOfDay: 'night' });
+  assert.equal(summerNight.firefliesVisible, true);
+  assert.equal(summerNight.starfieldVisible, true);
+
+  const winterSnow = composeAtmosphere({ season: 'winter', weather: 'snow', timeOfDay: 'night' });
+  assert.equal(winterSnow.isSnow, true);
+  assert.equal(winterSnow.firefliesVisible, false);
+  assert.equal(winterSnow.birdsEnabled, false);
+  assert.equal(winterSnow.bg, '#122033');
 });
 
-test('all 8 curated camera bookmarks, roof styles, and orbit tools are valid', () => {
+test('all 8 curated camera bookmarks, estate styles, and orbit tools are valid', () => {
   assert.deepEqual(ORBIT_TOOLS, ['rotate', 'pan']);
-  assert.deepEqual(Object.keys(ROOF_STYLES), ['aman', 'modern', 'hybrid']);
+  assert.deepEqual(Object.keys(ESTATE_STYLES), ['jiangnan', 'nordic', 'tuscan', 'modern']);
   const keys = Object.keys(BOOKMARKS);
   assert.equal(keys.length, 8);
   assert.ok(keys.includes('wisteria'));

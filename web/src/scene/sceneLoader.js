@@ -10,6 +10,29 @@ import {
 } from '../config/sceneContract.js';
 import { optimizeStaticBatches } from './staticBatcher.js';
 
+/**
+ * Ultra-high-poly, non-walkable micro-props and unreachable high roofs. They are left out of the walk
+ * Octree collider group so `walkController.ensureOctree()` stays fast on the first Walk-mode entry.
+ * NEVER list structural surfaces (walls, floors, slabs, plinths, stairs, bridges, railings, terrain,
+ * walkways, Colliders_Walkable) or main furniture (tables, beds, sofas, kitchen islands) here.
+ * Names are runtime THREE.Mesh.name values = glTF NODE names (instanced meshes such as the 97 shoreline
+ * rocks share the "Src_Boulder" mesh but are named Shore_Rock_* / ArtLake_Rock_*).
+ */
+const HIGH_POLY_NON_COLLIDER_TOKENS = [
+  'Pavilion_Roof', 'Pavilion_Finial', 'Pavilion_Lantern', 'Treehouse_Roof', 'Treehouse_Eave', 'Treehouse_Books',
+  'Boulder', 'Shore_Rock', 'ArtLake_Rock', 'Garden_Island_Rock', 'EastZen_Rock', 'EastZen_Moss', 'Cherry_Moss', 'MirrorRock',
+  'Teapot', 'TeaCup', 'Book', 'Pillow', 'Cushion', 'Vase', 'Cup', 'Bottle', 'Bowl',
+  'Faucet', 'Towel', 'Candle', 'Pendant', 'Chandelier', 'Sconce', 'Bulb',
+  'RainBasin', 'Spout', 'Foam', 'RakeWave',
+];
+// Solid furniture whose name merely contains a micro-prop token (e.g. "Book" in "Study_Bookshelf") keeps its collider.
+const HIGH_POLY_COLLIDER_KEEP_TOKENS = ['Bookshelf'];
+
+export function isHighPolyNonCollider(meshName) {
+  if (HIGH_POLY_COLLIDER_KEEP_TOKENS.some((t) => meshName.includes(t))) return false;
+  return HIGH_POLY_NON_COLLIDER_TOKENS.some((t) => meshName.includes(t));
+}
+
 function resolveCollection(obj) {
   let cur = obj;
   while (cur) {
@@ -69,6 +92,12 @@ export function loadDreamHouseScene({
       if (tmpBox.min.y > SECOND_FLOOR_FURNITURE_MIN_Y) {
         colName = COLLECTIONS.secondFloor;
       }
+    } else if (colName.startsWith('Style_')) {
+      mesh.updateMatrixWorld(true);
+      tmpBox.setFromObject(mesh);
+      if (tmpBox.min.y > SECOND_FLOOR_FURNITURE_MIN_Y) {
+        colName = `${colName}::2F`;
+      }
     }
     if (!collectionBuckets.has(colName)) {
       collectionBuckets.set(colName, []);
@@ -100,7 +129,7 @@ export function loadDreamHouseScene({
     }
 
     const isInsideDoor = hasAncestorFlag(mesh, (o) => Boolean(o.userData?.[USER_DATA_KEYS.interactiveDoor]));
-    if (!shouldSkipCollider(mesh.name, colName, isInsideDoor)) {
+    if (!shouldSkipCollider(mesh.name, colName, isInsideDoor) && !isHighPolyNonCollider(mesh.name)) {
       mesh.updateMatrixWorld(true);
       const cMesh = new THREE.Mesh(mesh.geometry);
       cMesh.applyMatrix4(mesh.matrixWorld);
@@ -127,6 +156,8 @@ export function loadDreamHouseScene({
   return new Promise((resolve, reject) => {
     const dracoLoader = new DRACOLoader();
     dracoLoader.setDecoderPath(dracoPath);
+    dracoLoader.setDecoderConfig({ type: 'wasm' });
+    dracoLoader.preload(); // fetch draco_wasm_wrapper.js + draco_decoder.wasm in parallel with the GLB
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
