@@ -308,12 +308,12 @@ def _build_2f_master_suite(mats: dict, z2: float):
         mats["ceramic_white"], mats["glass"], mats["stainless"], mats["warm_lantern"],
     )
     # Master Bedroom (X = -5.4..0.0, Y = 7.2..14.5)
-    add_box_bounds("Master2F_HeadScreen", -3.95, -0.85, 12.82, 12.96, z2 + 0.03, z2 + 1.55, mat=walnut, collection=col2)
-    _add_bed_detailed("Bed4_Master2F", -2.40, 11.55, z2 + 0.03, 1.95, 2.10, "S", mats, blanket_mat=linen, col=col2)
-    add_box("Master2F_Rug", (-2.40, 11.10, z2 + 0.045), (3.40, 3.00, 0.02), mat=sage, collection=col2)
-    add_box("Master2F_Bench", (-2.40, 10.10, z2 + 0.26), (1.65, 0.44, 0.42), mat=walnut, collection=col2, bevel=0.02)
-    _add_chair("Master2F_ReadingChair", -4.15, 8.60, z2 + 0.03, -40.0, walnut, terra, collection=col2)
-    add_cylinder("Master2F_Lantern", (-2.40, 10.90, z2 + 2.65), 0.28, 0.24, mat=lantern, collection=col2, segments=18)
+    add_box_bounds("Master2F_HeadScreen", -3.95, -0.95, 14.22, 14.34, z2 + 0.03, z2 + 1.65, mat=walnut, collection=col2)
+    _add_bed_detailed("Bed4_Master2F", -2.45, 13.05, z2 + 0.03, 1.95, 2.10, "S", mats, blanket_mat=linen, col=col2)
+    add_box("Master2F_Rug", (-2.45, 12.60, z2 + 0.045), (3.40, 2.80, 0.02), mat=sage, collection=col2)
+    add_box("Master2F_Bench", (-2.45, 11.45, z2 + 0.26), (1.65, 0.44, 0.42), mat=walnut, collection=col2, bevel=0.02)
+    _add_chair("Master2F_ReadingChair", -0.90, 11.20, z2 + 0.03, -45.0, walnut, terra, collection=col2)
+    add_cylinder("Master2F_Lantern", (-2.45, 12.20, z2 + 2.65), 0.28, 0.24, mat=lantern, collection=col2, segments=18)
 
     # Double-Row Walk-in Closet + Island (X = -10.0..-5.4, Y = 7.2..11.2)
     add_box_bounds("Master2F_Closet_EN", -5.96, -5.52, 9.45, 11.05, z2 + 0.03, z2 + 2.55, mat=walnut, collection=col2)
@@ -342,53 +342,67 @@ def _build_2f_family_and_east_suite(mats: dict, z2: float):
         mats["fabric_sage"], mats["fabric_terracotta"], mats["ceramic_white"], mats["glass"], mats["warm_lantern"],
     )
     # Central Cherry-Viewing Family Room / Tea Lounge (X = 0.0..6.8, Y = 7.2..12.8)
-    add_box("Family2F_Rug", (2.65, 9.20, z2 + 0.045), (3.10, 2.40, 0.02), mat=linen, collection=col2)
-    add_box("Family2F_SofaBase", (1.65, 10.20, z2 + 0.22), (2.40, 0.86, 0.32), mat=walnut, collection=col2, bevel=0.015)
-    add_box("Family2F_SofaSeat", (1.65, 10.16, z2 + 0.44), (2.30, 0.78, 0.14), mat=linen, collection=col2, bevel=0.03)
-    add_box("Family2F_SofaBack", (1.65, 10.56, z2 + 0.68), (2.32, 0.16, 0.44), mat=linen, collection=col2, bevel=0.03)
-    add_box("Family2F_CoffeeTable", (1.65, 9.00, z2 + 0.24), (1.15, 0.72, 0.34), mat=walnut, collection=col2, bevel=0.018)
-    add_cylinder("Family2F_Teapot", (1.65, 9.00, z2 + 0.46), 0.08, 0.11, mat=ceramic, collection=col2, segments=14)
-    _add_chair("Family2F_TeaChairE", 3.45, 9.00, z2 + 0.03, -90.0, walnut, terra, collection=col2)
-    add_cylinder("Family2F_Lantern", (1.95, 9.35, z2 + 2.65), 0.24, 0.30, mat=lantern, collection=col2, segments=16)
+    add_box("Family2F_Rug", (1.30, 11.35, z2 + 0.045), (2.25, 2.75, 0.02), mat=linen, collection=col2)
+    add_box("Family2F_SofaBase", (1.30, 12.15, z2 + 0.22), (2.10, 0.86, 0.32), mat=walnut, collection=col2, bevel=0.015)
+    add_box("Family2F_SofaSeat", (1.30, 12.11, z2 + 0.44), (2.00, 0.78, 0.14), mat=linen, collection=col2, bevel=0.03)
+    add_box("Family2F_SofaBack", (1.30, 12.51, z2 + 0.68), (2.02, 0.16, 0.44), mat=linen, collection=col2, bevel=0.03)
+    add_box("Family2F_CoffeeTable", (1.30, 10.55, z2 + 0.24), (1.12, 0.68, 0.34), mat=walnut, collection=col2, bevel=0.018)
+    add_cylinder("Family2F_Teapot", (1.30, 10.55, z2 + 0.46), 0.08, 0.11, mat=ceramic, collection=col2, segments=14)
+    _add_chair("Family2F_TeaChairE", 4.55, 11.55, z2 + 0.03, -135.0, walnut, terra, collection=col2)
+    add_cylinder("Family2F_Lantern", (1.30, 11.20, z2 + 2.65), 0.24, 0.30, mat=lantern, collection=col2, segments=16)
 
     # East Secondary En-Suite (Bed3_2F: X=6.8..11.6, Y=7.2..12.8; Bath5_2F: X=6.8..8.8, Y=10.4..12.8)
-    _add_bed_detailed("Bed3_2F", 9.85, 9.10, z2 + 0.03, 1.55, 2.00, "W", mats, blanket_mat=sage, col=col2)
-    add_box("Bed3_2F_Wardrobe", (10.50, 12.45, z2 + 1.15), (1.60, 0.48, 2.30), mat=walnut, collection=col2, bevel=0.015)
-    _add_bathroom_fixtures("Bath5_2F", 7.18, 11.15, z2 + 0.035, 0.0, mats, vanity_len=1.12, col=col2)
-    add_box("Bath5_WC", (7.35, 12.35, z2 + 0.36), (0.42, 0.62, 0.42), mat=ceramic, collection=col2, bevel=0.04)
-    add_box("Bath5_ShowerGlass", (7.85, 12.25, z2 + 1.15), (0.03, 1.05, 2.15), mat=glass, collection=col2)
+    _add_bed_detailed("Bed3_2F", 10.35, 9.50, z2 + 0.03, 1.55, 2.00, "W", mats, blanket_mat=sage, col=col2)
+    add_box("Bed3_2F_Wardrobe", (7.16, 8.75, z2 + 1.15), (0.48, 1.70, 2.30), mat=walnut, collection=col2, bevel=0.015)
+    _add_bathroom_fixtures("Bath5_2F", 7.18, 11.05, z2 + 0.035, 0.0, mats, vanity_len=1.12, col=col2)
+    add_box("Bath5_WC", (7.30, 12.35, z2 + 0.36), (0.42, 0.62, 0.42), mat=ceramic, collection=col2, bevel=0.04)
+    add_box("Bath5_ShowerGlass", (7.95, 12.32, z2 + 1.15), (0.03, 0.85, 2.15), mat=glass, collection=col2)
 
 
 def _build_2f_terrace_furniture(mats: dict, z2: float):
-    """Furnish curated walkable 2F sunset, cherry balcony, and stargazing terraces (north of Y = 1.50)."""
+    """Furnish full walkable 2F sunset, cherry balcony, and stargazing sky terraces down to Y = -4.48."""
     col2, teak, linen, terra, sage, ceramic = (
         "Second_Floor", mats["wood_teak"], mats["fabric_linen"], mats["fabric_terracotta"], mats["fabric_sage"], mats["ceramic_white"],
     )
-    _add_lounger("Terrace2_Lounger_W1", -11.40, 7.20, z2 + 0.04, 10.0, teak, linen, collection=col2)
-    _add_lounger("Terrace2_Lounger_W2", -11.40, 9.05, z2 + 0.04, 10.0, teak, linen, collection=col2)
-    add_box("WingDeckW_SofaBase", (-8.85, 3.15, z2 + 0.20), (0.86, 2.05, 0.32), mat=teak, collection=col2, bevel=0.015)
-    add_box("WingDeckW_SofaSeat", (-8.90, 3.15, z2 + 0.42), (0.76, 1.94, 0.14), mat=linen, collection=col2, bevel=0.03)
-    add_box("WingDeckW_SofaBack", (-8.52, 3.15, z2 + 0.68), (0.16, 1.98, 0.46), mat=linen, collection=col2, bevel=0.03)
-    add_box("WingDeckW_CoffeeTable", (-10.15, 3.15, z2 + 0.24), (0.72, 1.25, 0.36), mat=teak, collection=col2, bevel=0.015)
-    _add_chair("WingDeckW_ChairS", -10.15, 2.05, z2 + 0.04, 15.0, teak, terra, collection=col2)
-    _add_chair("WingDeckW_ChairN", -10.15, 4.25, z2 + 0.04, 165.0, teak, sage, collection=col2)
+    _add_lounger("Terrace2_Lounger_W1", -12.32, 6.20, z2 + 0.04, 0.0, teak, linen, collection=col2)
+    _add_lounger("Terrace2_Lounger_W2", -12.32, 8.95, z2 + 0.04, 0.0, teak, linen, collection=col2)
 
-    # Central Cherry-Viewing Balcony Seats
-    _add_chair("Balcony2_Chair_W", 2.15, 6.05, z2 + 0.04, -155.0, teak, linen, collection=col2)
-    _add_chair("Balcony2_Chair_E", 4.15, 6.05, z2 + 0.04, 155.0, teak, linen, collection=col2)
-    add_cylinder("Balcony2_TeaTable", (3.15, 5.95, z2 + 0.28), 0.36, 0.44, mat=teak, collection=col2, segments=16)
+    # West Sunset Wing Sky Terrace (X = -12.96..-7.42, Y = -4.48..5.05)
+    add_box_bounds("WingDeckW_PlanterS", -12.55, -7.85, -4.28, -3.72, z2 + 0.04, z2 + 0.52, mat=mats["plinth_granite"], collection=col2)
+    for bi in range(5):
+        bx_p = -12.05 + bi * 0.95
+        for sx, sy, h in ((0.0, 0.0, 1.05), (0.14, 0.09, 0.88), (-0.12, -0.08, 0.96)):
+            add_cylinder(f"WingDeckW_Bamboo_{bi}_{sx:.2f}", (bx_p + sx, -4.00 + sy, z2 + 0.50 + h * 0.5), 0.022, h, mat=mats["bamboo_green"], collection=col2, segments=6)
+    add_box("WingDeckW_SofaBase", (-8.65, 0.15, z2 + 0.20), (0.88, 2.25, 0.32), mat=teak, collection=col2, bevel=0.015)
+    add_box("WingDeckW_SofaSeat", (-8.70, 0.15, z2 + 0.42), (0.78, 2.14, 0.14), mat=linen, collection=col2, bevel=0.03)
+    add_box("WingDeckW_SofaBack", (-8.30, 0.15, z2 + 0.68), (0.16, 2.18, 0.46), mat=linen, collection=col2, bevel=0.03)
+    add_box("WingDeckW_CoffeeTable", (-9.95, 0.15, z2 + 0.24), (0.75, 1.35, 0.38), mat=teak, collection=col2, bevel=0.015)
+    _add_chair("WingDeckW_ChairS", -9.95, -1.35, z2 + 0.04, 15.0, teak, terra, collection=col2)
+    _add_chair("WingDeckW_ChairN", -9.95, 1.65, z2 + 0.04, 165.0, teak, sage, collection=col2)
 
-    # East Stargazing Terrace Lounge (X = 7.44..12.96, Y = 1.50..5.05)
-    add_box("WingDeckE_TeaTable", (10.20, 3.25, z2 + 0.22), (1.02, 1.22, 0.32), mat=teak, collection=col2, bevel=0.015)
-    add_cylinder("WingDeckE_Teapot", (10.20, 3.25, z2 + 0.44), 0.08, 0.11, mat=ceramic, collection=col2, segments=14)
-    for cx_t, cy_t in ((9.45, 3.25), (10.95, 3.25), (10.20, 2.48), (10.20, 4.02)):
+    # Central Cherry-Viewing Balcony Seats (tucked East of Family sliding door, 1.29m clear walkway behind)
+    _add_chair("Balcony2_Chair_W", 4.15, 5.55, z2 + 0.04, -155.0, teak, linen, collection=col2)
+    _add_chair("Balcony2_Chair_E", 5.75, 5.55, z2 + 0.04, 155.0, teak, linen, collection=col2)
+    add_cylinder("Balcony2_TeaTable", (4.95, 5.52, z2 + 0.28), 0.30, 0.44, mat=teak, collection=col2, segments=16)
+
+    # East Stargazing Wing Sky Terrace (X = 7.42..12.96, Y = -4.48..5.05)
+    add_box_bounds("WingDeckE_PlanterS", 7.85, 12.55, -4.28, -3.72, z2 + 0.04, z2 + 0.52, mat=mats["plinth_granite"], collection=col2)
+    for bi in range(5):
+        bx_p = 8.35 + bi * 0.95
+        for sx, sy, h in ((0.0, 0.0, 1.05), (0.14, 0.09, 0.88), (-0.12, -0.08, 0.96)):
+            add_cylinder(f"WingDeckE_Bamboo_{bi}_{sx:.2f}", (bx_p + sx, -4.00 + sy, z2 + 0.50 + h * 0.5), 0.022, h, mat=mats["bamboo_green"], collection=col2, segments=6)
+    add_box("WingDeckE_TeaTable", (10.20, 0.80, z2 + 0.22), (1.05, 1.25, 0.32), mat=teak, collection=col2, bevel=0.015)
+    add_cylinder("WingDeckE_Teapot", (10.20, 0.80, z2 + 0.44), 0.08, 0.11, mat=ceramic, collection=col2, segments=14)
+    for cx_t, cy_t in ((9.45, 0.80), (10.95, 0.80), (10.20, 0.05), (10.20, 1.55)):
         add_cylinder(f"WingDeckE_Cushion_{cx_t:.1f}_{cy_t:.1f}", (cx_t, cy_t, z2 + 0.09), 0.27, 0.10, mat=terra, collection=col2, segments=14)
+    add_box("WingDeckE_YogaMat1", (10.20, -1.75, z2 + 0.055), (1.75, 0.66, 0.025), mat=sage, collection=col2)
+    add_box("WingDeckE_YogaMat2", (10.20, -2.65, z2 + 0.055), (1.75, 0.66, 0.025), mat=terra, collection=col2)
 
     for pname, px, py in (
-        ("Terrace2_Planter_SW", -7.95, 4.65),
-        ("Terrace2_Planter_SE", 7.95, 4.65),
-        ("Terrace2_Planter_NW", -12.45, 5.45),
-        ("Terrace2_Planter_NE", 12.35, 11.45),
+        ("Terrace2_Planter_SW", -7.88, 4.65),
+        ("Terrace2_Planter_SE", 7.88, 4.65),
+        ("Terrace2_Planter_NW", -12.48, 10.22),
+        ("Terrace2_Planter_NE", 12.48, 5.20),
     ):
         add_box(f"{pname}_Pot", (px, py, z2 + 0.28), (0.56, 0.56, 0.48), mat=mats["plinth_granite"], collection=col2, bevel=0.02)
         for sx, sy, h in ((0, 0, 1.35), (0.12, 0.08, 1.15), (-0.11, -0.09, 1.25)):

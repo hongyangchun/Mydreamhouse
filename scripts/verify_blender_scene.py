@@ -75,8 +75,10 @@ def verify():
         assert req_col in collider_names, f"Missing walkable collider: {req_col}"
     for cobj in col_colliders.objects:
         assert bool(cobj.get(user_keys["colliderOnly"])) is True, f"Collider missing flag: {cobj.name}"
-    assert bpy.data.objects.get("GreenRoof_West_PlantBed") is not None, "Missing West green roof bed"
-    assert bpy.data.objects.get("GreenRoof_East_PlantBed") is not None, "Missing East green roof bed"
+    assert bpy.data.objects.get("GreenRoof_West_PlantBed") is None, "GreenRoof_West_PlantBed must be removed"
+    assert bpy.data.objects.get("GreenRoof_East_PlantBed") is None, "GreenRoof_East_PlantBed must be removed"
+    assert bpy.data.objects.get("WingDeckW_PlanterS") is not None, "Missing restored WingDeckW_PlanterS"
+    assert bpy.data.objects.get("WingDeckE_PlanterS") is not None, "Missing restored WingDeckE_PlanterS"
 
     # 5. All materials built and textured images loaded cleanly
     assert len(mats) >= 40, f"Expected >= 40 materials, got {len(mats)}"

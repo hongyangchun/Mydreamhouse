@@ -296,18 +296,18 @@ def _draw_panel_1f_plan(b: BlueprintBuilder) -> None:
 
 
 def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
-    """Panel B: v10 2F L-shaped dual-suite plan, covered onsen, green-roof wing fronts & treehouse."""
+    """Panel B: v10 2F L-shaped dual-suite plan, covered onsen, full wing sky terraces & treehouse."""
     s2 = 33.0
     p2 = _make_projector(2425.0, 1085.0, s2)
 
-    b.text(1826, 158, "B · 二层L型双套房、私汤及景观绿屋顶平面图  2F L-PLAN & GREEN ROOF  (1:100)", size=20, fill="#8ad4ff", anchor="west", weight="bold")
-    b.text(1826, 192, f"二层标高 +{FLOOR2_Z:.3f}m  |  L型二层室内 ~150 m² + 东西翼前段景观绿屋顶  |  树屋 +{TREEHOUSE_DECK_Z:.3f}m", size=14, fill="#a3c3e0", anchor="west", mono=True)
+    b.text(1826, 158, "B · 二层L型双套房、私汤及全通屋顶露台平面图  2F L-PLAN & TERRACE  (1:100)", size=20, fill="#8ad4ff", anchor="west", weight="bold")
+    b.text(1826, 192, f"二层标高 +{FLOOR2_Z:.3f}m  |  L型二层室内 ~150 m² + 东西翼全通平顶大露台  |  树屋 +{TREEHOUSE_DECK_Z:.3f}m", size=14, fill="#a3c3e0", anchor="west", mono=True)
 
-    _draw_world_rect(b, p2, -13.0, -7.4, -4.5, 1.50, fill="#16362d", stroke="#62c288", sw=2.0)
-    _draw_world_rect(b, p2, 7.4, 13.0, -4.5, 1.50, fill="#16362d", stroke="#62c288", sw=2.0)
-    _draw_world_rect(b, p2, -13.0, -7.4, 1.50, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)
-    _draw_world_rect(b, p2, 7.4, 13.0, 1.50, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)
+    _draw_world_rect(b, p2, -13.0, -7.4, -4.5, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)
+    _draw_world_rect(b, p2, 7.4, 13.0, -4.5, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)
     _draw_world_rect(b, p2, -13.0, 13.0, 5.05, 14.4, fill="#122b46", stroke="#7dc8ff", sw=2.0)
+    _draw_world_rect(b, p2, -12.55, -7.85, -4.28, -3.72, fill="#193c34", stroke="#62c288", sw=1.4)
+    _draw_world_rect(b, p2, 7.85, 12.55, -4.28, -3.72, fill="#193c34", stroke="#62c288", sw=1.4)
 
     _draw_world_rect(b, p2, -10.0, 10.6, 7.2, 14.5, fill="#163759", stroke="#dcecff", sw=3.2)
     _draw_world_rect(b, p2, 6.8, 11.6, 7.2, 12.8, fill="#163759", stroke="#dcecff", sw=3.2)
@@ -317,8 +317,8 @@ def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
 
     b.line(*p2(0.0, 7.2), *p2(0.0, 14.5), stroke="#ffffff", sw=4.2)
     b.line(*p2(0.0, 5.08), *p2(0.0, 7.20), stroke="#d9a66c", sw=3.6, dash="5,3")
-    b.door_arc(*p2(0.0, 13.0), 0.98 * s2, -90, 180, sweep=0)
-    b.text(*p2(-1.4, 13.5), "主卧隐私套房门", size=10, fill="#ffd27d")
+    b.door_arc(*p2(0.0, 8.42), 1.06 * s2, 90, 180, sweep=1)
+    b.text(*p2(-1.55, 8.95), "主卧隐私套房门", size=10, fill="#ffd27d")
 
     b.rect(*p2(-5.29, 10.62), 0.59 * s2, 1.0 * s2, fill="url(#hatch)", stroke="#ff8d4d", sw=1.8)
     b.text(*p2(-4.1, 10.0), "穿屋顶烟道", size=10, fill="#ff9f66")
@@ -328,12 +328,12 @@ def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
     b.text(*p2(3.55, 13.55), "L型楼梯井", size=10, fill="#e8c888")
 
     _draw_world_rect(b, p2, -13.0, -10.0, 10.6, 14.5, fill="#133a4f", stroke="#9bd0ff", sw=1.8, dash="5,4")
-    _draw_world_rect(b, p2, -12.37, -10.63, 11.68, 13.72, fill="#0d4a5e", stroke="#48d8ff", sw=2.0)
-    b.text(*p2(-11.50, 12.70), "零距离带顶私汤", size=11, fill="#7ee8ff", weight="bold")
+    _draw_world_rect(b, p2, -12.37, -10.68, 12.53, 13.92, fill="#0d4a5e", stroke="#48d8ff", sw=2.0)
+    b.text(*p2(-11.52, 13.22), "零距离带顶私汤", size=11, fill="#7ee8ff", weight="bold")
 
-    b.door_arc(*p2(-10.0, 12.1), 0.90 * s2, -90, 0, sweep=1)
-    b.door_arc(*p2(8.4, 12.8), 0.96 * s2, 0, 90, sweep=1)
-    b.door_arc(*p2(10.58, 14.0), 1.24 * s2, 0, 90, sweep=1)
+    b.door_arc(*p2(-10.0, 11.37), 0.90 * s2, 90, 0, sweep=0)
+    b.door_arc(*p2(9.02, 12.8), 1.00 * s2, 0, -90, sweep=0)
+    b.door_arc(*p2(10.64, 14.0), 1.14 * s2, 0, 90, sweep=1)
     b.text(*p2(7.3, 15.8), "Door_Skybridge_2F (风雨连廊直通安全门)", size=11, fill="#ffd27d", weight="bold")
 
     _draw_world_rect(b, p2, 10.55, 11.85, 14.00, 17.42, fill="#1a4168", stroke="#ffda75", sw=2.0)
@@ -355,16 +355,15 @@ def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
         (9.8, 9.2, "东次卧套房(卧3)", "18.5 m²"),
         (7.8, 11.6, "次卧套卫5", "4.8 m²"),
         (11.7, 13.2, "树屋风雨廊", "9.6 m²"),
-        (-10.2, 3.2, "西翼落日露台", "19.8 m²"),
-        (10.2, 3.2, "东翼星空茶台", "19.8 m²"),
-        (-10.2, -1.5, "西翼景观绿屋顶", "33.0 m²"),
-        (10.2, -1.5, "东翼景观绿屋顶", "33.0 m²"),
+        (-10.2, 0.3, "西翼落日大露台", "53.5 m²"),
+        (10.2, 0.3, "东翼星空露台", "53.5 m²"),
+        (3.5, 6.1, "南向观樱连廊", "16.3 m²"),
     ):
         sx, sy = p2(rx, ry)
         b.text(sx, sy - 7, rname, size=11, fill="#ffffff", weight="bold")
-        b.text(sx, sy + 8, rarea, size=10, fill="#6ee0a8" if "绿屋顶" in rname else "#7dc8ff", mono=True)
+        b.text(sx, sy + 8, rarea, size=10, fill="#7dc8ff", mono=True)
 
-    b.dim_h(p2(-13.0, 0)[0], p2(13.0, 0)[0], 1266, "二层L型屋顶及绿屋顶总宽 26000 mm", ext_y=1234)
+    b.dim_h(p2(-13.0, 0)[0], p2(13.0, 0)[0], 1266, "二层L型屋顶及U型大露台总宽 26000 mm", ext_y=1234)
     b.dim_v(2955, p2(0, 21.8)[1], p2(0, 14.0)[1], "吊桥+树屋 7800", ext_x=2905)
     b.dim_v(2955, p2(0, 14.0)[1], p2(0, -4.5)[1], "L型进深 18500", ext_x=2905)
 
@@ -452,8 +451,6 @@ def _draw_panel_south_elevation(b: BlueprintBuilder) -> None:
         _draw_world_rect(b, p4, wx0, wx1, hz0, hz1, fill="#163554", stroke="#dcecff", sw=2.0)
 
     b.rect(*p4(-13.14, 4.10), 26.28 * s4, 0.25 * s4, fill="#244a70", stroke="#ffda75", sw=1.8)
-    b.rect(*p4(-12.96, 4.35), 5.52 * s4, 0.28 * s4, fill="#1e5940", stroke="#62c288", sw=1.6)
-    b.rect(*p4(7.44, 4.35), 5.52 * s4, 0.28 * s4, fill="#1e5940", stroke="#62c288", sw=1.6)
     b.rect(*p4(-12.96, 5.15), 25.92 * s4, 1.06 * s4, fill="#235e78", stroke="#7ce8ff", sw=1.4, opacity=0.45)
 
     b.polygon([p4(-14.0, 7.25), p4(-4.6, 7.25), p4(-5.5, 8.37), p4(-13.1, 8.37)], fill="#1c2734", stroke="#7dc8ff", sw=1.6)
@@ -472,7 +469,7 @@ def _draw_panel_south_elevation(b: BlueprintBuilder) -> None:
         (0.0, 11, "±0.000 地坪"),
         (FLOOR1_Z, -11, f"+{FLOOR1_Z:.3f} 一层"),
         (win_head_1f_world, 0, f"+{win_head_1f_world:.3f} 1F窗顶"),
-        (FLOOR2_Z, 0, f"+{FLOOR2_Z:.3f} 绿屋顶/露台"),
+        (FLOOR2_Z, 0, f"+{FLOOR2_Z:.3f} 平顶露台"),
         (TOP2_Z, 0, f"+{TOP2_Z:.3f} 东西翼檐"),
         (MAIN_RIDGE_Z, 0, f"+{MAIN_RIDGE_Z:.3f} 主屋脊"),
         (CHIMNEY_TOP_Z, 0, f"+{CHIMNEY_TOP_Z:.3f} 烟囱顶"),
@@ -492,7 +489,7 @@ def _draw_panel_schedule_and_title(b: BlueprintBuilder) -> None:
         ("空间分区", "包含房间 / 设施", "面积 (m²)"),
         ("一层室内总面积", "玄关/洗衣/厨餐/无柱客厅/庭院客房/长辈套/大书房健身", "318.4 m²"),
         ("二层L型室内面积", "独立主卧+8m衣帽+5件套主卫 / 观樱茶厅 / 东次卧套房", "150.2 m²"),
-        ("二层露台与绿屋顶", "东西翼景观绿屋顶(66m²) + 带顶私汤/风廊/观景甲板", "198.6 m²"),
+        ("二层露台与连廊", "东西翼全通平顶大露台(107m²) + 带顶私汤/风廊/南阳台", "198.6 m²"),
         ("东北古树树屋书房", "空中安全吊桥独占直连 · 极简书房 + 环绕观景台", "31.2 m²"),
         ("合院建筑总计规模", "4室4.5卫 · v10 L型二层双套房 + 三套屋顶一键切换", "698.4 m²"),
     ]
@@ -514,8 +511,8 @@ def _draw_panel_schedule_and_title(b: BlueprintBuilder) -> None:
         "   五件套森林主卫与零距离带顶半露天私汤于一体，动线互不交叉。",
         "3. 中央观樱茶厅与东次卧套房：2F 正南落地推拉门直面 10.8m 晚樱与湖景；东次卧含独立",
         "   套卫与树屋风雨玄关，干爽直通空中吊桥安全门。",
-        "4. 东西翼前段景观绿屋顶：将Y=-4.5~1.5m闲置露台升级为景石/苔藓/矮丛生态绿屋顶，前端",
-        "   仅保留精致观景甲板；支持Layer1三套屋顶造型切换（安缦重檐/现代平顶/退台混合）。",
+        "4. 全通东西翼U型露台：保留东西两翼南端完整柚木露台（设落日酒廊与星空茶台/瑜伽区）；",
+        "   同时支持Layer1三套屋顶造型一键切换（安缦错落重檐 / 极简现代平顶 / 退台混合）。",
     )
     for ni, nline in enumerate(notes):
         b.text(2248, 1696 + ni * 27, nline, size=13, fill="#cde2f7", anchor="west")
@@ -524,7 +521,7 @@ def _draw_panel_schedule_and_title(b: BlueprintBuilder) -> None:
     b.line(2660, 1986, 2660, 2126, stroke="#4d82b0", sw=1.4)
     b.line(2248, 2056, 3122, 2056, stroke="#4d82b0", sw=1.4)
     b.text(2268, 2021, f"项目名称：{proj_name} · {proj_sub} {proj_ver}", size=18, fill="#ffffff", anchor="west", weight="bold")
-    b.text(2268, 2091, "图纸内容：v10 一/二层L型平面 · 绿屋顶总图 · 立面", size=14, fill="#9bd0ff", anchor="west")
+    b.text(2268, 2091, "图纸内容：v10 一/二层L型平面 · 全通露台 · 立面", size=14, fill="#9bd0ff", anchor="west")
     b.text(2680, 2021, "主创设计：Antigravity Architectural AI", size=14, fill="#d8e9fa", anchor="west")
     b.text(2680, 2091, "图号：A-01  |  日期：2026-11-29  |  状态：v10定稿", size=14, fill="#ffda75", anchor="west", mono=True)
 

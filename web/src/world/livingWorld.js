@@ -66,7 +66,11 @@ export function createLivingWorld({ scene, camera, orbit }) {
   }
 
   function setBoatCruiseActive(active) {
-    boatCruiseActive = Boolean(active);
+    const next = Boolean(active);
+    if (next && !boatCruiseActive) {
+      boatCruiseAngle = 0;
+    }
+    boatCruiseActive = next;
   }
 
   function isBoatCruiseActive() {

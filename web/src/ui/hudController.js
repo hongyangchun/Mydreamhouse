@@ -1,5 +1,7 @@
+import { BOOKMARKS, CUTAWAY_STAGES, MOOD_PRESETS, ROOF_STYLES } from '../config/presets.js';
+
 /**
- * HUD & DOM Event Controller.
+ * Unified Bottom Dock + Tethered Popover HUD Controller.
  * Strictly isolated from Three.js: communicates with the 3D engine solely
  * through `viewerStore` state subscriptions and injected action callbacks.
  */
@@ -16,6 +18,7 @@ export function createHudController({
   onBookmarkSelect,
   onNavModeChange,
   onOrbitToolChange,
+  onCutawayCycle,
   onRoofStyleChange,
   onLayerToggle,
   onClayToggle,
@@ -24,32 +27,38 @@ export function createHudController({
   const loadingOverlay = document.getElementById('loading-overlay');
   const loadProgress = document.getElementById('load-progress');
   const loadPercent = document.getElementById('load-percent');
-  const toggleHudBtn = document.getElementById('toggle-hud-btn');
-  const controlDrawer = document.getElementById('control-drawer');
-  const orbitToolSection = document.getElementById('orbit-tool-section');
+  const brandResetBtn = document.getElementById('brand-reset-btn');
+  const hudDock = document.getElementById('hud-dock');
   const walkHint = document.getElementById('walk-hint');
+  const btnExitWalk = document.getElementById('btn-exit-walk');
   const fpsCrosshair = document.getElementById('fps-crosshair');
   const doorPrompt = document.getElementById('door-prompt');
   const doorPromptText = document.getElementById('door-prompt-text');
   const statusAnnounce = document.getElementById('status-announce');
 
+  const btnCutawayCycle = document.getElementById('btn-cutaway-cycle');
+  const lblCutaway = document.getElementById('lbl-cutaway');
+  const lblBookmark = document.getElementById('lbl-bookmark');
+  const lblMood = document.getElementById('lbl-mood');
+  const lblRoof = document.getElementById('lbl-roof');
+
   const swRoof = document.getElementById('sw-roof');
   const swSecond = document.getElementById('sw-second');
   const swForest = document.getElementById('sw-forest');
   const swClay = document.getElementById('sw-clay');
-  const swAudio = document.getElementById('sw-audio');
+
   const openBlueprintBtns = Array.from(document.querySelectorAll('.js-open-blueprint'));
   const closeBlueprintBtn = document.getElementById('close-blueprint-btn');
   const blueprintDialog = document.getElementById('blueprint-dialog');
-  const hudDock = document.getElementById('hud-dock');
+  const audioBtns = Array.from(document.querySelectorAll('.js-toggle-audio'));
 
-  const drawerTabs = Array.from(document.querySelectorAll('[role="tab"]'));
-  const tabPanels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
   const navModeBtns = Array.from(document.querySelectorAll('[data-nav-mode]'));
   const orbitToolBtns = Array.from(document.querySelectorAll('[data-orbit-tool]'));
   const moodBtns = Array.from(document.querySelectorAll('[data-mood]'));
   const roofStyleBtns = Array.from(document.querySelectorAll('[data-roof-style]'));
   const bookmarkBtns = Array.from(document.querySelectorAll('[data-cam]'));
+  const popovers = Array.from(document.querySelectorAll('.dock-popover'));
+  const popViews = document.getElementById('pop-views');
 
   const moveKeys = { w: false, a: false, s: false, d: false, shift: false, space: false };
 
@@ -57,6 +66,28 @@ export function createHudController({
   let walkLastX = 0;
   let walkLastY = 0;
   let walkDragMoved = false;
+  let toastTimer = null;
+  let lastToastMsg = store.getState().statusMessage;
+
+  function showToast(msg) {
+    if (!statusAnnounce || !msg) return;
+    statusAnnounce.textContent = msg;
+    statusAnnounce.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      statusAnnounce.hidden = true;
+    }, 2800);
+  }
+
+  function hideAllPopovers() {
+    popovers.forEach((pop) => {
+      try {
+        pop.hidePopover?.();
+      } catch {
+        // Ignore if not currently open
+      }
+    });
+  }
 
   const unsubscribe = store.subscribe((state) => {
     const isWalk = state.navMode === 'walk';
@@ -91,43 +122,44 @@ export function createHudController({
       btn.setAttribute('aria-pressed', String(active));
     });
 
-    drawerTabs.forEach((tab) => {
-      const active = tab.dataset.tab === state.activeTab;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-    });
+    const isCutaway = state.cutawayStage !== 'full';
+    if (btnCutawayCycle) {
+      btnCutawayCycle.classList.toggle('is-active', isCutaway);
+      btnCutawayCycle.setAttribute('aria-pressed', String(isCutaway));
+    }
+    if (lblCutaway) lblCutaway.textContent = CUTAWAY_STAGES[state.cutawayStage]?.label || '完整';
+    if (lblBookmark) lblBookmark.textContent = BOOKMARKS[state.bookmark]?.label || '鸟瞰全景';
+    if (lblMood) lblMood.textContent = MOOD_PRESETS[state.mood]?.shortLabel || '午后';
+    if (lblRoof) lblRoof.textContent = ROOF_STYLES[state.roofStyle]?.shortLabel || '安缦重檐';
 
-    tabPanels.forEach((panel) => {
-      const active = panel.dataset.tabpanel === state.activeTab;
-      panel.hidden = !active;
-      if (active) panel.tabIndex = 0;
-      else panel.removeAttribute('tabindex');
+    audioBtns.forEach((btn) => {
+      btn.textContent = state.audioEnabled ? '🔊' : '🔇';
+      btn.classList.toggle('is-active', state.audioEnabled);
+      btn.setAttribute('aria-pressed', String(state.audioEnabled));
     });
 
     canvas.classList.toggle('is-pan-tool', !isWalk && state.orbitTool === 'pan');
-    if (orbitToolSection) orbitToolSection.hidden = isWalk;
     if (hudDock) hudDock.hidden = isWalk;
     if (walkHint) walkHint.hidden = !isWalk;
     if (fpsCrosshair) fpsCrosshair.hidden = !isWalk;
     if (!isWalk && doorPrompt) doorPrompt.hidden = true;
-
-    if (toggleHudBtn && controlDrawer) {
-      toggleHudBtn.setAttribute('aria-expanded', String(state.drawerOpen));
-      toggleHudBtn.textContent = state.drawerOpen ? '收起面板' : '控制面板';
-      controlDrawer.hidden = !state.drawerOpen;
-    }
+    if (isWalk) hideAllPopovers();
 
     if (swRoof) swRoof.checked = state.visibility.roof;
     if (swSecond) swSecond.checked = state.visibility.secondFloor;
     if (swForest) swForest.checked = state.visibility.forest;
     if (swClay) swClay.checked = state.clayMode;
-    if (swAudio) swAudio.checked = state.audioEnabled;
 
     if (loadingOverlay) loadingOverlay.hidden = !state.loading.visible;
     if (loadProgress) loadProgress.value = state.loading.progress;
     if (loadPercent) loadPercent.textContent = state.loading.label;
 
-    if (statusAnnounce) statusAnnounce.textContent = state.statusMessage;
+    if (!state.loading.visible && state.statusMessage !== lastToastMsg) {
+      lastToastMsg = state.statusMessage;
+      showToast(state.statusMessage);
+    } else {
+      lastToastMsg = state.statusMessage;
+    }
   });
 
   function setWalkPrompt(promptText) {
@@ -187,9 +219,7 @@ export function createHudController({
     if (e.key === 'Shift') moveKeys.shift = true;
     if (e.code === 'Space') {
       moveKeys.space = true;
-      if (store.getState().navMode === 'walk') {
-        e.preventDefault();
-      }
+      if (store.getState().navMode === 'walk') e.preventDefault();
     }
     if (k === 'e' && store.getState().navMode === 'walk') {
       onInteractKey();
@@ -206,18 +236,13 @@ export function createHudController({
     if (e.code === 'Space') moveKeys.space = false;
   }
 
-  function handleTabKeyDown(e, idx) {
-    let nextIdx = null;
-    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % drawerTabs.length;
-    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + drawerTabs.length) % drawerTabs.length;
-    else if (e.key === 'Home') nextIdx = 0;
-    else if (e.key === 'End') nextIdx = drawerTabs.length - 1;
-    if (nextIdx === null) return;
-    e.preventDefault();
-    const nextTab = drawerTabs[nextIdx];
-    store.setActiveTab(nextTab.dataset.tab);
-    nextTab.focus();
-  }
+  popovers.forEach((pop) => {
+    const trigger = document.querySelector(`[popovertarget="${pop.id}"]`);
+    if (!trigger) return;
+    pop.addEventListener('toggle', (e) => {
+      trigger.classList.toggle('is-popover-open', e.newState === 'open');
+    });
+  });
 
   canvas.addEventListener('pointerdown', handlePointerDown);
   window.addEventListener('pointermove', handlePointerMove);
@@ -226,26 +251,31 @@ export function createHudController({
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
 
-  toggleHudBtn?.addEventListener('click', () => store.toggleDrawer());
-  drawerTabs.forEach((tab, idx) => {
-    tab.addEventListener('click', () => store.setActiveTab(tab.dataset.tab));
-    tab.addEventListener('keydown', (e) => handleTabKeyDown(e, idx));
-  });
+  brandResetBtn?.addEventListener('click', () => onBookmarkSelect('aerial'));
+  btnCutawayCycle?.addEventListener('click', () => onCutawayCycle());
+  btnExitWalk?.addEventListener('click', () => onNavModeChange('orbit'));
+  audioBtns.forEach((btn) => btn.addEventListener('click', () => onAudioToggle(!store.getState().audioEnabled)));
+
   navModeBtns.forEach((btn) => btn.addEventListener('click', () => onNavModeChange(btn.dataset.navMode)));
   orbitToolBtns.forEach((btn) => btn.addEventListener('click', () => onOrbitToolChange(btn.dataset.orbitTool)));
   moodBtns.forEach((btn) => btn.addEventListener('click', () => onMoodChange(btn.dataset.mood)));
   roofStyleBtns.forEach((btn) => btn.addEventListener('click', () => onRoofStyleChange(btn.dataset.roofStyle)));
-  bookmarkBtns.forEach((btn) => btn.addEventListener('click', () => onBookmarkSelect(btn.dataset.cam)));
+  bookmarkBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      onBookmarkSelect(btn.dataset.cam);
+      popViews?.hidePopover?.();
+    })
+  );
 
   swRoof?.addEventListener('change', () => onLayerToggle('roof', swRoof.checked));
   swSecond?.addEventListener('change', () => onLayerToggle('secondFloor', swSecond.checked));
   swForest?.addEventListener('change', () => onLayerToggle('forest', swForest.checked));
   swClay?.addEventListener('change', () => onClayToggle(swClay.checked));
-  swAudio?.addEventListener('change', () => onAudioToggle(swAudio.checked));
 
   if (blueprintDialog) {
     openBlueprintBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
+        hideAllPopovers();
         if (isPointerLocked()) unlockPointer();
         blueprintDialog.showModal();
       });
@@ -258,6 +288,7 @@ export function createHudController({
 
   function dispose() {
     unsubscribe();
+    if (toastTimer) clearTimeout(toastTimer);
     canvas.removeEventListener('pointerdown', handlePointerDown);
     window.removeEventListener('pointermove', handlePointerMove);
     window.removeEventListener('pointerup', handlePointerUp);

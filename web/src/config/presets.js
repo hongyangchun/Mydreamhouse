@@ -9,9 +9,17 @@ export const ROOF_STYLES = {
   hybrid: { label: '上坡下平混合', shortLabel: '退台混合' },
 };
 
+export const CUTAWAY_STAGES = {
+  full: { label: '完整', roof: true, secondFloor: true },
+  '2f': { label: '二层', roof: false, secondFloor: true },
+  '1f': { label: '一层', roof: false, secondFloor: false },
+};
+
 export const MOOD_PRESETS = {
   morning: {
     label: '清晨微雾',
+    shortLabel: '清晨',
+    swatch: '#c8dce8',
     bg: '#cad7e2',
     fogColor: '#cfdbe4',
     fogDensity: 0.0046,
@@ -34,6 +42,8 @@ export const MOOD_PRESETS = {
   },
   afternoon: {
     label: '晴朗午后',
+    shortLabel: '午后',
+    swatch: '#f5cf7b',
     bg: '#b9d4ea',
     fogColor: '#c4d8e6',
     fogDensity: 0.0022,
@@ -56,6 +66,8 @@ export const MOOD_PRESETS = {
   },
   sunset: {
     label: '金色黄昏',
+    shortLabel: '黄昏',
+    swatch: '#ef8f48',
     bg: '#c99774',
     fogColor: '#c29070',
     fogDensity: 0.0030,
@@ -78,6 +90,8 @@ export const MOOD_PRESETS = {
   },
   rain: {
     label: '江南细雨（烟雨微澜）',
+    shortLabel: '细雨',
+    swatch: '#7da2b5',
     bg: '#8a9ea8',
     fogColor: '#95a8b2',
     fogDensity: 0.0046,
@@ -100,6 +114,8 @@ export const MOOD_PRESETS = {
   },
   night: {
     label: '静谧星夜（萤火虫）',
+    shortLabel: '星夜',
+    swatch: '#4a6bb5',
     bg: '#070e1e',
     fogColor: '#091224',
     fogDensity: 0.0036,
@@ -122,6 +138,8 @@ export const MOOD_PRESETS = {
   },
   snow: {
     label: '冬日初雪（漫天飘雪）',
+    shortLabel: '初雪',
+    swatch: '#e8f2fc',
     bg: '#cfdbe6',
     fogColor: '#d7e2ec',
     fogDensity: 0.0044,
@@ -146,14 +164,14 @@ export const MOOD_PRESETS = {
 
 // 8 Curated Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
 export const BOOKMARKS = {
-  aerial:    { label: '鸟瞰全景', pos: [24.0, 20.0, 24.0],  target: [-1.0, 2.6, -4.0],  roof: true,  sec: true },
+  aerial:    { label: '鸟瞰全景', pos: [21.5, 21.5, 27.5],  target: [-1.5, 2.6, -3.5],  roof: true,  sec: true },
   cutaway2f: { label: '二层剖切', pos: [-1.5, 49.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: true },
   cutaway1f: { label: '一层户型', pos: [-1.5, 48.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: false },
-  living:    { label: '客厅樱庭', pos: [-0.8, 2.0, -9.2],   target: [3.4, 2.6, -1.2],   roof: true,  sec: true },
-  wisteria:  { label: '紫藤茶亭', pos: [16.8, 3.0, 4.2],    target: [23.2, 1.8, -1.3],  roof: true,  sec: true },
-  pavilion:  { label: '飞檐红亭', pos: [-13.5, 4.3, 18.5],  target: [-22.0, 1.5, 6.8],  roof: true,  sec: true },
-  treehouse: { label: '树屋吊桥', pos: [6.4, 7.2, -12.6],   target: [11.2, 4.6, -20.0], roof: true,  sec: true },
-  boat:      { label: '泛舟观鹅', pos: [4.5, 1.8, 30.5],    target: [-2.0, 2.0, 6.0],   roof: true,  sec: true, cruise: true },
+  living:    { label: '客厅樱庭', pos: [-3.8, 1.85, 5.2],   target: [0.6, 3.8, -3.8],   roof: true,  sec: true },
+  wisteria:  { label: '紫藤茶亭', pos: [17.2, 2.05, 1.0],   target: [22.8, 1.85, -1.35], roof: true, sec: true },
+  pavilion:  { label: '飞檐红亭', pos: [-13.8, 3.8, 17.8],  target: [-22.0, 2.2, 6.8],  roof: true,  sec: true },
+  treehouse: { label: '树屋吊桥', pos: [17.8, 6.4, -15.2],  target: [10.4, 5.1, -19.0], roof: true,  sec: true },
+  boat:      { label: '泛舟观鹅', pos: [0.0, 2.15, 38.0],   target: [0.0, 1.5, 8.0],    roof: true,  sec: true, cruise: true },
 };
 
 export const PRACTICAL_LIGHTS = [
@@ -213,12 +231,12 @@ export const WATERFOWL_SPECS = [
 ];
 
 export const BOAT_CRUISE_CONFIG = {
-  radiusX: 22.0,
-  radiusZ: 18.0,
-  centerZ: 44.0,
-  baseY: 1.45,
-  bobAmp: 0.08,
+  radiusX: 14.0,
+  radiusZ: 3.5,
+  centerZ: 34.5,
+  baseY: 2.15,
+  bobAmp: 0.06,
   bobFreq: 1.3,
-  angularSpeed: 0.16,
-  target: [0.0, 2.4, -3.5],
+  angularSpeed: 0.14,
+  target: [0.0, 1.5, 8.0],
 };

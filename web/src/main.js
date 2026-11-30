@@ -16,6 +16,9 @@ import { createHudController } from './ui/hudController.js';
 if (!('switch' in HTMLInputElement.prototype)) {
   import('input-switch-polyfill');
 }
+if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+  import('@oddbird/popover-polyfill');
+}
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.getElementById('scene-canvas');
@@ -139,6 +142,10 @@ const hud = createHudController({
     store.setOrbitTool(tool);
     engine.setOrbitTool(tool);
   },
+  onCutawayCycle: () => {
+    store.cycleCutaway();
+    applySceneVisibility();
+  },
   onRoofStyleChange: (style) => {
     store.setRoofStyle(style);
     applySceneVisibility();
@@ -176,7 +183,7 @@ loadDreamHouseScene({
       applySceneVisibility();
       applyMood('afternoon');
       store.setLoading({ visible: false, progress: 100, label: '100%' });
-      store.setStatus('加载完成 · v10 L型二层双套房 + 景观绿屋顶 + 三套屋顶造型一键切换');
+      store.setStatus('加载完成 · v10 L型二层双套房 + 全通大露台 + 三套屋顶造型一键切换');
     }, 60);
   })
   .catch((err) => {

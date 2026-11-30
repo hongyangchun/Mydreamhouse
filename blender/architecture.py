@@ -419,9 +419,9 @@ def _build_interactive_doors(mats: dict):
     d_gym = add_interactive_door("Door_Gym_Courtyard", (7.4, -3.3, FLOOR1_Z), 1.60, 2.80, 0.05, 90.0, glass, brass, "slide", 0.0, slide_vec=(0.0, 1.45, 0.0), is_glass=True, frame_mat=bronze)
     d_gym["door_label"] = "健身房中庭推拉门"
 
-    ms_door = add_interactive_door("Door_Master2F_Suite", (0.0, 13.0, FLOOR2_Z + 0.03), 0.98, 2.34, 0.05, 90.0, walnut, brass, "swing", -90.0)
+    ms_door = add_interactive_door("Door_Master2F_Suite", (0.0, 8.42, FLOOR2_Z + 0.03), 1.06, 2.34, 0.05, 90.0, walnut, brass, "swing", 90.0)
     ms_door["door_label"] = "二楼主卧套房隐私门"
-    on_door = add_interactive_door("Door_Onsen_2F", (-10.0, 12.1, FLOOR2_Z + 0.03), 0.90, 2.32, 0.05, 90.0, glass, brass, "swing", 85.0, is_glass=True, frame_mat=bronze)
+    on_door = add_interactive_door("Door_Onsen_2F", (-10.0, 11.37, FLOOR2_Z + 0.03), 0.90, 2.32, 0.05, 90.0, glass, brass, "swing", -88.0, is_glass=True, frame_mat=bronze)
     on_door["door_label"] = "二层主卫直通私汤门"
     m2s = add_interactive_door("Door_Master2F_South", (-3.6, 7.2, FLOOR2_Z), 2.40, 2.70, 0.05, 0.0, glass, brass, "slide", 0.0, slide_vec=(-2.1, 0.0, 0.0), is_glass=True, frame_mat=bronze)
     m2s["door_label"] = "主卧南阳台推拉门"
@@ -431,9 +431,9 @@ def _build_interactive_doors(mats: dict):
     f2s["door_label"] = "二楼樱庭起居推拉门"
     e2s = add_interactive_door("Door_EastSuite2F_South", (7.8, 7.2, FLOOR2_Z), 2.00, 2.70, 0.05, 0.0, glass, brass, "slide", 0.0, slide_vec=(1.7, 0.0, 0.0), is_glass=True, frame_mat=bronze)
     e2s["door_label"] = "二层东套房星空露台推拉门"
-    b3_door = add_interactive_door("Door_Bed3_2F", (8.4, 12.8, FLOOR2_Z + 0.03), 0.96, 2.34, 0.05, 0.0, walnut, brass, "swing", -85.0)
+    b3_door = add_interactive_door("Door_Bed3_2F", (9.02, 12.8, FLOOR2_Z + 0.03), 1.00, 2.34, 0.05, 0.0, walnut, brass, "swing", -88.0)
     b3_door["door_label"] = "二层东次卧套房门"
-    sky_gate = add_interactive_door("Door_Skybridge_2F", (10.58, 14.0, FLOOR2_Z + 0.04), 1.24, 1.14, 0.045, 0.0, glass, brass, "swing", -92.0, is_glass=True, frame_mat=bronze)
+    sky_gate = add_interactive_door("Door_Skybridge_2F", (10.64, 14.0, FLOOR2_Z + 0.04), 1.14, 1.14, 0.045, 0.0, glass, brass, "swing", 88.0, is_glass=True, frame_mat=bronze)
     sky_gate["door_label"] = "树梢空中吊桥安全门"
 
 
@@ -517,13 +517,13 @@ def _build_second_floor_structure(mats: dict, top_z: float):
     add_box_bounds("WingEave_Cove_W", -7.39, -7.33, -4.20, 4.80, SLAB2_Z - 0.05, SLAB2_Z, mat=mats["warm_cove"], collection="Second_Floor")
     add_box_bounds("WingEave_Cove_E", 7.33, 7.39, -4.20, 4.80, SLAB2_Z - 0.05, SLAB2_Z, mat=mats["warm_cove"], collection="Second_Floor")
 
-    # Curated Walkable Terraces (front wing zones Y = -4.48..1.50 replaced by Green Roofs!)
+    # Walkable Teak Terraces (full West & East 2F south wing sky decks)
     add_box_bounds("Terrace2_Teak_W", -12.96, -10.0, 5.05, 10.60, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Floor2_OnsenStone", -12.96, -10.0, 10.60, 14.40, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=travertine, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_MasterS", -10.0, 0.0, 5.05, 7.25, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_CenterS", 0.0, 7.42, 5.05, 7.25, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
-    add_box_bounds("Terrace2_Teak_WestDeck", -12.96, -7.42, 1.50, 5.06, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
-    add_box_bounds("Terrace2_Teak_EastDeck", 7.42, 12.96, 1.50, 7.25, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
+    add_box_bounds("Terrace2_Teak_WestDeck", -12.96, -7.42, -4.48, 5.06, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
+    add_box_bounds("Terrace2_Teak_EastDeck", 7.42, 12.96, -4.48, 7.25, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_EastSide", 11.60, 12.96, 7.25, 12.00, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
     add_box_bounds("Terrace2_Teak_PorchNE", 10.60, 12.96, 12.00, 14.40, FLOOR2_Z - 0.01, FLOOR2_Z + 0.04, mat=teak, collection="Second_Floor")
 
@@ -568,8 +568,8 @@ def _build_second_floor_structure(mats: dict, top_z: float):
         "Wall2_West", (-10.0, 7.2), (-10.0, 14.5), FLOOR2_Z, WALL2_H, 0.22,
         openings=[
             {"u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 4.9, "u1": 5.8, "z0": 0.0, "z1": 2.38, "type": "open"},
-            {"u0": 6.1, "u1": 7.0, "z0": 0.85, "z1": 2.75, "type": "window", "mullions": 1},
+            {"u0": 4.15, "u1": 5.10, "z0": 0.0, "z1": 2.38, "type": "open"},
+            {"u0": 5.60, "u1": 6.80, "z0": 0.85, "z1": 2.75, "type": "window", "mullions": 1},
         ],
         wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
     )
@@ -597,17 +597,17 @@ def _build_second_floor_structure(mats: dict, top_z: float):
 
     # 2F Interior Partitions (X = 0.0 blocks 100% of public walkthrough into Master Suite)
     add_wall_with_openings("Part2_MasterEntry_E", (0.0, 7.2), (0.0, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 5.8, "u1": 6.8, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 1.20, "u1": 2.30, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_Closet_E", (-5.4, 7.2), (-5.4, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 0.4, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open"}, {"u0": 5.2, "u1": 6.2, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 0.4, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open"}, {"u0": 5.0, "u1": 6.0, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_MasterBath_S", (-10.0, 11.2), (-5.4, 11.2), FLOOR2_Z, WALL2_H, INT_WALL_T,
                            [{"u0": 1.8, "u1": 2.8, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_EastSuite_W", (6.8, 7.2), (6.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_EastSuite_N", (6.8, 12.8), (11.6, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 1.6, "u1": 2.6, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 2.20, "u1": 3.25, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_EastBath5_S", (6.8, 10.4), (8.8, 10.4), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster, walnut, glass, "Second_Floor")
     add_wall_with_openings("Part2_EastBath5_E", (8.8, 10.4), (8.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 0.4, "u1": 1.3, "z0": 0.0, "z1": 2.34, "type": "open"}], plaster, walnut, glass, "Second_Floor")
+                           [{"u0": 0.35, "u1": 1.30, "z0": 0.0, "z1": 2.34, "type": "open"}], plaster, walnut, glass, "Second_Floor")
 
 
 def _build_second_floor_features(mats: dict):
@@ -638,18 +638,18 @@ def _build_second_floor_features(mats: dict):
 
     # Covered Semi-Outdoor Onsen Room (X = -13.0..-10.0, Y = 10.6..14.5), direct from Master Bath 4!
     on_z = FLOOR2_Z + 0.04
-    add_box_bounds("Onsen2F_RimS", -12.60, -10.40, 11.45, 11.68, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
-    add_box_bounds("Onsen2F_RimN", -12.60, -10.40, 13.72, 13.95, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
-    add_box_bounds("Onsen2F_RimW", -12.60, -12.37, 11.45, 13.95, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
-    add_box_bounds("Onsen2F_RimE", -10.63, -10.40, 11.45, 13.95, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
-    add_box_bounds("Onsen2F_Bed", -12.37, -10.63, 11.68, 13.72, on_z, on_z + 0.08, mat=mats["roof_ridge"], collection="Second_Floor")
-    add_box_bounds("Onsen2F_Bench", -12.35, -10.65, 13.20, 13.70, on_z + 0.08, on_z + 0.28, mat=cedar, collection="Second_Floor")
-    add_box_bounds("Onsen2F_StepIn", -10.40, -10.06, 12.10, 13.10, on_z, on_z + 0.26, mat=cedar, collection="Second_Floor")
-    add_box_bounds("Onsen2F_Spout", -12.50, -12.18, 12.48, 12.92, on_z + 0.54, on_z + 0.82, mat=plinth, collection="Second_Floor")
-    add_cylinder("Onsen2F_SpoutPipe", (-12.14, 12.70, on_z + 0.70), 0.025, 0.24, mat=mats["bamboo_green"], collection="Second_Floor", segments=8, rot_euler=(0.0, math.radians(82.0), 0.0))
-    add_cylinder("Onsen2F_Foam", (-12.02, 12.70, on_z + 0.54), 0.022, 0.26, mat=mats["water_foam"], collection="Water", segments=8)
-    add_box_bounds("Onsen2F_Cove", -12.35, -10.65, 11.68, 11.73, on_z + 0.40, on_z + 0.44, mat=mats["warm_cove"], collection="Second_Floor")
-    add_box_bounds("Onsen2F_Water", -12.36, -10.64, 11.69, 13.71, on_z + 0.44, on_z + 0.46, mat=mats["water_artificial"], collection="Water")
+    add_box_bounds("Onsen2F_RimS", -12.60, -10.45, 12.30, 12.53, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_RimN", -12.60, -10.45, 13.92, 14.15, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_RimW", -12.60, -12.37, 12.30, 14.15, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_RimE", -10.68, -10.45, 12.30, 14.15, on_z, on_z + 0.54, mat=plinth, collection="Second_Floor")
+    add_box_bounds("Onsen2F_Bed", -12.37, -10.68, 12.53, 13.92, on_z, on_z + 0.08, mat=mats["roof_ridge"], collection="Second_Floor")
+    add_box_bounds("Onsen2F_Bench", -12.35, -10.70, 13.45, 13.90, on_z + 0.08, on_z + 0.28, mat=cedar, collection="Second_Floor")
+    add_box_bounds("Onsen2F_StepIn", -12.10, -11.00, 12.00, 12.30, on_z, on_z + 0.20, mat=cedar, collection="Second_Floor")
+    add_box_bounds("Onsen2F_Spout", -12.50, -12.18, 13.00, 13.44, on_z + 0.54, on_z + 0.82, mat=plinth, collection="Second_Floor")
+    add_cylinder("Onsen2F_SpoutPipe", (-12.14, 13.22, on_z + 0.70), 0.025, 0.24, mat=mats["bamboo_green"], collection="Second_Floor", segments=8, rot_euler=(0.0, math.radians(82.0), 0.0))
+    add_cylinder("Onsen2F_Foam", (-12.02, 13.22, on_z + 0.54), 0.022, 0.26, mat=mats["water_foam"], collection="Water", segments=8)
+    add_box_bounds("Onsen2F_Cove", -12.35, -10.70, 12.53, 12.58, on_z + 0.40, on_z + 0.44, mat=mats["warm_cove"], collection="Second_Floor")
+    add_box_bounds("Onsen2F_Water", -12.37, -10.68, 12.53, 13.92, on_z + 0.44, on_z + 0.46, mat=mats["water_artificial"], collection="Water")
 
     # Full-height cedar privacy louver walls around W & N of Onsen + slim bronze roof support posts
     add_box_bounds("Onsen2F_Post_SW", -12.95, -12.83, 10.62, 10.74, on_z, TOP2_Z, mat=bronze, collection="Second_Floor")
@@ -663,9 +663,9 @@ def _build_second_floor_features(mats: dict):
         px_sl = -12.70 + sx_s * 0.32
         add_box_bounds(f"Onsen2F_SlatN_{sx_s}", px_sl - 0.025, px_sl + 0.025, 14.35, 14.41, on_z, TOP2_Z - 0.14, mat=cedar, collection="Second_Floor")
 
-    # Covered Treehouse Breeze-Porch bronze support columns (X = 12.68)
+    # Covered Treehouse Breeze-Porch bronze support columns (X = 12.86, leaving 1.09m clear east side aisle)
     for py_p in (12.15, 14.25):
-        add_box_bounds(f"Porch2_PostNE_{py_p:.1f}", 12.60, 12.72, py_p - 0.06, py_p + 0.06, on_z, TOP2_Z, mat=bronze, collection="Second_Floor")
+        add_box_bounds(f"Porch2_PostNE_{py_p:.1f}", 12.80, 12.92, py_p - 0.06, py_p + 0.06, on_z, TOP2_Z, mat=bronze, collection="Second_Floor")
 
     # Canopy Skybridge linking 2F North Breeze-Porch (Y=14.0, Z=4.09) -> Treehouse Study Landing (Y=17.42, Z=3.87)
     sb_x0, sb_x1, sb_y0, sb_y1, sb_z0, sb_z1 = 10.55, 11.85, 14.00, 17.42, FLOOR2_Z + 0.04, 3.87
@@ -701,16 +701,16 @@ def _build_second_floor_features(mats: dict):
     sb_col = create_mesh_obj("Collider_Canopy_Skybridge", bm_sb, mat=teak, collection="Colliders_Walkable")
     sb_col["collider_only"] = True
 
-    # Perimeter Glass Guardrails bordering curated walkable terraces & green-roof edge at Y = 1.50
+    # Perimeter Glass Guardrails wrapping full West & East walkable sky terraces down to Y = -4.48
     rail_h = 1.10
     for idx, (p0, p1) in enumerate((
-        ((-12.96, 1.50), (-7.44, 1.50)),
-        ((-12.96, 1.50), (-12.96, 10.65)),
-        ((-7.44, 1.50), (-7.44, 5.08)),
+        ((-12.96, -4.48), (-12.96, 10.65)),
+        ((-12.96, -4.48), (-7.44, -4.48)),
+        ((-7.44, -4.48), (-7.44, 5.08)),
         ((-7.44, 5.08), (7.44, 5.08)),
-        ((7.44, 5.08), (7.44, 1.50)),
-        ((7.44, 1.50), (12.96, 1.50)),
-        ((12.96, 1.50), (12.96, 14.0)),
+        ((7.44, 5.08), (7.44, -4.48)),
+        ((7.44, -4.48), (12.96, -4.48)),
+        ((12.96, -4.48), (12.96, 14.0)),
         ((11.85, 14.0), (12.96, 14.0)),
     )):
         v0, v1 = Vector((p0[0], p0[1], 0.0)), Vector((p1[0], p1[1], 0.0))
@@ -718,82 +718,6 @@ def _build_second_floor_features(mats: dict):
         ang = math.degrees(math.atan2(seg.y, seg.x))
         add_box(f"Rail2_Glass_{idx}", (mid.x, mid.y, FLOOR2_Z + 0.5 * rail_h), (seg.length, 0.025, rail_h - 0.04), mat=glass_rail, collection="Second_Floor", rot_z_deg=ang)
         add_box(f"Rail2_Top_{idx}", (mid.x, mid.y, FLOOR2_Z + rail_h), (seg.length + 0.04, 0.055, 0.048), mat=bronze, collection="Second_Floor", rot_z_deg=ang)
-
-
-def _build_wing_green_roofs(mats: dict):
-    """Build landscaped green-roof planter beds on both 2F south wing fronts (Y = -4.48..1.46)."""
-    z2 = FLOOR2_Z
-    plinth = mats["plinth_granite"]
-    gravel = mats["raked_gravel"]
-    moss = mats["moss_velvet"]
-    lawn = mats["grass_lawn"]
-
-    for side, x0, x1 in (("West", -12.96, -7.44), ("East", 7.44, 12.96)):
-        y0, y1 = -4.48, 1.46
-        # Granite perimeter planter curb + drainage gravel margin
-        for cname, cx0, cx1, cy0, cy1 in (
-            ("CurbS", x0, x1, y0, y0 + 0.22),
-            ("CurbN", x0, x1, y1 - 0.22, y1),
-            ("CurbW", x0, x0 + 0.22, y0 + 0.22, y1 - 0.22),
-            ("CurbE", x1 - 0.22, x1, y0 + 0.22, y1 - 0.22),
-        ):
-            add_box_bounds(f"GreenRoof_{side}_{cname}", cx0, cx1, cy0, cy1, z2, z2 + 0.28, mat=plinth, collection="Second_Floor")
-        add_box_bounds(f"GreenRoof_{side}_DrainGravel", x0 + 0.22, x1 - 0.22, y0 + 0.22, y1 - 0.22, z2, z2 + 0.08, mat=gravel, collection="Second_Floor")
-
-        # Organic sculpted moss & sedum mound mesh
-        bx0, bx1, by0, by1 = x0 + 0.45, x1 - 0.45, y0 + 0.45, y1 - 0.45
-        nx, ny = 8, 9
-        bm = bmesh.new()
-        grid = []
-        for iy in range(ny + 1):
-            v_row = []
-            fy = iy / ny
-            wy = by0 + (by1 - by0) * fy
-            for ix in range(nx + 1):
-                fx = ix / nx
-                wx = bx0 + (bx1 - bx0) * fx
-                edge_fade = math.sin(math.pi * fx) * math.sin(math.pi * fy)
-                wave = 0.24 * edge_fade + 0.08 * math.sin(fx * math.pi * 2.0 + fy * 2.2) * edge_fade
-                v_row.append(bm.verts.new((wx, wy, z2 + 0.07 + max(0.0, wave))))
-            grid.append(v_row)
-        for iy in range(ny):
-            for ix in range(nx):
-                f = bm.faces.new((grid[iy][ix], grid[iy][ix + 1], grid[iy + 1][ix + 1], grid[iy + 1][ix]))
-                f.material_index = 0 if (0.18 < ix / nx < 0.82 and 0.15 < iy / ny < 0.85) else 1
-        create_mesh_obj(f"GreenRoof_{side}_PlantBed", bm, mat=[moss, lawn], collection="Second_Floor", smooth=True, uv_scale=0.55)
-
-        # Accent boulders, dwarf shrubs, red maple cushion & ornamental bamboo cluster
-        cx_m = 0.5 * (x0 + x1)
-        sign_x = -1.0 if side == "West" else 1.0
-        for ri, (rx, ry, rrad, rscale) in enumerate((
-            (cx_m - 0.8 * sign_x, -1.6, 0.36, (1.4, 1.0, 0.65)),
-            (cx_m + 1.1 * sign_x, -2.5, 0.28, (1.2, 1.1, 0.72)),
-            (cx_m + 0.2 * sign_x, -0.3, 0.24, (1.3, 0.9, 0.60)),
-        )):
-            bm_r = bmesh.new()
-            bmesh.ops.create_icosphere(bm_r, subdivisions=2, radius=rrad)
-            bmesh.ops.scale(bm_r, vec=Vector(rscale), verts=bm_r.verts)
-            robj = create_mesh_obj(f"GreenRoof_{side}_Rock_{ri}", bm_r, mat=plinth, collection="Second_Floor", smooth=True)
-            robj.location = Vector((rx, ry, z2 + 0.16))
-
-        shrub_specs = (
-            (cx_m + 1.4 * sign_x, -3.5, 0.44, mats["leaf_deep"]),
-            (cx_m - 1.5 * sign_x, -3.2, 0.38, mats["leaf_mid"]),
-            (cx_m + 0.3 * sign_x, -2.9, 0.48, mats["leaf_bright"]),
-            (cx_m - 1.3 * sign_x, -0.8, 0.40, mats["leaf_mid"]),
-            (cx_m + 1.3 * sign_x, 0.2, 0.35, mats["leaf_deep"]),
-            (cx_m - 0.4 * sign_x, 0.4, 0.42, mats["leaf_maple"]),
-        )
-        for si, (sx, sy, srad, smat) in enumerate(shrub_specs):
-            bm_s = bmesh.new()
-            bmesh.ops.create_icosphere(bm_s, subdivisions=2, radius=srad)
-            bmesh.ops.scale(bm_s, vec=Vector((1.25, 1.15, 0.58)), verts=bm_s.verts)
-            sobj = create_mesh_obj(f"GreenRoof_{side}_Shrub_{si}", bm_s, mat=smat, collection="Second_Floor", smooth=True)
-            sobj.location = Vector((sx, sy, z2 + 0.26))
-
-        bx_b = cx_m + 1.85 * sign_x
-        for bi, (dx, dy, bh) in enumerate(((0.0, 0.0, 1.18), (0.16, 0.12, 0.96), (-0.14, -0.10, 1.05))):
-            add_cylinder(f"GreenRoof_{side}_Bamboo_{bi}", (bx_b + dx, -3.75 + dy, z2 + 0.12 + 0.5 * bh), 0.024, bh, mat=mats["bamboo_green"], collection="Second_Floor", segments=6)
 
 
 def _build_roof_aman(mats: dict):
@@ -906,7 +830,6 @@ def build_architecture(mats: dict):
     top_z = _build_l_staircase(mats)
     _build_second_floor_structure(mats, top_z)
     _build_second_floor_features(mats)
-    _build_wing_green_roofs(mats)
     _build_roof_aman(mats)
     _build_roof_modern(mats)
     _build_roof_hybrid(mats)
