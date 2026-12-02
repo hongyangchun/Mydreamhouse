@@ -2,6 +2,7 @@
  * Cloudflare Worker handling HTTP byte-range streaming for static `/media/*` assets
  * so HTML5 video scrubbing and Safari `Range: bytes=0-1` probes receive proper `206` responses.
  */
+import { MEDIA_SIZES } from './mediaManifest.js';
 
 /**
  * Parse a single HTTP `Range: bytes=...` header against a known total byte length.
@@ -103,6 +104,24 @@ export function createSliceStream(sourceStream, start, end) {
   });
 }
 
+/**
+ * Resolve total asset byte length from upstream headers or build-verified manifest.
+ * Real Cloudflare `env.ASSETS.fetch()` omits `content-length` on upstream responses.
+ * @param {string} pathname
+ * @param {Response} upstream
+ * @param {Record<string, number>} mediaSizes
+ * @returns {number}
+ */
+export function resolveTotalSize(pathname, upstream, mediaSizes = MEDIA_SIZES) {
+  const rawLen = upstream.headers.get('content-length');
+  if (rawLen && /^\d+$/.test(rawLen.trim())) {
+    const parsedLen = Number(rawLen);
+    if (Number.isSafeInteger(parsedLen) && parsedLen > 0) return parsedLen;
+  }
+  const manifestLen = mediaSizes[pathname];
+  return Number.isSafeInteger(manifestLen) && manifestLen > 0 ? manifestLen : NaN;
+}
+
 function resolveContentType(pathname, upstream) {
   const existing = upstream.headers.get('content-type');
   if (existing) return existing;
@@ -112,7 +131,7 @@ function resolveContentType(pathname, upstream) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', {
         status: 405,
@@ -133,8 +152,7 @@ export default {
     const etag = upstream.headers.get('etag');
     if (etag) headers.set('etag', etag);
 
-    const rawLen = upstream.headers.get('content-length');
-    const totalSize = rawLen && /^\d+$/.test(rawLen.trim()) ? Number(rawLen) : NaN;
+    const totalSize = resolveTotalSize(url.pathname, upstream);
 
     if (request.method === 'HEAD') {
       if (Number.isSafeInteger(totalSize)) headers.set('content-length', String(totalSize));
@@ -161,10 +179,17 @@ export default {
     }
 
     const { start, end } = parsed;
+    const sliceLen = end - start + 1;
     headers.set('content-range', `bytes ${start}-${end}/${totalSize}`);
-    headers.set('content-length', String(end - start + 1));
+    headers.set('content-length', String(sliceLen));
 
-    const body = upstream.body ? createSliceStream(upstream.body, start, end) : null;
+    let body = upstream.body ? createSliceStream(upstream.body, start, end) : null;
+    if (body && typeof FixedLengthStream === 'function') {
+      const fixed = new FixedLengthStream(sliceLen);
+      const pump = body.pipeTo(fixed.writable).catch(() => {});
+      ctx?.waitUntil?.(pump);
+      body = fixed.readable;
+    }
     return new Response(body, { status: 206, headers });
   },
 };

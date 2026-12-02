@@ -1,6 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { parseByteRange } from '../worker.js';
+import { MEDIA_SIZES } from '../mediaManifest.js';
 
 function makeStream(chunks) {
   let index = 0;
@@ -157,4 +160,51 @@ test('worker returns 416 on invalid range, passes through 404, and rejects POST 
   );
   assert.equal(postRes.status, 405);
   assert.equal(postRes.headers.get('allow'), 'GET, HEAD');
+});
+
+test('MEDIA_SIZES matches exact files and byte lengths on disk under web/public/media/', () => {
+  const mediaDir = path.resolve(import.meta.dirname, '..', 'public', 'media');
+  const entries = fs.readdirSync(mediaDir).sort();
+  const actualSizes = {};
+  for (const name of entries) {
+    actualSizes[`/media/${name}`] = fs.statSync(path.join(mediaDir, name)).size;
+  }
+  assert.deepEqual(MEDIA_SIZES, actualSizes);
+});
+
+test('worker falls back to MEDIA_SIZES for HEAD content-length and GET 206 when ASSETS omits content-length', async () => {
+  const tracker = makeStream([new TextEncoder().encode('FTYP_HEADER_BYTES')]);
+  const env = {
+    ASSETS: {
+      async fetch(req) {
+        const headers = new Headers({
+          'content-type': 'video/mp4',
+          etag: '"cloudflare-no-len"',
+        });
+        if (req.method === 'HEAD') return new Response(null, { status: 200, headers });
+        return new Response(tracker.stream, { status: 200, headers });
+      },
+    },
+  };
+
+  const headRes = await worker.fetch(
+    new Request('https://example.com/media/dream_house_tour_2min.mp4', { method: 'HEAD' }),
+    env
+  );
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get('accept-ranges'), 'bytes');
+  assert.equal(headRes.headers.get('content-length'), '19763466');
+
+  const rangeRes = await worker.fetch(
+    new Request('https://example.com/media/dream_house_tour_2min.mp4', {
+      headers: { Range: 'bytes=0-1' },
+    }),
+    env
+  );
+  assert.equal(rangeRes.status, 206);
+  assert.equal(rangeRes.headers.get('content-range'), 'bytes 0-1/19763466');
+  assert.equal(rangeRes.headers.get('content-length'), '2');
+  assert.equal(rangeRes.headers.get('accept-ranges'), 'bytes');
+  assert.equal(await rangeRes.text(), 'FT');
+  assert.equal(tracker.wasCancelled(), true);
 });
