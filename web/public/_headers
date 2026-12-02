@@ -25,6 +25,9 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/tour
+  Cache-Control: public, max-age=0, must-revalidate
+
 /tour.html
   Cache-Control: public, max-age=0, must-revalidate
 

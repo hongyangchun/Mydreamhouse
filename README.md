@@ -7,9 +7,9 @@
 
 ## 2 分钟 1080p 建筑巡礼成片
 
-[![山 水 幽 居 · 2 分钟 1080p 建筑巡礼成片（点击在线观看）](renders/tour_video_cover.jpg)](https://mydreamhouse.hongyangchun.workers.dev/tour.html)
+[![山 水 幽 居 · 2 分钟 1080p 建筑巡礼成片（点击在线观看）](renders/tour_video_cover.jpg)](https://mydreamhouse.hongyangchun.workers.dev/tour)
 
-- **在线 1080p 秒播影院页（含 12 章节跳转）**：https://mydreamhouse.hongyangchun.workers.dev/tour.html
+- **在线 1080p 秒播影院页（含 12 章节跳转）**：https://mydreamhouse.hongyangchun.workers.dev/tour
 - **仓库 83 MB 高码率原片下载**：[renders/dream_house_tour_2min.mp4](renders/dream_house_tour_2min.mp4)
 - **3D 实时交互漫游**：https://mydreamhouse.hongyangchun.workers.dev
 
