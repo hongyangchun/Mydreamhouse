@@ -73,3 +73,53 @@ test('doorSystem registers initial open slider, animates swing/slide doors, and 
     Math.hypot(playerCollider.start.x - beforeX, playerCollider.start.z - beforeZ) > 0.01
   );
 });
+
+test('doorSystem ignores hidden doors for hover raycasting and closed-door collision', () => {
+  const ds = createDoorSystem();
+  const doorNode = new THREE.Group();
+  doorNode.name = 'Door_Master2F_South';
+  doorNode.position.set(0, 4.05, -7.2);
+  doorNode.userData = {
+    interactive_door: 'slide',
+    door_open_deg: 0,
+    door_slide: [-2.1, 0, 0],
+    door_label: '主卧南阳台推拉门',
+  };
+  const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.7, 0.05));
+  frameMesh.position.set(1.2, 1.35, 0);
+  doorNode.add(frameMesh);
+
+  const entry = ds.registerDoor(doorNode);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+  camera.position.set(1.2, 5.4, -5.5);
+  camera.lookAt(1.2, 5.4, -7.2);
+  camera.updateMatrixWorld(true);
+
+  assert.equal(ds.raycastHover(camera), entry);
+
+  // Hide child mesh (mirroring Second_Floor collection visibility toggle)
+  frameMesh.visible = false;
+  assert.equal(ds.raycastHover(camera), null);
+
+  const playerCollider = {
+    start: new THREE.Vector3(1.2, 4.4, -7.2),
+    end: new THREE.Vector3(1.2, 5.4, -7.2),
+    translate(v) {
+      this.start.add(v);
+      this.end.add(v);
+    },
+  };
+  const playerBox = new THREE.Box3(
+    new THREE.Vector3(0.8, 4.05, -7.5),
+    new THREE.Vector3(1.6, 5.7, -6.9)
+  );
+  ds.resolvePlayerBoxCollisions(playerBox, playerCollider);
+  assert.equal(playerCollider.start.x, 1.2);
+  assert.equal(playerCollider.start.z, -7.2);
+
+  // Restoring visibility re-enables hover and collision
+  frameMesh.visible = true;
+  assert.equal(ds.raycastHover(camera), entry);
+  ds.resolvePlayerBoxCollisions(playerBox, playerCollider);
+  assert.ok(Math.hypot(playerCollider.start.x - 1.2, playerCollider.start.z - (-7.2)) > 0.01);
+});

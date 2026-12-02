@@ -6,6 +6,7 @@ Blender modules share one source of truth while keeping `bpy` runtime helpers is
 """
 import math
 import bpy
+from mathutils import Vector
 
 from scene_spec import (  # noqa: F401
     ART_LAKE_Z,
@@ -21,6 +22,7 @@ from scene_spec import (  # noqa: F401
     NAT_LAKE_Z,
     PAVILION_POS,
     PLINTH_H,
+    SECOND_FLOOR_MIN_Z,
     SLAB2_T,
     SLAB2_Z,
     TOP2_Z,
@@ -28,6 +30,7 @@ from scene_spec import (  # noqa: F401
     TREEHOUSE_POS,
     WALL1_H,
     WALL2_H,
+    hide_second_floor_objects_for_cutaway,
 )
 
 
@@ -60,6 +63,26 @@ def set_collection_render_visible(name: str, visible: bool):
     if col:
         col.hide_render = not visible
         col.hide_viewport = not visible
+
+
+def get_object_world_min_z(obj: bpy.types.Object):
+    """Compute world-space minimum Z of a mesh object's bounding box, or None for non-meshes."""
+    if getattr(obj, "type", None) != "MESH" or not getattr(obj, "bound_box", None):
+        return None
+    return min((obj.matrix_world @ Vector(corner)).z for corner in obj.bound_box)
+
+
+def apply_second_floor_cutaway_overrides(second_visible: bool) -> dict:
+    """Hide 2F-elevated objects in mixed-floor collections when rendering 1F cutaway."""
+    if second_visible:
+        return {}
+    bpy.context.view_layer.update()
+    return hide_second_floor_objects_for_cutaway(
+        bpy.data.collections,
+        get_object_world_min_z,
+        second_visible=False,
+        threshold_z=SECOND_FLOOR_MIN_Z,
+    )
 
 
 def clear_scene():

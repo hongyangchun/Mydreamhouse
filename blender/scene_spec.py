@@ -99,6 +99,56 @@ ENTRANCE_STELE_POS = tuple(float(v) for v in _LANDMARKS["entranceStele"])
 # Collections
 COLLECTION_NAMES = list(_COLS["order"])
 COLLECTIONS = dict(_COLS["keys"])
+SECOND_FLOOR_MIN_Z = float(GLTF_CONTRACT["secondFloorFurnitureMinY"])
+MIXED_FLOOR_CUTAWAY_COLLECTIONS = frozenset(
+    (COLLECTIONS["doorsInteractive"], COLLECTIONS["water"], COLLECTIONS["interiorFurniture"])
+)
+
+
+def is_mixed_floor_cutaway_collection(collection_name: str) -> bool:
+    """Return True for collections that contain both 1F and 2F objects."""
+    return collection_name in MIXED_FLOOR_CUTAWAY_COLLECTIONS or collection_name.startswith("Style_")
+
+
+def should_hide_in_1f_cutaway(
+    collection_name: str,
+    min_world_z,
+    threshold_z: float = SECOND_FLOOR_MIN_Z,
+) -> bool:
+    """Return True if an object in `collection_name` lies strictly above `threshold_z` for 1F cutaway."""
+    if min_world_z is None or not is_mixed_floor_cutaway_collection(collection_name):
+        return False
+    return float(min_world_z) > float(threshold_z)
+
+
+def hide_second_floor_objects_for_cutaway(
+    collections_by_name,
+    get_world_min_z,
+    second_visible: bool,
+    threshold_z: float = SECOND_FLOOR_MIN_Z,
+) -> dict:
+    """Temporarily hide 2F-elevated objects in mixed-floor collections and return prior `hide_render` map."""
+    if second_visible:
+        return {}
+    saved = {}
+    for col_name, col in collections_by_name.items():
+        if col is None or not is_mixed_floor_cutaway_collection(col_name):
+            continue
+        objs = getattr(col, "all_objects", col.objects)
+        for obj in objs:
+            if obj in saved:
+                continue
+            min_z = get_world_min_z(obj)
+            if should_hide_in_1f_cutaway(col_name, min_z, threshold_z):
+                saved[obj] = obj.hide_render
+                obj.hide_render = True
+    return saved
+
+
+def restore_object_render_visibility(saved_states: dict) -> None:
+    """Restore per-object `hide_render` flags captured before a 1F cutaway render."""
+    for obj, prev_hide_render in saved_states.items():
+        obj.hide_render = prev_hide_render
 
 # ---------------------------------------------------------------------------
 # Video Pipeline Specification (SSOT shared between render_video & assemble_video)
