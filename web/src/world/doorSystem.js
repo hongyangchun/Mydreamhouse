@@ -92,13 +92,23 @@ export function createDoorSystem() {
     return anyMoved;
   }
 
+  function isDoorVisible(door) {
+    for (let cur = door.root; cur; cur = cur.parent) {
+      if (cur.visible === false) return false;
+    }
+    return door.meshes.length === 0 || door.meshes.some((m) => m.visible);
+  }
+
   function raycastHover(camera) {
     doorRaycaster.setFromCamera(screenCenter, camera);
     let best = null;
     let bestDist = Infinity;
     for (let i = 0; i < interactiveDoors.length; i++) {
       const d = interactiveDoors[i];
-      const hits = doorRaycaster.intersectObjects(d.meshes, false);
+      if (!isDoorVisible(d)) continue;
+      const visibleMeshes = d.meshes.filter((m) => m.visible);
+      if (visibleMeshes.length === 0) continue;
+      const hits = doorRaycaster.intersectObjects(visibleMeshes, false);
       if (hits.length > 0 && hits[0].distance < bestDist) {
         bestDist = hits[0].distance;
         best = d;
@@ -110,7 +120,7 @@ export function createDoorSystem() {
   function resolvePlayerBoxCollisions(playerBox, playerCollider) {
     for (let i = 0; i < interactiveDoors.length; i++) {
       const d = interactiveDoors[i];
-      if (d.progress > 0.45) continue;
+      if (d.progress > 0.45 || !isDoorVisible(d)) continue;
       if (playerBox.intersectsBox(d.box)) {
         d.box.getCenter(tmpCenter);
         tmpPush.set(playerCollider.start.x - tmpCenter.x, 0, playerCollider.start.z - tmpCenter.z);

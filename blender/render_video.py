@@ -19,8 +19,8 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
-from scene_spec import BLEND_FILE, COLLECTIONS, VIDEO_FPS, VIDEO_SHOTS, VIDEO_FRAMES_DIR  # noqa: E402
-from config import configure_eevee, set_bsdf_input, set_collection_render_visible  # noqa: E402
+from scene_spec import BLEND_FILE, COLLECTIONS, VIDEO_FPS, VIDEO_SHOTS, VIDEO_FRAMES_DIR, restore_object_render_visibility  # noqa: E402
+from config import apply_second_floor_cutaway_overrides, configure_eevee, set_bsdf_input, set_collection_render_visible  # noqa: E402
 from materials import apply_clay_override, restore_materials  # noqa: E402
 from lighting_cameras import apply_lighting_preset  # noqa: E402
 
@@ -125,29 +125,32 @@ def render_sampled_shot(
     set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)
 
+    saved_2f_hidden = apply_second_floor_cutaway_overrides(second_visible)
     saved = {}
-    if clay:
-        saved = apply_clay_override(True)
-    prepare_eevee_glass()
+    try:
+        if clay:
+            saved = apply_clay_override(True)
+        prepare_eevee_glass()
 
-    t0 = time.time()
-    out_idx = 1
-    denom = max(1, total_steps - 1)
-    for step in range(step_start, step_end + 1):
-        frac = step / denom
-        sf = 1.0 + frac * (keyframe_end - 1.0)
-        f_int = int(sf)
-        scene.frame_set(f_int, subframe=sf - f_int)
-        scene.render.filepath = os.path.join(out_dir, f"frame_{out_idx:04d}.png")
-        bpy.ops.render.render(write_still=True)
-        out_idx += 1
+        t0 = time.time()
+        out_idx = 1
+        denom = max(1, total_steps - 1)
+        for step in range(step_start, step_end + 1):
+            frac = step / denom
+            sf = 1.0 + frac * (keyframe_end - 1.0)
+            f_int = int(sf)
+            scene.frame_set(f_int, subframe=sf - f_int)
+            scene.render.filepath = os.path.join(out_dir, f"frame_{out_idx:04d}.png")
+            bpy.ops.render.render(write_still=True)
+            out_idx += 1
 
-    dt = time.time() - t0
-    count = step_end - step_start + 1
-    print(f"Shot {os.path.basename(out_dir)}: {count} frames in {dt:.1f}s ({dt/count:.2f}s/frame)", flush=True)
-
-    if clay:
-        restore_materials(saved)
+        dt = time.time() - t0
+        count = step_end - step_start + 1
+        print(f"Shot {os.path.basename(out_dir)}: {count} frames in {dt:.1f}s ({dt/count:.2f}s/frame)", flush=True)
+    finally:
+        if clay and saved:
+            restore_materials(saved)
+        restore_object_render_visibility(saved_2f_hidden)
 
 
 def main():

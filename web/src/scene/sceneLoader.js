@@ -33,6 +33,26 @@ export function isHighPolyNonCollider(meshName) {
   return HIGH_POLY_NON_COLLIDER_TOKENS.some((t) => meshName.includes(t));
 }
 
+const MIXED_FLOOR_SECOND_FLOOR_COLLECTIONS = new Set([
+  COLLECTIONS.interiorFurniture,
+  COLLECTIONS.doorsInteractive,
+  COLLECTIONS.water,
+]);
+
+/**
+ * Resolve the runtime visibility bucket for a mesh given its exported glTF collection
+ * and world-space minimum Y elevation.
+ */
+export function resolveBucketCollection(baseColName, minY, thresholdY = SECOND_FLOOR_FURNITURE_MIN_Y) {
+  if (MIXED_FLOOR_SECOND_FLOOR_COLLECTIONS.has(baseColName)) {
+    return minY > thresholdY ? COLLECTIONS.secondFloor : baseColName;
+  }
+  if (baseColName.startsWith('Style_')) {
+    return minY > thresholdY ? `${baseColName}::2F` : baseColName;
+  }
+  return baseColName;
+}
+
 function resolveCollection(obj) {
   let cur = obj;
   while (cur) {
@@ -54,6 +74,45 @@ function hasAncestorFlag(obj, predicate) {
 }
 
 /**
+ * Manage collection visibility buckets, splitting 2F-elevated items from mixed-floor
+ * collections (`Interior_Furniture`, `Doors_Interactive`, `Water`, `Style_*`).
+ */
+export function createCollectionRegistry() {
+  const collectionBuckets = new Map();
+  const tmpBox = new THREE.Box3();
+
+  function registerToBucket(mesh) {
+    const baseColName = resolveCollection(mesh);
+    let colName = baseColName;
+    if (MIXED_FLOOR_SECOND_FLOOR_COLLECTIONS.has(baseColName) || baseColName.startsWith('Style_')) {
+      mesh.updateMatrixWorld(true);
+      tmpBox.setFromObject(mesh);
+      colName = resolveBucketCollection(baseColName, tmpBox.min.y);
+    }
+    if (!collectionBuckets.has(colName)) {
+      collectionBuckets.set(colName, []);
+    }
+    collectionBuckets.get(colName).push(mesh);
+    return colName;
+  }
+
+  function setCollectionVisible(colName, visible) {
+    const list = collectionBuckets.get(colName) || [];
+    list.forEach((obj) => {
+      if (!obj.userData?.[USER_DATA_KEYS.colliderOnly] && !obj.parent?.userData?.[USER_DATA_KEYS.colliderOnly]) {
+        obj.visible = visible;
+      }
+    });
+  }
+
+  return {
+    collectionBuckets,
+    registerToBucket,
+    setCollectionVisible,
+  };
+}
+
+/**
  * Load the GLB architectural scene, classify meshes into collections,
  * register interactive doors, water & flame entities, batch static geometry,
  * and build the walkable collider group.
@@ -66,43 +125,15 @@ export function loadDreamHouseScene({
   doorSystem,
   onProgress,
 }) {
-  const collectionBuckets = new Map();
+  const { collectionBuckets, registerToBucket, setCollectionVisible } = createCollectionRegistry();
   const colliderGroup = new THREE.Group();
   const mergeCandidates = new Map();
   const flameMeshes = [];
   const waterfowlNodes = new Map();
   let boatRoot = null;
 
-  const tmpBox = new THREE.Box3();
-
-  function setCollectionVisible(colName, visible) {
-    const list = collectionBuckets.get(colName) || [];
-    list.forEach((obj) => {
-      if (!obj.userData?.[USER_DATA_KEYS.colliderOnly]) {
-        obj.visible = visible;
-      }
-    });
-  }
-
   function registerMesh(mesh) {
-    let colName = resolveCollection(mesh);
-    if (colName === COLLECTIONS.interiorFurniture) {
-      mesh.updateMatrixWorld(true);
-      tmpBox.setFromObject(mesh);
-      if (tmpBox.min.y > SECOND_FLOOR_FURNITURE_MIN_Y) {
-        colName = COLLECTIONS.secondFloor;
-      }
-    } else if (colName.startsWith('Style_')) {
-      mesh.updateMatrixWorld(true);
-      tmpBox.setFromObject(mesh);
-      if (tmpBox.min.y > SECOND_FLOOR_FURNITURE_MIN_Y) {
-        colName = `${colName}::2F`;
-      }
-    }
-    if (!collectionBuckets.has(colName)) {
-      collectionBuckets.set(colName, []);
-    }
-    collectionBuckets.get(colName).push(mesh);
+    const colName = registerToBucket(mesh);
 
     const isColliderOnly = Boolean(
       mesh.userData?.[USER_DATA_KEYS.colliderOnly] ||

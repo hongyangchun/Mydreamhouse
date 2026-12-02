@@ -11,8 +11,8 @@ _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
-from scene_spec import BLEND_FILE, COLLECTIONS, STILLS_DIR  # noqa: E402
-from config import configure_cycles_metal, set_collection_render_visible  # noqa: E402
+from scene_spec import BLEND_FILE, COLLECTIONS, STILLS_DIR, restore_object_render_visibility  # noqa: E402
+from config import apply_second_floor_cutaway_overrides, configure_cycles_metal, set_collection_render_visible  # noqa: E402
 from materials import apply_clay_override, restore_materials  # noqa: E402
 from lighting_cameras import apply_lighting_preset  # noqa: E402
 
@@ -36,23 +36,26 @@ def render_still(cam_name: str, out_path: str, preset: str, roof_vis: bool = Tru
     set_collection_render_visible(COLLECTIONS["collidersWalkable"], False)
     apply_lighting_preset(preset)
 
+    saved_2f_hidden = apply_second_floor_cutaway_overrides(sec_vis)
     saved_mats = {}
-    if clay:
-        saved_mats = apply_clay_override(True)
+    try:
+        if clay:
+            saved_mats = apply_clay_override(True)
 
-    scene.render.resolution_x = 1280
-    scene.render.resolution_y = 720
-    scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.filepath = out_path
+        scene.render.resolution_x = 1280
+        scene.render.resolution_y = 720
+        scene.render.resolution_percentage = 100
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.filepath = out_path
 
-    t0 = time.time()
-    bpy.ops.render.render(write_still=True)
-    dt = time.time() - t0
-    print(f"Rendered {os.path.basename(out_path)} ({preset}, roof={roof_vis}, 2F={sec_vis}, clay={clay}) in {dt:.1f}s", flush=True)
-
-    if clay:
-        restore_materials(saved_mats)
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        dt = time.time() - t0
+        print(f"Rendered {os.path.basename(out_path)} ({preset}, roof={roof_vis}, 2F={sec_vis}, clay={clay}) in {dt:.1f}s", flush=True)
+    finally:
+        if clay and saved_mats:
+            restore_materials(saved_mats)
+        restore_object_render_visibility(saved_2f_hidden)
 
 
 def main():
