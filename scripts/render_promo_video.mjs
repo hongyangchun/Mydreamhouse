@@ -20,63 +20,68 @@ const TOTAL_FRAMES = FPS * TOTAL_SEC; // 2880 frames
 
 const VIEWS = [
   {
-    id: 'orbit360', t0: 0, t1: 24, mood: 'afternoon', roof: 'aman', cutaway: 'full',
+    id: 'orbit360', t0: 0, t1: 24, mood: 'afternoon', style: 'jiangnan', cutaway: 'full',
     orbit360: { center: [0.0, 2.8, -3.5], radius: 29.0, height: 25.0, startDeg: 35, sweepDeg: 360 },
-    tag: '01 · 全宅 360° 环绕俯瞰',
+    tag: '01 · 江南苏韵 · 全宅 360° 环绕俯瞰',
   },
   {
-    id: 'roofs', t0: 24, t1: 39, mood: 'afternoon', cutaway: 'full',
+    id: 'styles', t0: 24, t1: 40, mood: 'afternoon', cutaway: 'full',
     pos0: [21.0, 13.5, 19.5], pos1: [14.0, 13.0, 22.0], tgt0: [0.0, 5.0, -7.5], tgt1: [0.0, 5.0, -7.5],
-    dynamicRoof: (t) => (t < 29 ? 'aman' : t < 34 ? 'modern' : 'hybrid'),
-    tag: (t) => (t < 29 ? '02 · 屋顶对比 · 安缦错落重檐' : t < 34 ? '02 · 屋顶对比 · 极简现代平顶' : '02 · 屋顶对比 · 上坡下平混合'),
+    dynamicStyle: (t) => (t < 28 ? 'jiangnan' : t < 32 ? 'nordic' : t < 36 ? 'tuscan' : 'modern'),
+    tag: (t) => (
+      t < 28 ? '02 · 整宅风格 · 江南苏韵（银青黛瓦）'
+        : t < 32 ? '02 · 整宅风格 · 北欧森居（暖杉铜绿）'
+          : t < 36 ? '02 · 整宅风格 · 托斯卡纳（暖赭陶瓦）'
+            : '02 · 整宅风格 · 现代白墅（洞石香槟）'
+    ),
   },
   {
-    id: 'cutaway2f', t0: 39, t1: 50, mood: 'afternoon', roof: 'aman', cutaway: '2f',
+    id: 'cutaway2f', t0: 40, t1: 50, mood: 'afternoon', style: 'jiangnan', cutaway: '2f',
     pos0: [-1.5, 45.5, 8.5], pos1: [-1.5, 45.5, 1.5], tgt0: [-1.5, 2.0, -1.5], tgt1: [-1.5, 2.0, -1.5],
     tag: '03 · 二层立体剖切 · L型双套房 / 私汤 / 全通大露台',
   },
   {
-    id: 'cutaway1f', t0: 50, t1: 61, mood: 'afternoon', roof: 'aman', cutaway: '1f',
+    id: 'cutaway1f', t0: 50, t1: 61, mood: 'afternoon', style: 'jiangnan', cutaway: '1f',
     pos0: [-1.5, 45.5, 1.5], pos1: [-1.5, 45.5, 6.5], tgt0: [-1.5, 1.0, -1.5], tgt1: [-1.5, 1.0, -1.5],
     tag: '04 · 一层立体剖切 · 四卧四卫 / 无柱客厅 / 观林书房',
   },
   {
-    id: 'courtyard', t0: 61, t1: 70, mood: 'afternoon', roof: 'aman', cutaway: 'full',
+    id: 'courtyard', t0: 61, t1: 70, mood: 'afternoon', style: 'jiangnan', cutaway: 'full',
     pos0: [-4.6, 2.0, 6.0], pos1: [-1.8, 2.1, 1.5], tgt0: [1.0, 3.4, -3.8], tgt1: [2.2, 3.8, -2.2],
     tag: '05 · 中庭樱树与客厅立面',
   },
   {
-    id: 'west_onsen', t0: 70, t1: 78, mood: 'afternoon', roof: 'aman', cutaway: 'full',
+    id: 'west_onsen', t0: 70, t1: 78, mood: 'afternoon', style: 'jiangnan', cutaway: 'full',
     pos0: [-15.8, 9.2, 7.5], pos1: [-16.2, 8.8, -7.5], tgt0: [-9.5, 4.8, -2.5], tgt1: [-10.8, 5.0, -11.5],
     tag: '06 · 二层西露台与半室外私汤',
   },
   {
-    id: 'wisteria', t0: 78, t1: 85, mood: 'afternoon', roof: 'aman', cutaway: 'full',
+    id: 'wisteria', t0: 78, t1: 85, mood: 'afternoon', style: 'jiangnan', cutaway: 'full',
     pos0: [16.6, 2.1, 1.6], pos1: [18.0, 2.0, -0.4], tgt0: [22.8, 1.85, -1.35], tgt1: [22.8, 1.85, -1.35],
     tag: '07 · 东园紫藤茶亭',
   },
   {
-    id: 'pavilion', t0: 85, t1: 92, mood: 'afternoon', roof: 'aman', cutaway: 'full',
+    id: 'pavilion', t0: 85, t1: 92, mood: 'afternoon', style: 'jiangnan', cutaway: 'full',
     pos0: [-12.8, 4.2, 18.8], pos1: [-14.8, 3.6, 16.5], tgt0: [-22.0, 2.2, 6.8], tgt1: [-22.0, 2.2, 6.8],
     tag: '08 · 西畔八角飞檐红亭',
   },
   {
-    id: 'treehouse', t0: 92, t1: 99, mood: 'afternoon', roof: 'aman', cutaway: 'full',
+    id: 'treehouse', t0: 92, t1: 99, mood: 'afternoon', style: 'jiangnan', cutaway: 'full',
     pos0: [18.0, 6.8, -14.8], pos1: [16.2, 5.8, -16.6], tgt0: [10.4, 5.1, -19.0], tgt1: [10.4, 5.1, -19.0],
     tag: '09 · 东北空中吊桥与树屋',
   },
   {
-    id: 'sunset_lake', t0: 99, t1: 106, mood: 'sunset', roof: 'aman', cutaway: 'full',
+    id: 'sunset_lake', t0: 99, t1: 106, mood: 'sunset', style: 'jiangnan', cutaway: 'full',
     pos0: [-10.0, 2.4, 36.5], pos1: [8.0, 2.5, 35.5], tgt0: [0.0, 2.2, 3.0], tgt1: [0.0, 2.2, 3.0],
-    tag: '10 · 金色黄昏 · 湖畔栈桥全览',
+    tag: '10 · 金秋黄昏 · 湖畔栈桥全览',
   },
   {
-    id: 'rain', t0: 106, t1: 113, mood: 'rain', roof: 'aman', cutaway: 'full',
+    id: 'rain', t0: 106, t1: 113, mood: 'rain', style: 'jiangnan', cutaway: 'full',
     pos0: [11.0, 6.5, 19.0], pos1: [6.0, 5.5, 15.0], tgt0: [-0.5, 2.8, -3.5], tgt1: [-0.5, 2.8, -3.5],
     tag: '11 · 江南细雨 · 庭院烟雨',
   },
   {
-    id: 'night', t0: 113, t1: 120, mood: 'night', roof: 'aman', cutaway: 'full',
+    id: 'night', t0: 113, t1: 120, mood: 'night', style: 'jiangnan', cutaway: 'full',
     pos0: [11.5, 4.6, 21.5], pos1: [4.0, 3.6, 14.5], tgt0: [-1.5, 2.8, -4.0], tgt1: [-1.5, 2.8, -4.0],
     tag: '12 · 静谧星夜 · 建筑灯光与流萤',
   },
@@ -243,7 +248,7 @@ async function main() {
     ffmpeg.stderr.on('data', (d) => { ffStderr += d.toString(); });
 
     let curMood = null;
-    let curRoof = null;
+    let curStyle = null;
     let curCutaway = null;
     const tStart = Date.now();
 
@@ -266,18 +271,23 @@ async function main() {
       }
 
       const desiredMood = view.mood;
-      const desiredRoof = view.dynamicRoof ? view.dynamicRoof(t) : view.roof;
+      const desiredStyle = view.dynamicStyle ? view.dynamicStyle(t) : view.style;
       const desiredCutaway = view.cutaway;
 
       const moodChanged = curMood !== desiredMood;
-      const cmds = [];
       if (moodChanged) {
-        cmds.push(`p.setMood(${JSON.stringify(desiredMood)});`);
+        await cdp.send('Runtime.evaluate', {
+          expression: `window.__PROMO__.setMood(${JSON.stringify(desiredMood)});`,
+        });
+        await new Promise((r) => setTimeout(r, 350));
         curMood = desiredMood;
       }
-      if (curRoof !== desiredRoof) {
-        cmds.push(`p.setRoof(${JSON.stringify(desiredRoof)});`);
-        curRoof = desiredRoof;
+
+      const cmds = [];
+      if (curStyle !== desiredStyle) {
+        cmds.push(`p.setStyle(${JSON.stringify(desiredStyle)});`);
+        curStyle = desiredStyle;
+        curCutaway = 'full';
       }
       if (curCutaway !== desiredCutaway) {
         cmds.push(`p.setCutaway(${JSON.stringify(desiredCutaway)});`);
