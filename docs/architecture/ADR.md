@@ -61,3 +61,19 @@
 - **背景**：`environmentSystem.js`（306 行）混杂了 HDRI/主光与 5 类氛围粒子；`main.js` 仍手写 `lookEuler`、相机插值与重复集合显隐；Vite 默认将 Three.js 核心打入单个 681 kB 包触发 >500 kB 告警；`walkController` / `materialEffects` / `spatialAudio` 尚缺单元测试。
 - **决策**：拆分 `web/src/world/atmosphereParticles.js` 专注星空/萤火/降雪/炊烟/热泉；将相机动画/视角旋转/PointerLock 收口至 `rendererContext.js`；将 `manualChunks` 切分为 `three-core` / `three-engine` / `three-addons` 并为 `materialEffects` / `spatialAudio` 引入可选依赖注入参数以支持 Node 单测；将 `check_web_architecture.mjs` 模块上限收紧至 320 行并禁止 `main.js` 使用 `querySelector`/`All`。
 - **后果**：前后端模块粒度、依赖方向与构建产物体积全部纳入硬守卫门禁。
+
+---
+
+## ADR-009：户型数据全量收口为 `shared/scene_spec.json` `floorPlan` SSOT（含 Blender 与快照等价证明）
+
+- **背景**：全屋 32 樘墙、开口、19 扇互动门与 27 个房间空间此前分别散落硬编码于 `blender/architecture.py`、`blender/generate_blueprint.py` 与文字面积表中，且已出现多处面积漂移与图纸门扇方向不一致；Web 端施工图也仅为静态图片，无法按房间点击飞览。
+- **决策**：在 `shared/scene_spec.json` 新增 `floorPlan` 节统一定义 `levels`、`wallKinds`、`doorLeaves`、`walls`、`doors`、`rooms`；新增纯 Python 领域层 `blender/floor_plan.py` 负责几何推导（`wall_solid_segments`、`opening_world_rect`、`polygon_area`、`door_swing_arc` 等）与结构自校验 `validate_floor_plan()`（含 18 扇非 `standalone` 门与墙体开口重合检验）；`blender/architecture.py`、`blender/generate_blueprint.py` 与 Web `web/src/config/floorPlan.js` + `web/src/ui/planView.js` 全部改由 `floorPlan` 单一来源驱动；抽离 `web/src/engine/promoBridge.js` 保持 `main.js` 低于 320 行上限，并以重构前采集的 `tests/python/baselines/scene_objects.sha` + `scripts/verify_scene_snapshot.py` 证明重构前后 2,533 个 Blender 对象逐对象零差异。
+- **后果**：改墙即三端（3D 建模、CAD 施工图、Web 可交互平面图）同步，面积一律经鞋带公式实时计算，`check_architecture.py` 静态拦截任何硬编码 `m²` 字面量与 `floorPlan` 校验违规，且不破坏已导出 `dream_house.glb`。
+
+---
+
+## ADR-010：抽离漫游输入控制 `ui/walkInput.js` 并支持多指隔离触屏摇杆
+
+- **背景**：第一人称漫步模式此前将画布拖拽环顾与鼠标锁定逻辑直接内嵌在 `web/src/ui/hudController.js`（308 行，已逼近 320 行上限），且触屏设备（`pointer: coarse`）缺少移动输入手段。
+- **决策**：抽出 `web/src/ui/walkInput.js` 统一管理漫步态指针输入，并在 `(pointer: coarse)` 设备上启用左下角虚拟摇杆（通过独立 `lookPointerId` 与 `joyPointerId` 实现左手推杆与右手转向互不干扰）；`computeDeflection(dx, dy, radius)` 实行单位圆裁剪、0.12 死区与 Y 取反，通过 `moveKeys.analog` 注入 `walkController.js` 实现比例变速，桌面端保持零摇杆 DOM 与逐字节一致的鼠标锁定/键盘行为。
+- **后果**：平板/手机用户可在漫步模式自由行走并同时环顾、开关门，`hudController.js` 维持在 320 行护栏内且核心输入计算可在 Node 中直接单元测试。

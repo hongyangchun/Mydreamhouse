@@ -10,6 +10,7 @@ export const USER_DATA_KEYS = sceneSpec.gltfContract.userDataKeys;
 export const SECOND_FLOOR_FURNITURE_MIN_Y = sceneSpec.gltfContract.secondFloorFurnitureMinY;
 export const COLLIDER_SKIP_COLLECTIONS = new Set(sceneSpec.gltfContract.colliderSkipCollections);
 export const COLLIDER_SKIP_NAME_SUBSTRINGS = sceneSpec.gltfContract.colliderSkipNameSubstrings;
+export const FLOOR_PLAN = sceneSpec.floorPlan;
 
 /**
  * Convert a Blender right-handed Z-up coordinate `[x, y, z]`

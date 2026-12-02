@@ -30,6 +30,10 @@
 3. **安缦极薄刀锋立边金属屋顶 + 东林苔石枯山水 + 建筑施工总图**：
    - 在界面内嵌 **[查看建筑施工图]** 高清矢量 CAD 弹窗（同步保存 [renders/construction_blueprint.svg](renders/construction_blueprint.svg) 与 [renders/construction_blueprint.png](renders/construction_blueprint.png)），涵盖 1F/2F 建筑施工平面（轴号、毫米尺寸、门窗开关方向、净面积）、场地安全总图、南向立面与安缦立边屋顶剖面标高及技术总说明。
    - 保留 5 大实景四季模式、树屋 2F 独占空中安全吊桥 + 可锁 `Door_Skybridge_2F`、西北 6.6 m 回转悬挑车库、中庭按 `E` 荡秋千、二层西露台私汤、平层围炉客厅与泛舟巡湖。
+4. **可点击户型平面图**：
+   - 在「视角」弹层内置由 `shared/scene_spec.json` (`floorPlan` SSOT) 实时生成的 1F/2F 矢量平面图，点击任意房间即可自动切换剖切楼层并平滑飞至对应空间。
+5. **触屏摇杆漫游**：
+   - 手机与平板等触屏设备进入第一人称漫步模式时自动在左下角呈现虚拟摇杆，支持左手推杆调速移动与右手拖动屏幕环顾、点门开关的多指独立操控。
 
 ## 目录结构
 

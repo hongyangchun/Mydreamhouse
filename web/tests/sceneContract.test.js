@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   COLLECTIONS,
   COLLECTION_ORDER,
+  FLOOR_PLAN,
   INITIAL_OPEN_DOORS,
   LANDMARKS,
   NODE_NAMES,
@@ -29,6 +30,9 @@ test('landmarks and collections match shared scene_spec contract', () => {
   assert.ok(INITIAL_OPEN_DOORS.has('Door_Living_Slider'));
   assert.deepEqual(LANDMARKS.pavilion, [-22.0, 0.05, 6.8]);
   assert.deepEqual(LANDMARKS.courtyardCherry, [4.35, 0.0, -1.15]);
+  assert.equal(FLOOR_PLAN.walls.length, 32);
+  assert.equal(FLOOR_PLAN.doors.length, 19);
+  assert.equal(FLOOR_PLAN.rooms.length, 27);
 });
 
 test('shouldSkipCollider excludes legacy-free structural non-colliders and doors', () => {

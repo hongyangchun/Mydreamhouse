@@ -1,6 +1,8 @@
 import { BOOKMARKS, CUTAWAY_STAGES } from '../config/presets.js';
 import { SEASONS, TIMES_OF_DAY, WEATHERS } from '../config/atmosphereConfig.js';
 import { ESTATE_STYLES } from '../config/colorPalettes.js';
+import { createWalkInput } from './walkInput.js';
+import { createPlanView } from './planView.js';
 
 /**
  * Unified Bottom Dock + Tethered Popover HUD Controller.
@@ -20,6 +22,8 @@ export function createHudController({
   onWeatherChange,
   onTimeOfDayChange,
   onBookmarkSelect,
+  onPlanLevelChange,
+  onRoomSelect,
   onNavModeChange,
   onOrbitToolChange,
   onCutawayCycle,
@@ -51,10 +55,16 @@ export function createHudController({
   const timeOfDayBtns = Array.from(document.querySelectorAll('[data-time-of-day]'));
   const estateStyleBtns = Array.from(document.querySelectorAll('[data-estate-style]'));
   const bookmarkBtns = Array.from(document.querySelectorAll('[data-cam]'));
+  const planLevelBtns = Array.from(document.querySelectorAll('[data-plan-level]'));
   const popovers = Array.from(document.querySelectorAll('.dock-popover'));
   const popViews = byId('pop-views');
+  const planViewMount = byId('plan-view');
+  const walkJoystick = byId('walk-joystick');
+  const joystickKnob = walkJoystick?.querySelector('.joystick-knob');
 
-  const moveKeys = { w: false, a: false, s: false, d: false, q: false, e: false, shift: false, space: false };
+  const moveKeys = {
+    w: false, a: false, s: false, d: false, q: false, e: false, shift: false, space: false, analog: null,
+  };
   // Compact key map: event key (lower-cased) -> moveKeys flag (arrows alias WASD); Space uses e.code.
   const KEY_FLAGS = {
     w: 'w', arrowup: 'w', s: 's', arrowdown: 's', a: 'a', arrowleft: 'a', d: 'd', arrowright: 'd', q: 'q', e: 'e', shift: 'shift',
@@ -67,13 +77,32 @@ export function createHudController({
 
   // Releasing every held key on window blur keeps the orbit camera from flying off unattended.
   const resetMoveKeys = () => {
-    for (const k in moveKeys) moveKeys[k] = false;
+    for (const k in moveKeys) {
+      moveKeys[k] = k === 'analog' ? null : false;
+    }
   };
 
-  let walkDragLooking = false;
-  let walkLastX = 0;
-  let walkLastY = 0;
-  let walkDragMoved = false;
+  const walkInput = createWalkInput({
+    canvas,
+    store,
+    moveKeys,
+    joystickEl: walkJoystick,
+    knobEl: joystickKnob,
+    isPointerLocked,
+    requestPointerLock,
+    onWalkLookDelta,
+    onWalkPrimaryClick,
+  });
+
+  const planView = createPlanView({
+    store,
+    mount: planViewMount,
+    onSelectRoom: (roomId) => {
+      onRoomSelect?.(roomId);
+      popViews?.hidePopover?.();
+    },
+  });
+
   let toastTimer = null;
   let lastToastMsg = store.getState().statusMessage;
 
@@ -121,6 +150,7 @@ export function createHudController({
     syncButtonGroup(timeOfDayBtns, 'timeOfDay', state.timeOfDay);
     syncButtonGroup(estateStyleBtns, 'estateStyle', state.estateStyle);
     syncButtonGroup(bookmarkBtns, 'cam', state.bookmark);
+    syncButtonGroup(planLevelBtns, 'planLevel', state.planLevel);
 
     const isCutaway = state.cutawayStage !== 'full';
     syncToggle(btnCutawayCycle, isCutaway);
@@ -145,6 +175,7 @@ export function createHudController({
     if (walkHint) walkHint.hidden = !isWalk;
     if (fpsCrosshair) fpsCrosshair.hidden = !isWalk;
     if (!isWalk && doorPrompt) doorPrompt.hidden = true;
+    walkInput.setActive(isWalk);
     if (isWalk) hideAllPopovers();
 
     if (swRoof) swRoof.checked = state.visibility.roof;
@@ -171,44 +202,6 @@ export function createHudController({
     } else {
       doorPromptText.textContent = promptText;
       doorPrompt.hidden = false;
-    }
-  }
-
-  function handlePointerDown(e) {
-    if (store.getState().navMode === 'walk' && !isPointerLocked() && e.button === 0) {
-      walkDragLooking = true;
-      walkDragMoved = false;
-      walkLastX = e.clientX;
-      walkLastY = e.clientY;
-    }
-  }
-
-  function handlePointerMove(e) {
-    if (store.getState().navMode === 'walk' && walkDragLooking && !isPointerLocked()) {
-      const dx = e.clientX - walkLastX;
-      const dy = e.clientY - walkLastY;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) walkDragMoved = true;
-      walkLastX = e.clientX;
-      walkLastY = e.clientY;
-      onWalkLookDelta(dx, dy);
-    }
-  }
-
-  const handlePointerUp = () => {
-    walkDragLooking = false;
-  };
-
-  function handleCanvasClick() {
-    if (store.getState().navMode !== 'walk') return;
-    if (walkDragMoved) {
-      walkDragMoved = false;
-      return;
-    }
-    onWalkPrimaryClick();
-    if (!isPointerLocked()) {
-      requestPointerLock(() => {
-        store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · E 开关门');
-      });
     }
   }
 
@@ -240,10 +233,6 @@ export function createHudController({
     pop.addEventListener('toggle', (e) => trigger.classList.toggle('is-popover-open', e.newState === 'open'));
   });
 
-  canvas.addEventListener('pointerdown', handlePointerDown);
-  window.addEventListener('pointermove', handlePointerMove);
-  window.addEventListener('pointerup', handlePointerUp);
-  canvas.addEventListener('click', handleCanvasClick);
   canvas.addEventListener('dblclick', handleCanvasDblClick);
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
@@ -261,6 +250,7 @@ export function createHudController({
   weatherBtns.forEach((btn) => btn.addEventListener('click', () => onWeatherChange(btn.dataset.weather)));
   timeOfDayBtns.forEach((btn) => btn.addEventListener('click', () => onTimeOfDayChange(btn.dataset.timeOfDay)));
   estateStyleBtns.forEach((btn) => btn.addEventListener('click', () => onEstateStyleChange(btn.dataset.estateStyle)));
+  planLevelBtns.forEach((btn) => btn.addEventListener('click', () => onPlanLevelChange?.(btn.dataset.planLevel)));
   bookmarkBtns.forEach((btn) =>
     btn.addEventListener('click', () => {
       onBookmarkSelect(btn.dataset.cam);
@@ -289,11 +279,9 @@ export function createHudController({
 
   function dispose() {
     unsubscribe();
+    walkInput.dispose();
+    planView.dispose();
     if (toastTimer) clearTimeout(toastTimer);
-    canvas.removeEventListener('pointerdown', handlePointerDown);
-    window.removeEventListener('pointermove', handlePointerMove);
-    window.removeEventListener('pointerup', handlePointerUp);
-    canvas.removeEventListener('click', handleCanvasClick);
     canvas.removeEventListener('dblclick', handleCanvasDblClick);
     window.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('keyup', handleKeyUp);

@@ -17,10 +17,12 @@
 ```mermaid
 flowchart TD
   SSOT["shared/scene_spec.json"] --> PY_SPEC["blender/scene_spec.py (Pure Python SSOT)"]
+  PY_SPEC --> FLOOR_PLAN["blender/floor_plan.py (Pure Python FloorPlan SSOT)"]
   PY_SPEC --> CONFIG["blender/config.py (Blender Runtime Config)"]
   PY_SPEC --> GEN_FOL["blender/gen_foliage_textures.py"]
   PY_SPEC --> FETCH["blender/fetch_assets.py (Pure Python)"]
   PY_SPEC --> BP["blender/generate_blueprint.py (Pure Python CAD SVG)"]
+  FLOOR_PLAN --> BP
   PY_SPEC --> ASSEMBLE["blender/assemble_video.py (Pure Python FFmpeg)"]
   CONFIG --> MESH_UTILS["blender/mesh_utils.py"]
   CONFIG --> MATERIALS["blender/materials.py"]
@@ -30,6 +32,7 @@ flowchart TD
   MESH_UTILS --> TERRAIN["blender/terrain_water.py"]
   PY_SPEC --> TERRAIN
   MESH_UTILS --> ARCH["blender/architecture.py"]
+  FLOOR_PLAN --> ARCH
   CONFIG --> ARCH
   MESH_UTILS --> INT["blender/interiors.py"]
   CONFIG --> INT
@@ -60,7 +63,9 @@ flowchart TD
 flowchart TD
   SSOT["shared/scene_spec.json"] --> CONTRACT["web/src/config/sceneContract.js (No Three/DOM)"]
   CONTRACT --> PRESETS["web/src/config/presets.js (No Three/DOM)"]
+  CONTRACT --> FLOOR_PLAN_WEB["web/src/config/floorPlan.js (No Three/DOM)"]
   PRESETS --> STORE["web/src/state/viewerStore.js (No Three/DOM)"]
+  FLOOR_PLAN_WEB --> STORE
 
   CONTRACT --> MAT["web/src/scene/materialEffects.js"]
   CONTRACT --> LOADER["web/src/scene/sceneLoader.js"]
@@ -80,7 +85,9 @@ flowchart TD
   STORE --> MAIN["web/src/main.js (Composition Root)"]
   CONTRACT --> MAIN
   PRESETS --> MAIN
+  FLOOR_PLAN_WEB --> MAIN
   RENDERER["web/src/engine/rendererContext.js"] --> MAIN
+  PROMO["web/src/engine/promoBridge.js"] --> MAIN
   MAT --> MAIN
   LOADER --> MAIN
   ENV --> MAIN
@@ -88,7 +95,10 @@ flowchart TD
   WALK --> MAIN
   DOOR --> MAIN
   AUDIO --> MAIN
-  HUD["web/src/ui/hudController.js (No Three)"] --> MAIN
+  FLOOR_PLAN_WEB --> PLAN_VIEW["web/src/ui/planView.js (No Three)"]
+  PLAN_VIEW --> HUD["web/src/ui/hudController.js (No Three)"]
+  WALK_INPUT["web/src/ui/walkInput.js (No Three)"] --> HUD
+  HUD --> MAIN
 ```
 
 ---
@@ -97,7 +107,8 @@ flowchart TD
 
 | 状态域 | 权威拥有者（Single Owner） | 读写方式 | 禁止事项 |
 | :--- | :--- | :--- | :--- |
-| 应用 UI/漫游/开关状态（`navMode`, `mood`, `bookmark`, `drawerOpen`, `visibility`, `clayMode`, `audioEnabled`, `loading`, `statusMessage`） | `web/src/state/viewerStore.js` | 通过 Store 命令更新，订阅者被动响应 | 禁止从 DOM `.checked` / `aria-*` 反推业务状态 |
+| 应用 UI/漫游/平面图状态（`navMode`, `orbitTool`, `season`, `weather`, `timeOfDay`, `estateStyle`, `bookmark`, `planLevel`, `selectedRoomId`, `visibility`, `clayMode`, `audioEnabled`, `autoOrbit`, `loading`, `statusMessage`） | `web/src/state/viewerStore.js` | 通过 Store 命令（含 `setPlanLevel`, `selectRoom`）更新，订阅者被动响应 | 禁止从 DOM `.checked` / `aria-*` 反推业务状态 |
+| 漫步指针拖拽转向、多指 ID 与模拟摇杆向量（`moveKeys.analog`） | `web/src/ui/walkInput.js` | 通过 `setActive` 启停并将归一化矢量写入共享 `moveKeys.analog` | 禁止由其他模块覆写 `joyPointerId` 或 `lookPointerId` |
 | 门开关进度、包围盒与悬停门 | `web/src/world/doorSystem.js` | `toggleDoor`, `update`, `raycastHover`, `resolvePlayerBoxCollisions` | 禁止外部直接修改 `door.progress` |
 | 玩家碰撞体、速度与荡秋千状态 | `web/src/physics/walkController.js` | `placePlayerAt`, `toggleSwingRide`, `update` | 禁止外部直接改写 `playerCollider` |
 | 巡湖视角角度与活态动画实体 | `web/src/world/livingWorld.js` | `setBoatCruiseActive`, `setEntities`, `update` | 禁止渲染层外直接驱动动画骨骼 |

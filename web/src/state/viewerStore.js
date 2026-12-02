@@ -8,6 +8,7 @@ import {
   composeAtmosphere,
 } from '../config/atmosphereConfig.js';
 import { DEFAULT_ESTATE_STYLE, ESTATE_STYLES } from '../config/colorPalettes.js';
+import { PLAN_LEVELS } from '../config/floorPlan.js';
 
 /**
  * Derive current architectural cutaway stage ('full' | '2f' | '1f') from layer visibility.
@@ -31,6 +32,8 @@ export function createViewerStore(initialOverrides = {}) {
     timeOfDay: DEFAULT_ATMOSPHERE.timeOfDay,
     estateStyle: DEFAULT_ESTATE_STYLE,
     bookmark: 'aerial',
+    planLevel: '1F',
+    selectedRoomId: null,
     visibility: {
       roof: true,
       secondFloor: true,
@@ -75,6 +78,7 @@ export function createViewerStore(initialOverrides = {}) {
     state.navMode = mode;
     state.autoOrbit = false;
     if (mode === 'walk') {
+      state.selectedRoomId = null;
       state.visibility.roof = true;
       state.visibility.secondFloor = true;
       state.statusMessage = '已进入第一人称漫步：可上二楼、过空中吊桥进树屋，按 Esc 退出';
@@ -149,6 +153,7 @@ export function createViewerStore(initialOverrides = {}) {
     const bm = BOOKMARKS[key];
     if (!bm) return;
     state.bookmark = key;
+    state.selectedRoomId = null;
     state.autoOrbit = false;
     if (state.navMode === 'walk') {
       state.navMode = 'orbit';
@@ -161,6 +166,24 @@ export function createViewerStore(initialOverrides = {}) {
     notify();
   }
 
+  function setPlanLevel(level) {
+    if (!(level in PLAN_LEVELS) || state.planLevel === level) return;
+    state.planLevel = level;
+    notify();
+  }
+
+  function selectRoom(room) {
+    if (!room?.id || !(room.level in PLAN_LEVELS)) return;
+    state.navMode = 'orbit';
+    state.autoOrbit = false;
+    state.planLevel = room.level;
+    state.selectedRoomId = room.id;
+    state.visibility.roof = false;
+    state.visibility.secondFloor = room.level === '2F';
+    state.statusMessage = `已飞至：${room.name}`;
+    notify();
+  }
+
   function cycleCutaway() {
     const cur = getCutawayStage(state.visibility);
     const next = cur === 'full' ? '2f' : cur === '2f' ? '1f' : 'full';
@@ -168,6 +191,7 @@ export function createViewerStore(initialOverrides = {}) {
     if (state.navMode === 'walk') {
       state.navMode = 'orbit';
     }
+    state.selectedRoomId = null;
     state.visibility.roof = cfg.roof;
     state.visibility.secondFloor = cfg.secondFloor;
     state.statusMessage =
@@ -253,6 +277,8 @@ export function createViewerStore(initialOverrides = {}) {
     cycleCutaway,
     setEstateStyle,
     selectBookmark,
+    setPlanLevel,
+    selectRoom,
     setLayerVisibility,
     setClayMode,
     setAudioEnabled,

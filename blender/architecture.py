@@ -19,13 +19,21 @@ from mathutils import Vector, Matrix
 from config import (
     PLINTH_H,
     FLOOR1_Z,
-    WALL1_H,
     SLAB2_Z,
     FLOOR2_Z,
-    WALL2_H,
     TOP2_Z,
-    EXT_WALL_T,
-    INT_WALL_T,
+)
+from floor_plan import (
+    DOOR_LEAVES,
+    blender_openings,
+    door_hinge_z,
+    doors,
+    level_collection,
+    level_floor_z,
+    level_wall_height,
+    wall_materials,
+    wall_thickness,
+    walls,
 )
 from mesh_utils import (
     create_mesh_obj,
@@ -344,194 +352,54 @@ def _build_ground_slabs_and_veranda(mats: dict):
         add_box(f"Veranda_BenchLegR_{bside}", (bx1 - 0.12, 5.35, FLOOR1_Z + 0.19), (0.08, 0.36, 0.38), mat=walnut, collection="Ground_Floor")
 
 
+def _build_walls_for(mats: dict, level: str, kind: str = None):
+    """Build all walls on `level` (optionally filtered by `kind`) from `floor_plan` SSOT."""
+    z_base = level_floor_z(level)
+    height = level_wall_height(level)
+    col = level_collection(level)
+    for w in walls(level, kind=kind):
+        wall_mat, frame_mat, glass_mat = wall_materials(w["kind"], mats)
+        add_wall_with_openings(
+            w["id"],
+            tuple(w["from"]),
+            tuple(w["to"]),
+            z_base,
+            height,
+            wall_thickness(w),
+            openings=blender_openings(w),
+            wall_mat=wall_mat,
+            frame_mat=frame_mat,
+            glass_mat=glass_mat,
+            collection=col,
+        )
+
+
 def _build_ground_walls(mats: dict):
-    """Build all v10 1F exterior and interior partition walls with flush window/door openings."""
-    plaster = mats["plaster_white"]
-    plaster_int = mats["plaster_interior"]
-    walnut = mats["wood_walnut"]
-    bronze = mats["bronze_frame"]
-    glass = mats["glass"]
-
-    # Outer North Wall: (-13.0, 14.5) -> (13.0, 14.5)
-    add_wall_with_openings(
-        "Wall_NorthExt", (-13.0, 14.5), (13.0, 14.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 1.2, "u1": 4.4, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3},   # Foyer north forest window
-            {"u0": 6.4, "u1": 9.2, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2},   # Gallery window W
-            {"u0": 10.6, "u1": 14.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3}, # Gallery center forest window
-            {"u0": 15.6, "u1": 18.2, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2}, # L-Stair Landing north window
-            {"u0": 19.2, "u1": 21.6, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2}, # Gallery window E
-            {"u0": 22.7, "u1": 24.3, "z0": 0.0, "z1": 2.45, "type": "open"},                   # NE Garden Door
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-
-    # Interior North Gallery South Wall (Y = 12.9) — open span X = -5.4..3.8 for column-free living & L-stair Flight 1
-    add_wall_with_openings(
-        "Wall_NorthCorridor_SW", (-7.4, 12.9), (-5.4, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[{"u0": 0.5, "u1": 1.5, "z0": 0.0, "z1": 2.35, "type": "open"}],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Wall_NorthCorridor_SE", (3.8, 12.9), (13.0, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[
-            {"u0": 2.0, "u1": 3.0, "z0": 0.0, "z1": 2.35, "type": "open"},  # 1F Garden Guest Bedroom Door (X=5.8..6.8)
-            {"u0": 3.6, "u1": 5.0, "z0": 0.0, "z1": 3.10, "type": "open"},  # Portal into shortened 5.9m East Corridor (X=7.4..8.8)
-        ],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-
-    # North Wing South Wall (Y = 7.0): Sightline Gallery [-7.4..-5.4], Grand Living [-5.4..3.8], Garden Guest Bed [3.8..7.4]
-    add_wall_with_openings(
-        "Wall_NorthSouthFacing", (-7.4, 7.0), (7.4, 7.0), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 0.25, "u1": 1.80, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 1}, # Courtyard Sightline Gallery glass
-            {"u0": 2.4, "u1": 4.6, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 2},   # Living window W
-            {"u0": 4.6, "u1": 7.4, "z0": 0.0, "z1": 2.85, "type": "door", "mullions": 0, "leave_open": True}, # Courtyard Portal
-            {"u0": 7.4, "u1": 10.6, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 3},  # Living window E (wider span!)
-            {"u0": 11.5, "u1": 14.2, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2}, # Garden Guest Bedroom courtyard panorama
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-
-    # Public Bath 1 & Sightline Gallery / Living Partitions
-    add_wall_with_openings("Part_PubBath1_S", (-7.4, 9.6), (-5.4, 9.6), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
-    add_wall_with_openings(
-        "Part_PubBath1_E", (-5.4, 7.0), (-5.4, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[{"u0": 0.2, "u1": 1.8, "z0": 0.0, "z1": 2.65, "type": "open"}],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings("Part_Living_Guest", (3.8, 7.0), (3.8, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
-
-    # West Wing (Foyer + Dedicated Hallway + Enclosed Laundry + Chef's L-Kitchen + 8-Seat Dining)
-    add_wall_with_openings(
-        "Wall_West_Outer", (-13.0, -4.5), (-13.0, 14.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 1.0, "u1": 5.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 4},
-            {"u0": 7.2, "u1": 10.6, "z0": 1.00, "z1": 2.85, "type": "window", "mullions": 3},
-            {"u0": 12.6, "u1": 14.2, "z0": 1.00, "z1": 2.85, "type": "window", "mullions": 2},
-            {"u0": 16.5, "u1": 17.9, "z0": 0.0, "z1": 2.55, "type": "open"},
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Wall_West_Inner", (-7.4, -4.5), (-7.4, 14.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 1.2, "u1": 2.8, "z0": 0.0, "z1": 2.85, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 2.8, "u1": 7.4, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 4},
-            {"u0": 9.7, "u1": 11.1, "z0": 0.0, "z1": 2.45, "type": "open"},
-            {"u0": 11.9, "u1": 13.3, "z0": 0.0, "z1": 2.65, "type": "open"},
-            {"u0": 17.5, "u1": 18.8, "z0": 0.0, "z1": 2.55, "type": "open"},
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Wall_West_South", (-13.0, -4.5), (-7.4, -4.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 0.8, "u1": 3.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3},
-            {"u0": 4.3, "u1": 5.3, "z0": 0.0, "z1": 2.45, "type": "open"},
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Part_Foyer_South", (-13.0, 10.4), (-7.4, 10.4), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[{"u0": 3.4, "u1": 5.4, "z0": 0.0, "z1": 2.65, "type": "open"}],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings("Part_Laundry_South", (-13.0, 7.4), (-9.8, 7.4), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
-    add_wall_with_openings(
-        "Part_Laundry_East", (-9.8, 7.4), (-9.8, 10.4), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[{"u0": 1.0, "u1": 2.0, "z0": 0.0, "z1": 2.35, "type": "open"}],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-
-    # East Wing v10: Shortened 5.9m Courtyard Corridor + Accessible Elder En-Suite (North) + Grand Woodland Study + Lakeside Gym
-    add_wall_with_openings(
-        "Wall_East_Outer", (13.0, -4.5), (13.0, 14.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 0.9, "u1": 4.7, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3},   # Lakeside Gym east panorama
-            {"u0": 6.1, "u1": 10.5, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 4},  # Grand Woodland Study east bamboo & wisteria panorama
-            {"u0": 11.9, "u1": 13.1, "z0": 1.55, "z1": 2.85, "type": "window", "mullions": 1}, # Elder En-Suite Bath 2 clerestory
-            {"u0": 14.1, "u1": 16.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3}, # Accessible Elder En-Suite NE window
-            {"u0": 17.8, "u1": 18.6, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 1}, # North Gallery east end picture window
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Wall_East_Inner", (7.4, -4.5), (7.4, 12.9), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[
-            {"u0": 1.2, "u1": 2.8, "z0": 0.0, "z1": 2.85, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 2.8, "u1": 11.1, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 6},  # Gym + Grand Study courtyard panorama
-            {"u0": 11.9, "u1": 16.6, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 4}, # Shortened East Corridor courtyard glass
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Wall_East_South", (7.4, -4.5), (13.0, -4.5), FLOOR1_Z, WALL1_H, EXT_WALL_T,
-        openings=[{"u0": 0.8, "u1": 4.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3}],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Part_EastCorridor_E", (8.8, 7.0), (8.8, 12.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[{"u0": 3.4, "u1": 4.4, "z0": 0.0, "z1": 2.35, "type": "open"}],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings(
-        "Part_Elder_Bath2", (8.8, 8.9), (13.0, 8.9), FLOOR1_Z, WALL1_H, INT_WALL_T,
-        openings=[{"u0": 0.6, "u1": 1.6, "z0": 0.0, "z1": 2.30, "type": "open"}],
-        wall_mat=plaster_int, frame_mat=walnut, glass_mat=glass, collection="Ground_Floor"
-    )
-    add_wall_with_openings("Part_Elder_Study", (8.8, 7.0), (13.0, 7.0), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
-    add_wall_with_openings("Part_Study_Gym", (11.0, 1.2), (13.0, 1.2), FLOOR1_Z, WALL1_H, INT_WALL_T, [], plaster_int, walnut, glass, "Ground_Floor")
+    """Build all v10 1F exterior and interior partition walls from `floor_plan` SSOT."""
+    _build_walls_for(mats, "1F")
 
 
 def _build_interactive_doors(mats: dict):
-    """Build all 19 interactive hinged and sliding doors tagged for Three.js interaction."""
-    walnut = mats["wood_walnut"]
-    bronze = mats["bronze_frame"]
-    brass = mats["brass_handle"]
-    glass = mats["glass"]
-
-    d = add_interactive_door("Door_Entry_L", (-13.0, 12.0, FLOOR1_Z), 0.70, 2.50, 0.06, 90.0, walnut, brass, "swing", 95.0)
-    d["door_label"] = "主入户左门"
-    d = add_interactive_door("Door_Entry_R", (-13.0, 13.4, FLOOR1_Z), 0.70, 2.50, 0.06, -90.0, walnut, brass, "swing", -95.0)
-    d["door_label"] = "主入户右门"
-    d = add_interactive_door("Door_Laundry", (-9.8, 8.4, FLOOR1_Z), 0.95, 2.30, 0.05, 90.0, walnut, brass, "swing", 85.0)
-    d["door_label"] = "洗衣房门"
-    d = add_interactive_door("Door_PublicBath1", (-6.9, 12.9, FLOOR1_Z), 0.95, 2.30, 0.05, 0.0, walnut, brass, "swing", -85.0)
-    d["door_label"] = "一层客卫门"
-    d = add_interactive_door("Door_GuestBed1F", (5.8, 12.9, FLOOR1_Z), 1.00, 2.32, 0.05, 0.0, walnut, brass, "swing", -85.0)
-    d["door_label"] = "一层庭院客房门"
-    d = add_interactive_door("Door_ElderSuite", (8.8, 10.4, FLOOR1_Z), 1.00, 2.32, 0.05, 90.0, walnut, brass, "swing", -85.0)
-    d["door_label"] = "长辈套房门"
-    d = add_interactive_door("Door_ElderBath", (9.4, 8.9, FLOOR1_Z), 0.95, 2.28, 0.05, 0.0, walnut, brass, "swing", 85.0)
-    d["door_label"] = "长辈套卫门"
-    d = add_interactive_door("Door_NE_Garden", (9.7, 14.5, FLOOR1_Z), 1.50, 2.40, 0.06, 0.0, glass, brass, "swing", 90.0, is_glass=True, frame_mat=bronze)
-    d["door_label"] = "北园门"
-
-    dlv = add_interactive_door("Door_Living_Slider", (-2.8, 7.0, FLOOR1_Z), 2.80, 2.80, 0.06, 0.0, glass, brass, "slide", 0.0, slide_vec=(2.6, 0.0, 0.0), is_glass=True, frame_mat=bronze)
-    dlv["door_label"] = "客厅中庭推拉门"
-    d_din = add_interactive_door("Door_Dining_Courtyard", (-7.4, -3.3, FLOOR1_Z), 1.60, 2.80, 0.05, 90.0, glass, brass, "slide", 0.0, slide_vec=(0.0, 1.45, 0.0), is_glass=True, frame_mat=bronze)
-    d_din["door_label"] = "餐厅中庭推拉门"
-    d_gym = add_interactive_door("Door_Gym_Courtyard", (7.4, -3.3, FLOOR1_Z), 1.60, 2.80, 0.05, 90.0, glass, brass, "slide", 0.0, slide_vec=(0.0, 1.45, 0.0), is_glass=True, frame_mat=bronze)
-    d_gym["door_label"] = "健身房中庭推拉门"
-
-    ms_door = add_interactive_door("Door_Master2F_Suite", (0.0, 8.42, FLOOR2_Z + 0.03), 1.06, 2.34, 0.05, 90.0, walnut, brass, "swing", 90.0)
-    ms_door["door_label"] = "二楼主卧套房隐私门"
-    on_door = add_interactive_door("Door_Onsen_2F", (-10.0, 11.37, FLOOR2_Z + 0.03), 0.90, 2.32, 0.05, 90.0, glass, brass, "swing", -88.0, is_glass=True, frame_mat=bronze)
-    on_door["door_label"] = "二层主卫直通私汤门"
-    m2s = add_interactive_door("Door_Master2F_South", (-3.6, 7.2, FLOOR2_Z), 2.40, 2.70, 0.05, 0.0, glass, brass, "slide", 0.0, slide_vec=(-2.1, 0.0, 0.0), is_glass=True, frame_mat=bronze)
-    m2s["door_label"] = "主卧南阳台推拉门"
-    m2w = add_interactive_door("Door_Master2F_West", (-10.0, 7.6, FLOOR2_Z), 1.80, 2.70, 0.05, 90.0, glass, brass, "slide", 0.0, slide_vec=(0.0, 1.5, 0.0), is_glass=True, frame_mat=bronze)
-    m2w["door_label"] = "衣帽间西露台推拉门"
-    f2s = add_interactive_door("Door_Family2F_South", (1.0, 7.2, FLOOR2_Z), 3.00, 2.70, 0.05, 0.0, glass, brass, "slide", 0.0, slide_vec=(2.6, 0.0, 0.0), is_glass=True, frame_mat=bronze)
-    f2s["door_label"] = "二楼樱庭起居推拉门"
-    e2s = add_interactive_door("Door_EastSuite2F_South", (7.8, 7.2, FLOOR2_Z), 2.00, 2.70, 0.05, 0.0, glass, brass, "slide", 0.0, slide_vec=(1.7, 0.0, 0.0), is_glass=True, frame_mat=bronze)
-    e2s["door_label"] = "二层东套房星空露台推拉门"
-    b3_door = add_interactive_door("Door_Bed3_2F", (9.02, 12.8, FLOOR2_Z + 0.03), 1.00, 2.34, 0.05, 0.0, walnut, brass, "swing", -88.0)
-    b3_door["door_label"] = "二层东次卧套房门"
-    sky_gate = add_interactive_door("Door_Skybridge_2F", (10.64, 14.0, FLOOR2_Z + 0.04), 1.14, 1.14, 0.045, 0.0, glass, brass, "swing", 88.0, is_glass=True, frame_mat=bronze)
-    sky_gate["door_label"] = "树梢空中吊桥安全门"
+    """Build all 19 interactive hinged and sliding doors from `floor_plan` SSOT."""
+    for spec in doors():
+        leaf_cfg = DOOR_LEAVES[spec["leaf"]]
+        hx, hy = spec["hinge"]
+        obj = add_interactive_door(
+            spec["id"],
+            (hx, hy, door_hinge_z(spec)),
+            spec["width"],
+            spec["height"],
+            spec["thickness"],
+            spec["rotZ"],
+            mats[leaf_cfg["leaf"]],
+            mats[leaf_cfg["handle"]],
+            spec["kind"],
+            spec.get("openDeg", 0.0),
+            slide_vec=tuple(spec.get("slideVec", (0.0, 0.0, 0.0))),
+            is_glass=leaf_cfg["glass"],
+            frame_mat=mats[leaf_cfg["frame"]] if leaf_cfg.get("frame") else None,
+        )
+        obj["door_label"] = spec["label"]
 
 
 def _build_l_staircase(mats: dict) -> float:
@@ -588,9 +456,9 @@ def _build_l_staircase(mats: dict) -> float:
 
 def _build_second_floor_structure(mats: dict, top_z: float):
     """Build v10 L-shaped 2F structural slabs, sky-terrace decking, exterior walls, chimney and privacy walls."""
-    plaster, plaster_int, plinth, oak = mats["plaster_white"], mats["plaster_interior"], mats["plinth_granite"], mats["wood_oak_floor"]
-    teak, walnut, bronze = mats["wood_teak"], mats["wood_walnut"], mats["bronze_frame"]
-    glass, tile_bath, travertine = mats["glass"], mats["tile_bath"], mats["travertine"]
+    plaster, plinth, oak = mats["plaster_white"], mats["plinth_granite"], mats["wood_oak_floor"]
+    teak, bronze = mats["wood_teak"], mats["bronze_frame"]
+    tile_bath, travertine = mats["tile_bath"], mats["travertine"]
 
     # Slabs with L-shaped stairwell void at (X=2.60..3.80, Y=10.80..14.50) & (X=3.80..5.40, Y=12.85..14.50)
     add_box_bounds("Slab2_Main_W", -13.10, 2.60, 6.90, 14.60, SLAB2_Z, FLOOR2_Z, mat=plaster, collection="Second_Floor")
@@ -636,50 +504,7 @@ def _build_second_floor_structure(mats: dict, top_z: float):
     add_box_bounds("Floor2_EastBath5", 6.80, 8.80, 10.40, 12.80, FLOOR2_Z - 0.01, top_z + 0.005, mat=tile_bath, collection="Second_Floor")
 
     # 2F Exterior Envelope Walls
-    add_wall_with_openings(
-        "Wall2_South", (-10.0, 7.2), (11.6, 7.2), FLOOR2_Z, WALL2_H, 0.22,
-        openings=[
-            {"u0": 0.8, "u1": 3.8, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 2},
-            {"u0": 5.1, "u1": 6.4, "z0": 0.05, "z1": 2.75, "type": "window", "mullions": 1},
-            {"u0": 6.4, "u1": 8.8, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 8.8, "u1": 9.6, "z0": 0.05, "z1": 2.75, "type": "window", "mullions": 0},
-            {"u0": 11.0, "u1": 14.0, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 14.0, "u1": 16.2, "z0": 0.05, "z1": 2.75, "type": "window", "mullions": 2},
-            {"u0": 17.8, "u1": 19.8, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 19.8, "u1": 21.1, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
-    )
-    add_wall_with_openings(
-        "Wall2_North", (-10.0, 14.5), (10.6, 14.5), FLOOR2_Z, WALL2_H, 0.22,
-        openings=[
-            {"u0": 0.8, "u1": 4.0, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3},
-            {"u0": 5.2, "u1": 6.6, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},
-            {"u0": 8.2, "u1": 9.4, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1},
-            {"u0": 10.8, "u1": 15.2, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 4},
-            {"u0": 16.2, "u1": 19.8, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3},
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
-    )
-    add_wall_with_openings(
-        "Wall2_West", (-10.0, 7.2), (-10.0, 14.5), FLOOR2_Z, WALL2_H, 0.22,
-        openings=[
-            {"u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leave_open": True},
-            {"u0": 4.15, "u1": 5.10, "z0": 0.0, "z1": 2.38, "type": "open"},
-            {"u0": 5.60, "u1": 6.80, "z0": 0.85, "z1": 2.75, "type": "window", "mullions": 1},
-        ],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
-    )
-    add_wall_with_openings(
-        "Wall2_East_Suite", (11.6, 7.2), (11.6, 12.8), FLOOR2_Z, WALL2_H, 0.22,
-        openings=[{"u0": 0.8, "u1": 4.6, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3}],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
-    )
-    add_wall_with_openings(
-        "Wall2_NorthGallery_E", (10.6, 12.8), (10.6, 14.5), FLOOR2_Z, WALL2_H, 0.22,
-        openings=[{"u0": 0.2, "u1": 1.4, "z0": 0.0, "z1": 2.55, "type": "open"}],
-        wall_mat=plaster, frame_mat=bronze, glass_mat=glass, collection="Second_Floor"
-    )
+    _build_walls_for(mats, "2F", kind="ext")
 
     # Fireplace Chimney Flue (sits seamlessly in partition line X = -5.4)
     add_box_bounds("Fireplace_Chimney2F_Interior", -5.29, -4.70, 9.62, 10.62, FLOOR2_Z, TOP2_Z + 0.45, mat=travertine, collection="Second_Floor")
@@ -693,18 +518,7 @@ def _build_second_floor_structure(mats: dict, top_z: float):
             add_box(f"Fireplace_CapPost_{cx_p:.2f}_{cy_p:.2f}", (cx_p, cy_p, 9.96), (0.045, 0.045, 0.24), mat=bronze, collection="Second_Floor")
 
     # 2F Interior Partitions (X = 0.0 blocks 100% of public walkthrough into Master Suite)
-    add_wall_with_openings("Part2_MasterEntry_E", (0.0, 7.2), (0.0, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 1.20, "u1": 2.30, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_Closet_E", (-5.4, 7.2), (-5.4, 14.5), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 0.4, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open"}, {"u0": 5.0, "u1": 6.0, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_MasterBath_S", (-10.0, 11.2), (-5.4, 11.2), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 1.8, "u1": 2.8, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_EastSuite_W", (6.8, 7.2), (6.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster_int, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_EastSuite_N", (6.8, 12.8), (11.6, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 2.20, "u1": 3.25, "z0": 0.0, "z1": 2.38, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_EastBath5_S", (6.8, 10.4), (8.8, 10.4), FLOOR2_Z, WALL2_H, INT_WALL_T, [], plaster_int, walnut, glass, "Second_Floor")
-    add_wall_with_openings("Part2_EastBath5_E", (8.8, 10.4), (8.8, 12.8), FLOOR2_Z, WALL2_H, INT_WALL_T,
-                           [{"u0": 0.35, "u1": 1.30, "z0": 0.0, "z1": 2.34, "type": "open"}], plaster_int, walnut, glass, "Second_Floor")
+    _build_walls_for(mats, "2F", kind="int")
 
 
 def _build_second_floor_features(mats: dict):

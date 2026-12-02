@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { BOOKMARKS, NAV_MODES, ORBIT_TOOLS } from '../web/src/config/presets.js';
 import { SEASONS, TIMES_OF_DAY, WEATHERS } from '../web/src/config/atmosphereConfig.js';
 import { ESTATE_STYLES } from '../web/src/config/colorPalettes.js';
+import { PLAN_LEVELS } from '../web/src/config/floorPlan.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -164,6 +165,7 @@ function main() {
   assertSetsEqual(extractDataAttrs(html, 'data-time-of-day'), Object.keys(TIMES_OF_DAY), 'data-time-of-day', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-estate-style'), Object.keys(ESTATE_STYLES), 'data-estate-style', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-plan-level'), Object.keys(PLAN_LEVELS), 'data-plan-level', errors);
 
   // Time-of-day HDRI assets exist
   for (const [tod, cfg] of Object.entries(TIMES_OF_DAY)) {

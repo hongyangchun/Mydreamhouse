@@ -1,8 +1,8 @@
 """
 Architectural CAD Construction Blueprint Generator (`施工图总图`).
-Produces crisp multi-panel technical vector drawings directly from `scene_spec` SSOT:
+Produces crisp multi-panel technical vector drawings directly from `scene_spec` & `floor_plan` SSOT:
   - Panel A: 一层建筑施工平面图 (1F Floor Plan, 1:100) w/ axes, mm dimensions, doors, stairs & rooms
-  - Panel B: 二层及树屋施工平面图 (2F & Treehouse Plan, 1:100) w/ 254.6m² terrace, onsen, skybridge & security gate
+  - Panel B: 二层及树屋施工平面图 (2F & Treehouse Plan, 1:100) w/ full wing sky terraces, onsen, skybridge & security gate
   - Panel C: 总平面及安全景观布置图 (Site & Landscape Master Plan, 1:350)
   - Panel D: 南向立面及安缦立边屋顶剖面标高图 (South Elevation & Roof Section)
   - Panel E: 面积汇总表、防坠安全及施工技术说明、标准图签 (Area Schedule & Title Block)
@@ -13,6 +13,21 @@ import os
 import shutil
 import subprocess
 
+from floor_plan import (
+    INDOOR_CATEGORIES,
+    LEVELS,
+    door_leaf_segment,
+    door_swing_arc,
+    doors,
+    polygon_area,
+    room_by_id,
+    rooms,
+    wall_length,
+    wall_point_at,
+    wall_solid_segments,
+    wall_thickness,
+    walls,
+)
 from scene_spec import (
     BAMBOO_FOUNTAIN_POS,
     BLUEPRINT_PNG,
@@ -41,6 +56,15 @@ WEB_SVG = WEB_BLUEPRINT_SVG
 
 FONT_SANS = "'PingFang SC', 'Hiragino Sans GB', 'STHeiti', 'Microsoft YaHei', sans-serif"
 FONT_MONO = "'Menlo', 'SF Mono', 'Monaco', monospace"
+# Treehouse geometry is procedural in `treehouse_forest.py` rather than `floorPlan` rooms.
+TREEHOUSE_AREA_M2 = 31.2
+
+_ROOM_STYLE = {
+    "interior": ("#14314f", "#38648c"),
+    "bath": ("#163a5c", "#4b82ad"),
+    "circulation": ("#132c48", "#38648c"),
+    "terrace": ("#122742", "#7dc8ff"),
+}
 
 
 def _esc(s: str) -> str:
@@ -174,6 +198,94 @@ def _draw_world_rect(
     b.rect(sx0, sy1, sx1 - sx0, sy0 - sy1, fill=fill, stroke=stroke, sw=sw, dash=dash)
 
 
+def _draw_plan_rooms(b: BlueprintBuilder, proj, level: str, terrace_dash=None) -> None:
+    """Fill and outline all SSOT room polygons for `level`."""
+    for r in rooms(level):
+        fill, stroke = _ROOM_STYLE[r["category"]]
+        is_terrace = r["category"] == "terrace"
+        b.polygon(
+            [proj(px, py) for px, py in r["poly"]],
+            fill=fill,
+            stroke=stroke,
+            sw=1.6 if is_terrace else 1.0,
+            dash=terrace_dash if is_terrace else None,
+        )
+
+
+def _draw_plan_walls(b: BlueprintBuilder, proj, level: str, scale: float) -> None:
+    """Draw segmented solid walls, window glazing lines, and portal jamb ticks from `floor_plan` SSOT."""
+    for w in walls(level):
+        stroke = "#dcecff" if w["kind"] == "ext" else "#9ac4e8"
+        thick = wall_thickness(w)
+        sw = max(3.0, thick * scale)
+        for ua, ub in wall_solid_segments(w):
+            b.line(*proj(*wall_point_at(w, ua)), *proj(*wall_point_at(w, ub)), stroke=stroke, sw=sw)
+
+        x0, y0 = w["from"]
+        x1, y1 = w["to"]
+        length = wall_length(w)
+        nx, ny = -(y1 - y0) / length, (x1 - x0) / length
+        half_t = 0.5 * thick
+        for op in w.get("openings", ()):
+            p0 = wall_point_at(w, op["u0"])
+            p1 = wall_point_at(w, op["u1"])
+            if op["type"] == "window":
+                b.line(*proj(*p0), *proj(*p1), stroke="#45d6ff", sw=max(4.0, scale * 0.115))
+            else:
+                for px, py in (p0, p1):
+                    b.line(
+                        *proj(px - nx * half_t, py - ny * half_t),
+                        *proj(px + nx * half_t, py + ny * half_t),
+                        stroke="#9ac4e8",
+                        sw=1.5,
+                    )
+
+
+def _draw_plan_doors(b: BlueprintBuilder, proj, level: str, scale: float) -> None:
+    """Draw swing door arcs (true 3D orientation) and staggered sliding glass door panels."""
+    for d in doors(level):
+        if d["kind"] == "swing":
+            hx, hy, rad_m, a_closed, a_open = door_swing_arc(d)
+            sweep = 0 if d["openDeg"] > 0 else 1
+            b.door_arc(*proj(hx, hy), rad_m * scale, -a_closed, -a_open, sweep=sweep)
+        else:
+            (ax, ay), (bx, by) = door_leaf_segment(d)
+            dx, dy = bx - ax, by - ay
+            w_len = math.hypot(dx, dy)
+            nx, ny = -dy / w_len, dx / w_len
+            mx, my = 0.5 * (ax + bx), 0.5 * (ay + by)
+            off = 0.05
+            b.line(
+                *proj(ax + nx * off, ay + ny * off),
+                *proj(mx + dx * 0.06 + nx * off, my + dy * 0.06 + ny * off),
+                stroke="#45d6ff",
+                sw=2.4,
+            )
+            b.line(
+                *proj(mx - dx * 0.06 - nx * off, my - dy * 0.06 - ny * off),
+                *proj(bx - nx * off, by - ny * off),
+                stroke="#ffd27d",
+                sw=2.4,
+            )
+
+
+def _draw_plan_room_labels(
+    b: BlueprintBuilder,
+    proj,
+    level: str,
+    name_size: int = 13,
+    area_size: int = 11,
+    name_suffixes: dict = None,
+) -> None:
+    """Render computed room name and area labels at `labelAt`."""
+    dy = max(7.0, name_size * 0.72)
+    for r in rooms(level):
+        sx, sy = proj(*r["labelAt"])
+        suffix = name_suffixes.get(r["id"], "") if name_suffixes else ""
+        b.text(sx, sy - dy, r["name"] + suffix, size=name_size, fill="#ffffff", weight="bold")
+        b.text(sx, sy + dy, f"{polygon_area(r['poly']):.1f} m²", size=area_size, fill="#7dc8ff", mono=True)
+
+
 def _draw_panel_1f_plan(b: BlueprintBuilder) -> None:
     """Panel A: v10 1F construction floor plan (world X in [-13, 13], Y in [-4.5, 14.5])."""
     s1 = 48.0
@@ -204,18 +316,8 @@ def _draw_panel_1f_plan(b: BlueprintBuilder) -> None:
     b.dim_v(1635, p1(0, 7.0)[1], p1(0, -4.5)[1], "11500", ext_x=1538)
     b.dim_v(1685, p1(0, 14.5)[1], p1(0, -4.5)[1], "总进深 19000 mm", ext_x=1635)
 
-    for x0, x1, y0, y1, fill in (
-        (-13.0, -7.4, 10.4, 14.5, "#143252"), (-13.0, -9.8, 7.4, 10.4, "#163a5c"),
-        (-9.8, -7.4, 7.4, 10.4, "#132c48"), (-13.0, -7.4, 2.2, 7.4, "#153555"),
-        (-13.0, -7.4, -4.5, 2.2, "#132d4a"), (-7.4, 13.0, 12.9, 14.5, "#143252"),
-        (-7.4, -5.4, 9.6, 12.9, "#163a5c"), (-7.4, -5.4, 7.0, 9.6, "#132c48"),
-        (-5.4, 3.8, 7.0, 12.9, "#14304e"), (3.8, 7.4, 7.0, 12.9, "#132d4a"),
-        (7.4, 8.8, 7.0, 12.9, "#143252"), (8.8, 13.0, 8.9, 12.9, "#132d4a"),
-        (8.8, 13.0, 7.0, 8.9, "#163a5c"), (7.4, 13.0, 1.2, 7.0, "#14314f"),
-        (7.4, 13.0, -4.5, 1.2, "#132d4a"), (-7.4, 7.4, 5.0, 7.0, "#122742"),
-        (-14.1, -13.0, 11.5, 13.9, "#122742"),
-    ):
-        _draw_world_rect(b, p1, x0, x1, y0, y1, fill=fill)
+    _draw_plan_rooms(b, p1, "1F")
+    _draw_world_rect(b, p1, -14.1, -13.0, 11.5, 13.9, fill="#122742")
 
     _draw_world_rect(b, p1, -7.3, 7.3, -4.5, 5.0, fill="#0e2239", stroke="#294e73", sw=1)
     _draw_world_rect(b, p1, -6.5, -2.5, 0.55, 3.8, fill="#15324e", stroke="#5e9ad4", sw=1.2)
@@ -249,75 +351,34 @@ def _draw_panel_1f_plan(b: BlueprintBuilder) -> None:
     b.polygon([p1(5.40, 13.65), p1(4.95, 13.45), p1(4.95, 13.85)], fill="#ffda75", stroke="none")
     b.text(*p1(3.20, 9.10), "L型折跑上2F", size=11, fill="#ffda75", weight="bold")
 
-    for x0, y0, x1, y1 in (
-        (-13.0, 14.5, 13.0, 14.5), (-13.0, -4.5, -13.0, 14.5), (-13.0, -4.5, -7.4, -4.5),
-        (-7.4, -4.5, -7.4, 7.0), (-7.4, 7.0, 7.4, 7.0), (7.4, -4.5, 7.4, 12.9),
-        (7.4, -4.5, 13.0, -4.5), (13.0, -4.5, 13.0, 14.5),
-    ):
-        b.line(*p1(x0, y0), *p1(x1, y1), stroke="#dcecff", sw=max(3.0, 0.24 * s1))
-    for x0, y0, x1, y1 in (
-        (-13.0, 10.4, -9.6, 10.4), (-13.0, 7.4, -9.8, 7.4), (-9.8, 7.4, -9.8, 10.4),
-        (-7.4, 12.9, -5.4, 12.9), (3.8, 12.9, 7.4, 12.9), (8.8, 12.9, 13.0, 12.9),
-        (-7.4, 9.6, -5.4, 9.6), (-5.4, 8.8, -5.4, 12.9), (3.8, 7.0, 3.8, 12.9),
-        (8.8, 7.0, 8.8, 12.9), (8.8, 8.9, 13.0, 8.9), (8.8, 7.0, 13.0, 7.0), (11.0, 1.2, 13.0, 1.2),
-    ):
-        b.line(*p1(x0, y0), *p1(x1, y1), stroke="#9ac4e8", sw=max(3.0, 0.14 * s1))
-
-    for gx0, gy0, gx1, gy1 in (
-        (-7.15, 7.0, -5.60, 7.0), (-2.8, 7.0, 0.0, 7.0), (-7.4, -3.3, -7.4, 2.9), (7.4, -3.3, 7.4, 6.6),
-        (-13.0, -3.5, -13.0, 1.3), (-12.2, -4.5, -9.2, -4.5), (8.2, -4.5, 12.2, -4.5),
-        (13.0, -3.6, 13.0, 0.2), (13.0, 1.6, 13.0, 6.0), (13.0, 7.4, 13.0, 8.6),
-        (13.0, 9.6, 13.0, 12.3), (13.0, 13.3, 13.0, 14.1),
-    ):
-        b.line(*p1(gx0, gy0), *p1(gx1, gy1), stroke="#45d6ff", sw=5.5)
-
-    for dx, dy, rad_m, a0, a1, sweep in (
-        (-13.0, 12.0, 0.70, -90, 0, 1), (-13.0, 13.4, 0.70, 90, 0, 0),
-        (-9.8, 8.4, 0.95, -90, 0, 1), (-6.9, 12.9, 0.95, 0, 90, 1),
-        (5.8, 12.9, 1.00, 0, 90, 1), (8.8, 10.4, 1.00, -90, 0, 1),
-        (9.4, 8.9, 0.95, 0, -90, 0), (9.7, 14.5, 1.40, 0, -90, 0),
-    ):
-        b.door_arc(*p1(dx, dy), rad_m * s1, a0, a1, sweep=sweep)
-
-    rooms_1f = (
-        (-10.2, 12.5, "入户玄关", "22.9 m²"), (-11.4, 8.9, "独立洗衣房", "9.6 m²"),
-        (-8.6, 8.9, "西玄关走廊", "7.2 m²"), (-10.2, 4.8, "中西餐厨区", "29.1 m²"),
-        (-10.2, -1.2, "8人观湖餐厅", "37.5 m²"), (-6.4, 11.2, "公共客卫1", "6.6 m²"),
-        (-6.4, 8.3, "观樱框景廊", "5.2 m²"), (-1.1, 11.4, "无柱大客厅", "52.0 m²"),
-        (0.0, 13.7, f"北向采光长廊 (+{FLOOR1_Z:.3f})", "32.6 m²"), (5.6, 9.8, "庭院客房(卧2)", "21.2 m²"),
-        (8.1, 10.0, "东短廊", "8.3 m²"), (10.9, 11.0, "无障碍长辈套(卧1)", "16.8 m²"),
-        (10.9, 8.0, "长辈套卫2", "8.0 m²"), (10.2, 4.1, "大尺度观林书房", "32.5 m²"),
-        (10.2, -1.8, "观湖健身区", "30.8 m²"), (0.0, 6.0, "南向风雨回廊 (+0.340)", "29.6 m²"),
+    _draw_plan_walls(b, p1, "1F", s1)
+    _draw_plan_doors(b, p1, "1F", s1)
+    _draw_plan_room_labels(
+        b,
+        p1,
+        "1F",
+        name_size=13,
+        area_size=11,
+        name_suffixes={"northGallery": f" (+{FLOOR1_Z:.3f})", "southVeranda": " (+0.340)"},
     )
-    for rx, ry, rname, rarea in rooms_1f:
-        sx, sy = p1(rx, ry)
-        b.text(sx, sy - 9, rname, size=13, fill="#ffffff", weight="bold")
-        b.text(sx, sy + 10, rarea, size=11, fill="#7dc8ff", mono=True)
 
 
 def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
     """Panel B: v10 2F L-shaped dual-suite plan, covered onsen, full wing sky terraces & treehouse."""
     s2 = 33.0
     p2 = _make_projector(2425.0, 1085.0, s2)
+    area_2f_in = sum(polygon_area(r["poly"]) for r in rooms("2F") if r["category"] in INDOOR_CATEGORIES)
 
     b.text(1826, 158, "B · 二层L型双套房、私汤及全通屋顶露台平面图  2F L-PLAN & TERRACE  (1:100)", size=20, fill="#8ad4ff", anchor="west", weight="bold")
-    b.text(1826, 192, f"二层标高 +{FLOOR2_Z:.3f}m  |  L型二层室内 ~150 m² + 东西翼全通平顶大露台  |  树屋 +{TREEHOUSE_DECK_Z:.3f}m", size=14, fill="#a3c3e0", anchor="west", mono=True)
+    b.text(1826, 192, f"二层标高 +{FLOOR2_Z:.3f}m  |  L型二层室内 {area_2f_in:.1f} m² + 东西翼全通平顶大露台  |  树屋 +{TREEHOUSE_DECK_Z:.3f}m", size=14, fill="#a3c3e0", anchor="west", mono=True)
 
-    _draw_world_rect(b, p2, -13.0, -7.4, -4.5, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)
-    _draw_world_rect(b, p2, 7.4, 13.0, -4.5, 5.05, fill="#122b46", stroke="#7dc8ff", sw=2.0)
-    _draw_world_rect(b, p2, -13.0, 13.0, 5.05, 14.4, fill="#122b46", stroke="#7dc8ff", sw=2.0)
+    _draw_plan_rooms(b, p2, "2F", terrace_dash="6,4")
     _draw_world_rect(b, p2, -12.55, -7.85, -4.28, -3.72, fill="#193c34", stroke="#62c288", sw=1.4)
     _draw_world_rect(b, p2, 7.85, 12.55, -4.28, -3.72, fill="#193c34", stroke="#62c288", sw=1.4)
 
-    _draw_world_rect(b, p2, -10.0, 10.6, 7.2, 14.5, fill="#163759", stroke="#dcecff", sw=3.2)
-    _draw_world_rect(b, p2, 6.8, 11.6, 7.2, 12.8, fill="#163759", stroke="#dcecff", sw=3.2)
-    _draw_world_rect(b, p2, -10.0, -5.4, 11.2, 14.5, fill="#174166", stroke="#9ac4e8", sw=1.8)
-    _draw_world_rect(b, p2, -10.0, -5.4, 7.2, 11.2, fill="#143250", stroke="#9ac4e8", sw=1.8)
-    _draw_world_rect(b, p2, 6.8, 8.8, 10.4, 12.8, fill="#174166", stroke="#9ac4e8", sw=1.8)
-
-    b.line(*p2(0.0, 7.2), *p2(0.0, 14.5), stroke="#ffffff", sw=4.2)
+    _draw_plan_walls(b, p2, "2F", s2)
     b.line(*p2(0.0, 5.08), *p2(0.0, 7.20), stroke="#d9a66c", sw=3.6, dash="5,3")
-    b.door_arc(*p2(0.0, 8.42), 1.06 * s2, 90, 180, sweep=1)
+    _draw_plan_doors(b, p2, "2F", s2)
     b.text(*p2(-1.55, 8.95), "主卧隐私套房门", size=10, fill="#ffd27d")
 
     b.rect(*p2(-5.29, 10.62), 0.59 * s2, 1.0 * s2, fill="url(#hatch)", stroke="#ff8d4d", sw=1.8)
@@ -331,9 +392,6 @@ def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
     _draw_world_rect(b, p2, -12.37, -10.68, 12.53, 13.92, fill="#0d4a5e", stroke="#48d8ff", sw=2.0)
     b.text(*p2(-11.52, 13.22), "零距离带顶私汤", size=11, fill="#7ee8ff", weight="bold")
 
-    b.door_arc(*p2(-10.0, 11.37), 0.90 * s2, 90, 0, sweep=0)
-    b.door_arc(*p2(9.02, 12.8), 1.00 * s2, 0, -90, sweep=0)
-    b.door_arc(*p2(10.64, 14.0), 1.14 * s2, 0, 90, sweep=1)
     b.text(*p2(7.3, 15.8), "Door_Skybridge_2F (风雨连廊直通安全门)", size=11, fill="#ffd27d", weight="bold")
 
     _draw_world_rect(b, p2, 10.55, 11.85, 14.00, 17.42, fill="#1a4168", stroke="#ffda75", sw=2.0)
@@ -347,21 +405,7 @@ def _draw_panel_2f_and_treehouse(b: BlueprintBuilder) -> None:
     b.circle(*p2(tx + 0.50, ty + 0.45), 0.50 * s2, fill="#3b2c20", stroke="#e8b878", sw=1.6)
     b.text(*p2(tx, ty + 3.85), f"东北树屋书房 (+{TREEHOUSE_DECK_Z:.3f}m)", size=13, fill="#7ee8ff", weight="bold")
 
-    for rx, ry, rname, rarea in (
-        (-2.5, 10.8, "主卧区(卧4)", "37.0 m²"),
-        (-7.7, 9.2, "双排衣帽间", "18.4 m²"),
-        (-7.7, 13.0, "5件套主卫4", "15.2 m²"),
-        (2.4, 9.4, "观樱家庭茶厅", "24.8 m²"),
-        (9.8, 9.2, "东次卧套房(卧3)", "18.5 m²"),
-        (7.8, 11.6, "次卧套卫5", "4.8 m²"),
-        (11.7, 13.2, "树屋风雨廊", "9.6 m²"),
-        (-10.2, 0.3, "西翼落日大露台", "53.5 m²"),
-        (10.2, 0.3, "东翼星空露台", "53.5 m²"),
-        (3.5, 6.1, "南向观樱连廊", "16.3 m²"),
-    ):
-        sx, sy = p2(rx, ry)
-        b.text(sx, sy - 7, rname, size=11, fill="#ffffff", weight="bold")
-        b.text(sx, sy + 8, rarea, size=10, fill="#7dc8ff", mono=True)
+    _draw_plan_room_labels(b, p2, "2F", name_size=11, area_size=10)
 
     b.dim_h(p2(-13.0, 0)[0], p2(13.0, 0)[0], 1266, "二层L型屋顶及U型大露台总宽 26000 mm", ext_y=1234)
     b.dim_v(2955, p2(0, 21.8)[1], p2(0, 14.0)[1], "吊桥+树屋 7800", ext_x=2905)
@@ -400,10 +444,7 @@ def _draw_panel_site_plan(b: BlueprintBuilder) -> None:
     b.text(*p3(px_pav, py_pav), "飞檐红亭", size=12, fill="#ffd6ce", weight="bold")
     b.text(*p3(px_pav, -15.4), "滨水防坠安全围栏 H=1.05m", size=12, fill="#ff9f76", weight="bold")
 
-    house_poly = [
-        p3(-13.0, -4.5), p3(-7.4, -4.5), p3(-7.4, 7.0), p3(7.4, 7.0),
-        p3(7.4, -4.5), p3(13.0, -4.5), p3(13.0, 14.5), p3(-13.0, 14.5),
-    ]
+    house_poly = [p3(px, py) for px, py in LEVELS["1F"]["envelope"]]
     b.polygon(house_poly, fill="#193b5c", stroke="#e8f3ff", sw=2.0)
     b.text(*p3(0.0, 10.6), "主合院别墅 (4室4卫)", size=13, fill="#ffffff", weight="bold")
     b.text(*p3(0.0, 0.0), "中心水景庭院", size=12, fill="#9bd0ff")
@@ -483,15 +524,25 @@ def _draw_panel_schedule_and_title(b: BlueprintBuilder) -> None:
     proj_sub = PROJECT_META["subtitle"]
     proj_ver = PROJECT_META["version"]
 
+    area_1f_in = sum(polygon_area(r["poly"]) for r in rooms("1F") if r["category"] in INDOOR_CATEGORIES)
+    area_1f_veranda = polygon_area(room_by_id("southVeranda")["poly"])
+    area_2f_in = sum(polygon_area(r["poly"]) for r in rooms("2F") if r["category"] in INDOOR_CATEGORIES)
+    area_2f_terrace = sum(polygon_area(r["poly"]) for r in rooms("2F") if r["category"] == "terrace")
+    area_wings_deck = polygon_area(room_by_id("westTerrace")["poly"]) + polygon_area(room_by_id("eastTerrace")["poly"])
+    area_study = polygon_area(room_by_id("study")["poly"])
+    area_master_zone = sum(polygon_area(room_by_id(rid)["poly"]) for rid in ("masterBed", "masterCloset", "bath4"))
+    area_terrace_all = area_2f_terrace + area_1f_veranda
+    area_total = area_1f_in + area_2f_in + area_terrace_all + TREEHOUSE_AREA_M2
+
     b.text(2248, 1358, "E · 建筑面积表、v10架构重构说明及图签", size=20, fill="#8ad4ff", anchor="west", weight="bold")
     b.rect(2248, 1390, 874, 240, fill="#10253f", stroke="#4d82b0", sw=1.4)
     rows = [
         ("空间分区", "包含房间 / 设施", "面积 (m²)"),
-        ("一层室内总面积", "玄关/洗衣/厨餐/无柱客厅/庭院客房/长辈套/大书房健身", "318.4 m²"),
-        ("二层L型室内面积", "独立主卧+8m衣帽+5件套主卫 / 观樱茶厅 / 东次卧套房", "150.2 m²"),
-        ("二层露台与连廊", "东西翼全通平顶大露台(107m²) + 带顶私汤/风廊/南阳台", "198.6 m²"),
-        ("东北古树树屋书房", "空中安全吊桥独占直连 · 极简书房 + 环绕观景台", "31.2 m²"),
-        ("合院建筑总计规模", "4室4.5卫 · v10 L型二层双套房 + 三套屋顶一键切换", "698.4 m²"),
+        ("一层室内总面积", "玄关/洗衣/厨餐/客厅/客房/长辈套/书房健身 + 走廊", f"{area_1f_in:.1f} m²"),
+        ("二层L型室内面积", "独立主卧+8m衣帽+5件套主卫 / 观樱茶厅 / 东次卧套房", f"{area_2f_in:.1f} m²"),
+        ("露台与风雨连廊", f"东西翼全通平顶大露台({area_wings_deck:.0f}m²) + 1F/2F连廊与南阳台", f"{area_terrace_all:.1f} m²"),
+        ("东北古树树屋书房", "空中安全吊桥独占直连 · 极简书房 + 环绕观景台", f"{TREEHOUSE_AREA_M2:.1f} m²"),
+        ("合院建筑总计规模", "4室4.5卫 · v10 L型二层双套房 + 四套整宅风格一键切换", f"{area_total:.1f} m²"),
     ]
     for idx, (c1, c2, c3) in enumerate(rows):
         ry = 1412 + idx * 38
@@ -506,8 +557,8 @@ def _draw_panel_schedule_and_title(b: BlueprintBuilder) -> None:
     b.text(2248, 1662, "v10 L型二层户型与三屋顶系统说明：", size=16, fill="#ffda75", anchor="west", weight="bold")
     notes = (
         "1. 2F L型核心重构：楼梯改至东北角 L 型折跑，彻底释放客厅 8.6m 无柱大跨度；1F 东厢走廊",
-        "   缩短至 5.9m，合成长辈大套房与32.5m²大书房，消除原1F过道过长与采光窄廊问题。",
-        "2. 100% 私密西翼主卧区(76m²)：X=0.0m 设通高隔墙+阳台格栅，集主卧、8m双排衣帽间+中岛、",
+        f"   缩短至 5.9m，合成长辈大套房与{area_study:.1f}m²大书房，消除原1F过道过长与采光窄廊问题。",
+        f"2. 100% 私密西翼主卧区({area_master_zone:.0f}m²)：X=0.0m 设通高隔墙+阳台格栅，集主卧、8m双排衣帽间+中岛、",
         "   五件套森林主卫与零距离带顶半露天私汤于一体，动线互不交叉。",
         "3. 中央观樱茶厅与东次卧套房：2F 正南落地推拉门直面 10.8m 晚樱与湖景；东次卧含独立",
         "   套卫与树屋风雨玄关，干爽直通空中吊桥安全门。",

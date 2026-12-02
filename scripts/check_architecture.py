@@ -16,6 +16,7 @@ Enforces:
 import ast
 import os
 import py_compile
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +28,7 @@ MAX_FUNCTION_LINES = 220
 
 PURE_PYTHON_MODULES = {
     "scene_spec",
+    "floor_plan",
     "generate_blueprint",
     "fetch_assets",
     "assemble_video",
@@ -42,6 +44,7 @@ CANONICAL_FUNCTIONS = {
     "natural_shore_y": "scene_spec",
     "art_lake_wobble": "scene_spec",
     "art_lake_point": "scene_spec",
+    "polygon_area": "floor_plan",
 }
 
 FORBIDDEN_BLENDER_MODULES = {"bpy", "bmesh"}
@@ -149,10 +152,20 @@ def check_dependencies_and_constraints(parsed):
 
 
 def check_cross_module_contracts(parsed):
-    """Enforce texture-slot parity (materials <-> fetch_assets) and video camera parity."""
+    """Enforce texture-slot parity, video camera parity, floorPlan invariants, and blueprint SSOT."""
+    import floor_plan
     import scene_spec
 
     errors = []
+
+    for fp_err in floor_plan.validate_floor_plan():
+        errors.append(f"shared/scene_spec.json floorPlan: {fp_err}")
+
+    if "generate_blueprint" in parsed:
+        bp_path, bp_source, _ = parsed["generate_blueprint"]
+        for m in re.finditer(r"\d+\.\d+\s*m²", bp_source):
+            lineno = bp_source.count("\n", 0, m.start()) + 1
+            errors.append(f"{bp_path}:{lineno}: hardcoded area literal `{m.group(0)}` forbidden (must compute from floor_plan)")
 
     if "fetch_assets" in parsed and "materials" in parsed:
         _, _, fetch_tree = parsed["fetch_assets"]

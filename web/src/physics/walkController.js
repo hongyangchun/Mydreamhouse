@@ -126,10 +126,15 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
     if (moveKeys.s) inputDir.sub(forward);
     if (moveKeys.d) inputDir.add(side);
     if (moveKeys.a) inputDir.sub(side);
+    if (moveKeys.analog) {
+      inputDir.addScaledVector(forward, moveKeys.analog.y);
+      inputDir.addScaledVector(side, moveKeys.analog.x);
+    }
+    const inputMag = Math.min(1, inputDir.length());
     if (inputDir.lengthSq() > 0) inputDir.normalize();
 
     for (let s = 0; s < stepsPerFrame; s++) {
-      playerVelocity.addScaledVector(inputDir, moveSpeed * stepDt);
+      playerVelocity.addScaledVector(inputDir, moveSpeed * inputMag * stepDt);
 
       if (playerOnFloor && moveKeys.space) {
         playerVelocity.y = 7.4;

@@ -26,6 +26,7 @@ class TestSharedSceneSpec(unittest.TestCase):
             "landmarks",
             "waterGeometry",
             "gltfContract",
+            "floorPlan",
         ):
             self.assertIn(key, self.spec)
 

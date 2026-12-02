@@ -74,6 +74,16 @@
     <!-- Tethered Popover 1: Views & Floorplan Cutaways -->
     <div id="pop-views" popover="auto" class="dock-popover pop-views" aria-label="相机机位与户型视角">
       <section class="pop-section">
+        <div class="plan-header">
+          <h2 class="pop-heading">户型平面图 · 点击房间飞至</h2>
+          <div class="plan-level-row" role="group" aria-label="平面图楼层">
+            <button type="button" class="atmo-pill is-active" data-plan-level="1F" aria-pressed="true">一层</button>
+            <button type="button" class="atmo-pill" data-plan-level="2F" aria-pressed="false">二层</button>
+          </div>
+        </div>
+        <div id="plan-view" class="plan-view"></div>
+      </section>
+      <section class="pop-section">
         <h2 class="pop-heading">户型俯视机位</h2>
         <div class="cutaway-cards">
           <button type="button" class="pop-card" data-cam="cutaway2f" aria-pressed="false">
@@ -198,9 +208,13 @@
       </section>
     </div>
 
-    <!-- Compact Bottom Bar for First-Person Walk Mode -->
+    <!-- Touch Virtual Joystick & Compact Bottom Bar for First-Person Walk Mode -->
+    <div id="walk-joystick" class="walk-joystick" hidden role="group" aria-label="虚拟摇杆：拖动移动">
+      <i class="joystick-knob" aria-hidden="true"></i>
+    </div>
     <div id="walk-hint" class="walk-hint" hidden>
-      <span class="walk-keys">点击锁定视角 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>Space</kbd> 跳跃 · <kbd>E</kbd> 开关门 · <kbd>Esc</kbd></span>
+      <span class="walk-keys walk-keys-desktop">点击锁定视角 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>Space</kbd> 跳跃 · <kbd>E</kbd> 开关门 · <kbd>Esc</kbd></span>
+      <span class="walk-keys walk-keys-touch">左下摇杆移动 · 拖动画面转向 · 点门开关</span>
       <span class="dock-sep" aria-hidden="true"></span>
       <button type="button" class="dock-btn dock-icon-btn js-toggle-audio" aria-pressed="false" aria-label="切换空间环境音效">🔇</button>
       <button id="btn-exit-walk" type="button" class="dock-btn is-active">退出漫步</button>

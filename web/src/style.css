@@ -125,6 +125,7 @@ body,
 .loading-overlay[hidden],
 .hud-dock[hidden],
 .walk-hint[hidden],
+.walk-joystick[hidden],
 .status-toast[hidden] {
   display: none;
 }
@@ -326,6 +327,9 @@ body,
   border-radius: var(--radius-md);
   background: var(--bg-glass-strong);
   color: var(--text-primary);
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
   transition-duration: 0.2s;
@@ -386,7 +390,126 @@ body,
 }
 
 .pop-views {
-  width: min(304px, calc(100vw - 24px));
+  width: min(380px, calc(100vw - 24px));
+}
+
+.plan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-level-row {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.plan-level-row .atmo-pill {
+  padding: 4px 12px;
+}
+
+@media (pointer: coarse) {
+  .plan-level-row .atmo-pill {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+.plan-view {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass);
+  background: rgba(8, 13, 17, 0.72);
+  padding: 6px;
+}
+
+.plan-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.plan-room {
+  cursor: pointer;
+  stroke: rgba(255, 255, 255, 0.24);
+  stroke-width: 1.1;
+  transition: fill var(--transition-fast), stroke var(--transition-fast);
+}
+
+.plan-room--interior { fill: rgba(255, 255, 255, 0.08); }
+.plan-room--bath { fill: rgba(125, 200, 255, 0.14); }
+.plan-room--circulation { fill: rgba(255, 255, 255, 0.04); }
+.plan-room--terrace {
+  fill: rgba(217, 130, 54, 0.09);
+  stroke-dasharray: 4 3;
+}
+
+.plan-room:hover {
+  fill: rgba(255, 255, 255, 0.18);
+  stroke: var(--focus-color);
+  stroke-width: 1.8;
+}
+
+.plan-room.is-active {
+  fill: var(--accent-soft);
+  stroke: var(--accent-color);
+  stroke-width: 2.1;
+}
+
+.plan-room:focus-visible {
+  outline: none;
+  stroke: var(--focus-color);
+  stroke-width: 2.5;
+}
+
+.plan-wall--ext {
+  stroke: rgba(244, 242, 236, 0.88);
+  stroke-linecap: square;
+}
+
+.plan-wall--int {
+  stroke: rgba(189, 186, 177, 0.78);
+  stroke-linecap: square;
+}
+
+.plan-window {
+  stroke: #7ad7ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.plan-door-arc {
+  fill: none;
+  stroke: rgba(255, 210, 125, 0.7);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2;
+  pointer-events: none;
+}
+
+.plan-door-leaf {
+  stroke: #ffd27d;
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.plan-label {
+  fill: var(--text-primary);
+  font-size: 9px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  paint-order: stroke;
+  stroke: rgba(10, 14, 18, 0.92);
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.plan-label-area {
+  fill: var(--text-muted);
+  font-size: 7.5px;
+  font-weight: 500;
 }
 
 .pop-moods {
@@ -624,7 +747,7 @@ input[type="checkbox"][switch]:focus-visible {
   outline-offset: 4px;
 }
 
-/* First-Person Walk Mode Bottom Pill */
+/* First-Person Walk Mode Bottom Pill & Touch Virtual Joystick */
 .walk-hint {
   position: fixed;
   bottom: 14px;
@@ -644,6 +767,57 @@ input[type="checkbox"][switch]:focus-visible {
 .walk-keys {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.walk-joystick {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left, 0px));
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: var(--blur-glass);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  z-index: var(--z-hud);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.joystick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.walk-joystick.is-dragging .joystick-knob {
+  background: var(--accent-soft);
+  border-color: var(--accent-color);
+}
+
+html.is-touch .walk-keys-desktop {
+  display: none;
+}
+
+html:not(.is-touch) .walk-keys-touch {
+  display: none;
+}
+
+html.is-touch .walk-hint {
+  left: auto;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  transform: none;
+  max-width: calc(100vw - 156px);
 }
 
 /* CAD Blueprint Dialog */
@@ -735,7 +909,8 @@ input[type="checkbox"][switch]:focus-visible {
   .seg-btn,
   .bm-btn,
   .pop-card,
-  .mood-card {
+  .mood-card,
+  .plan-room {
     transition: none;
   }
 

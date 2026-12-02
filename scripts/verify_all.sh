@@ -34,6 +34,8 @@ if [[ "${WITH_BLENDER}" -eq 1 ]]; then
   fi
   echo "==> Bonus: Headless Blender full scene build verification"
   "${BLENDER_BIN}" -b --python "${ROOT_DIR}/scripts/verify_blender_scene.py"
+  echo "==> Bonus: Headless Blender geometry snapshot equivalence check"
+  "${BLENDER_BIN}" -b --python "${ROOT_DIR}/scripts/verify_scene_snapshot.py"
 fi
 
 echo "ALL CHECKS PASSED."

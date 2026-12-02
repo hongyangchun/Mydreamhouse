@@ -26,6 +26,9 @@ class TestBlueprintGeneration(unittest.TestCase):
         self.assertIn("高大晚樱树", svg_text)
         self.assertIn("东林紫藤茶亭", svg_text)
         self.assertIn("西翼落日大露台", svg_text)
+        self.assertIn("319.8 m²", svg_text)
+        self.assertIn("148.8 m²", svg_text)
+        self.assertIn("二层北廊", svg_text)
         self.assertNotIn("景观绿屋顶", svg_text)
         self.assertNotIn("星空篝火坑", svg_text)
 

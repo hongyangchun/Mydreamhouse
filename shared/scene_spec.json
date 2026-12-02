@@ -166,5 +166,380 @@
       "Reed",
       "Lantern"
     ]
+  },
+  "floorPlan": {
+    "levels": {
+      "1F": {
+        "label": "一层",
+        "floorZ": "floor1Z",
+        "wallHeight": "wall1H",
+        "collection": "groundFloor",
+        "kindThickness": {},
+        "envelope": [[-13.0, -4.5], [-7.4, -4.5], [-7.4, 7.0], [7.4, 7.0], [7.4, -4.5], [13.0, -4.5], [13.0, 14.5], [-13.0, 14.5]]
+      },
+      "2F": {
+        "label": "二层",
+        "floorZ": "floor2Z",
+        "wallHeight": "wall2H",
+        "collection": "secondFloor",
+        "kindThickness": { "ext": 0.22 },
+        "envelope": [[-10.0, 7.2], [11.6, 7.2], [11.6, 12.8], [10.6, 12.8], [10.6, 14.5], [-10.0, 14.5]]
+      }
+    },
+    "wallKinds": {
+      "ext": { "thickness": "extWallT", "wall": "plaster_white", "frame": "bronze_frame", "glass": "glass" },
+      "int": { "thickness": "intWallT", "wall": "plaster_interior", "frame": "wood_walnut", "glass": "glass" }
+    },
+    "doorLeaves": {
+      "wood": { "leaf": "wood_walnut", "handle": "brass_handle", "glass": false },
+      "glass": { "leaf": "glass", "handle": "brass_handle", "glass": true, "frame": "bronze_frame" }
+    },
+    "walls": [
+      {
+        "id": "Wall_NorthExt",
+        "level": "1F",
+        "kind": "ext",
+        "from": [-13.0, 14.5],
+        "to": [13.0, 14.5],
+        "openings": [
+          { "u0": 1.2, "u1": 4.4, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3, "note": "Foyer north forest window" },
+          { "u0": 6.4, "u1": 9.2, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2, "note": "Gallery window W" },
+          { "u0": 10.6, "u1": 14.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3, "note": "Gallery center forest window" },
+          { "u0": 15.6, "u1": 18.2, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2, "note": "L-Stair Landing north window" },
+          { "u0": 19.2, "u1": 21.6, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2, "note": "Gallery window E" },
+          { "u0": 22.7, "u1": 24.3, "z0": 0.0, "z1": 2.45, "type": "open", "note": "NE Garden Door" }
+        ]
+      },
+      {
+        "id": "Wall_NorthCorridor_SW",
+        "level": "1F",
+        "kind": "int",
+        "from": [-7.4, 12.9],
+        "to": [-5.4, 12.9],
+        "openings": [
+          { "u0": 0.5, "u1": 1.5, "z0": 0.0, "z1": 2.35, "type": "open" }
+        ]
+      },
+      {
+        "id": "Wall_NorthCorridor_SE",
+        "level": "1F",
+        "kind": "int",
+        "from": [3.8, 12.9],
+        "to": [13.0, 12.9],
+        "openings": [
+          { "u0": 2.0, "u1": 3.0, "z0": 0.0, "z1": 2.35, "type": "open", "note": "1F Garden Guest Bedroom Door (X=5.8..6.8)" },
+          { "u0": 3.6, "u1": 5.0, "z0": 0.0, "z1": 3.10, "type": "open", "note": "Portal into shortened 5.9m East Corridor (X=7.4..8.8)" }
+        ]
+      },
+      {
+        "id": "Wall_NorthSouthFacing",
+        "level": "1F",
+        "kind": "ext",
+        "from": [-7.4, 7.0],
+        "to": [7.4, 7.0],
+        "openings": [
+          { "u0": 0.25, "u1": 1.80, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 1 },
+          { "u0": 2.4, "u1": 4.6, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 2 },
+          { "u0": 4.6, "u1": 7.4, "z0": 0.0, "z1": 2.85, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 7.4, "u1": 10.6, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 3 },
+          { "u0": 11.5, "u1": 14.2, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 2 }
+        ]
+      },
+      { "id": "Part_PubBath1_S", "level": "1F", "kind": "int", "from": [-7.4, 9.6], "to": [-5.4, 9.6], "openings": [] },
+      {
+        "id": "Part_PubBath1_E",
+        "level": "1F",
+        "kind": "int",
+        "from": [-5.4, 7.0],
+        "to": [-5.4, 12.9],
+        "openings": [
+          { "u0": 0.2, "u1": 1.8, "z0": 0.0, "z1": 2.65, "type": "open" }
+        ]
+      },
+      { "id": "Part_Living_Guest", "level": "1F", "kind": "int", "from": [3.8, 7.0], "to": [3.8, 12.9], "openings": [] },
+      {
+        "id": "Wall_West_Outer",
+        "level": "1F",
+        "kind": "ext",
+        "from": [-13.0, -4.5],
+        "to": [-13.0, 14.5],
+        "openings": [
+          { "u0": 1.0, "u1": 5.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 4 },
+          { "u0": 7.2, "u1": 10.6, "z0": 1.00, "z1": 2.85, "type": "window", "mullions": 3 },
+          { "u0": 12.6, "u1": 14.2, "z0": 1.00, "z1": 2.85, "type": "window", "mullions": 2 },
+          { "u0": 16.5, "u1": 17.9, "z0": 0.0, "z1": 2.55, "type": "open" }
+        ]
+      },
+      {
+        "id": "Wall_West_Inner",
+        "level": "1F",
+        "kind": "ext",
+        "from": [-7.4, -4.5],
+        "to": [-7.4, 14.5],
+        "openings": [
+          { "u0": 1.2, "u1": 2.8, "z0": 0.0, "z1": 2.85, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 2.8, "u1": 7.4, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 4 },
+          { "u0": 9.7, "u1": 11.1, "z0": 0.0, "z1": 2.45, "type": "open" },
+          { "u0": 11.9, "u1": 13.3, "z0": 0.0, "z1": 2.65, "type": "open" },
+          { "u0": 17.5, "u1": 18.8, "z0": 0.0, "z1": 2.55, "type": "open" }
+        ]
+      },
+      {
+        "id": "Wall_West_South",
+        "level": "1F",
+        "kind": "ext",
+        "from": [-13.0, -4.5],
+        "to": [-7.4, -4.5],
+        "openings": [
+          { "u0": 0.8, "u1": 3.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3 },
+          { "u0": 4.3, "u1": 5.3, "z0": 0.0, "z1": 2.45, "type": "open" }
+        ]
+      },
+      {
+        "id": "Part_Foyer_South",
+        "level": "1F",
+        "kind": "int",
+        "from": [-13.0, 10.4],
+        "to": [-7.4, 10.4],
+        "openings": [
+          { "u0": 3.4, "u1": 5.4, "z0": 0.0, "z1": 2.65, "type": "open" }
+        ]
+      },
+      { "id": "Part_Laundry_South", "level": "1F", "kind": "int", "from": [-13.0, 7.4], "to": [-9.8, 7.4], "openings": [] },
+      {
+        "id": "Part_Laundry_East",
+        "level": "1F",
+        "kind": "int",
+        "from": [-9.8, 7.4],
+        "to": [-9.8, 10.4],
+        "openings": [
+          { "u0": 1.0, "u1": 2.0, "z0": 0.0, "z1": 2.35, "type": "open" }
+        ]
+      },
+      {
+        "id": "Wall_East_Outer",
+        "level": "1F",
+        "kind": "ext",
+        "from": [13.0, -4.5],
+        "to": [13.0, 14.5],
+        "openings": [
+          { "u0": 0.9, "u1": 4.7, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3 },
+          { "u0": 6.1, "u1": 10.5, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 4 },
+          { "u0": 11.9, "u1": 13.1, "z0": 1.55, "z1": 2.85, "type": "window", "mullions": 1 },
+          { "u0": 14.1, "u1": 16.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3 },
+          { "u0": 17.8, "u1": 18.6, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 1 }
+        ]
+      },
+      {
+        "id": "Wall_East_Inner",
+        "level": "1F",
+        "kind": "ext",
+        "from": [7.4, -4.5],
+        "to": [7.4, 12.9],
+        "openings": [
+          { "u0": 1.2, "u1": 2.8, "z0": 0.0, "z1": 2.85, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 2.8, "u1": 11.1, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 6 },
+          { "u0": 11.9, "u1": 16.6, "z0": 0.05, "z1": 2.85, "type": "window", "mullions": 4 }
+        ]
+      },
+      {
+        "id": "Wall_East_South",
+        "level": "1F",
+        "kind": "ext",
+        "from": [7.4, -4.5],
+        "to": [13.0, -4.5],
+        "openings": [
+          { "u0": 0.8, "u1": 4.8, "z0": 0.40, "z1": 2.85, "type": "window", "mullions": 3 }
+        ]
+      },
+      {
+        "id": "Part_EastCorridor_E",
+        "level": "1F",
+        "kind": "int",
+        "from": [8.8, 7.0],
+        "to": [8.8, 12.9],
+        "openings": [
+          { "u0": 3.4, "u1": 4.4, "z0": 0.0, "z1": 2.35, "type": "open" }
+        ]
+      },
+      {
+        "id": "Part_Elder_Bath2",
+        "level": "1F",
+        "kind": "int",
+        "from": [8.8, 8.9],
+        "to": [13.0, 8.9],
+        "openings": [
+          { "u0": 0.6, "u1": 1.6, "z0": 0.0, "z1": 2.30, "type": "open" }
+        ]
+      },
+      { "id": "Part_Elder_Study", "level": "1F", "kind": "int", "from": [8.8, 7.0], "to": [13.0, 7.0], "openings": [] },
+      { "id": "Part_Study_Gym", "level": "1F", "kind": "int", "from": [11.0, 1.2], "to": [13.0, 1.2], "openings": [] },
+      {
+        "id": "Wall2_South",
+        "level": "2F",
+        "kind": "ext",
+        "from": [-10.0, 7.2],
+        "to": [11.6, 7.2],
+        "openings": [
+          { "u0": 0.8, "u1": 3.8, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 2 },
+          { "u0": 5.1, "u1": 6.4, "z0": 0.05, "z1": 2.75, "type": "window", "mullions": 1 },
+          { "u0": 6.4, "u1": 8.8, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 8.8, "u1": 9.6, "z0": 0.05, "z1": 2.75, "type": "window", "mullions": 0 },
+          { "u0": 11.0, "u1": 14.0, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 14.0, "u1": 16.2, "z0": 0.05, "z1": 2.75, "type": "window", "mullions": 2 },
+          { "u0": 17.8, "u1": 19.8, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 19.8, "u1": 21.1, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1 }
+        ]
+      },
+      {
+        "id": "Wall2_North",
+        "level": "2F",
+        "kind": "ext",
+        "from": [-10.0, 14.5],
+        "to": [10.6, 14.5],
+        "openings": [
+          { "u0": 0.8, "u1": 4.0, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3 },
+          { "u0": 5.2, "u1": 6.6, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1 },
+          { "u0": 8.2, "u1": 9.4, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 1 },
+          { "u0": 10.8, "u1": 15.2, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 4 },
+          { "u0": 16.2, "u1": 19.8, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3 }
+        ]
+      },
+      {
+        "id": "Wall2_West",
+        "level": "2F",
+        "kind": "ext",
+        "from": [-10.0, 7.2],
+        "to": [-10.0, 14.5],
+        "openings": [
+          { "u0": 0.4, "u1": 2.2, "z0": 0.0, "z1": 2.75, "type": "door", "mullions": 0, "leaveOpen": true },
+          { "u0": 4.15, "u1": 5.10, "z0": 0.0, "z1": 2.38, "type": "open" },
+          { "u0": 5.60, "u1": 6.80, "z0": 0.85, "z1": 2.75, "type": "window", "mullions": 1 }
+        ]
+      },
+      {
+        "id": "Wall2_East_Suite",
+        "level": "2F",
+        "kind": "ext",
+        "from": [11.6, 7.2],
+        "to": [11.6, 12.8],
+        "openings": [
+          { "u0": 0.8, "u1": 4.6, "z0": 0.40, "z1": 2.75, "type": "window", "mullions": 3 }
+        ]
+      },
+      {
+        "id": "Wall2_NorthGallery_E",
+        "level": "2F",
+        "kind": "ext",
+        "from": [10.6, 12.8],
+        "to": [10.6, 14.5],
+        "openings": [
+          { "u0": 0.2, "u1": 1.4, "z0": 0.0, "z1": 2.55, "type": "open" }
+        ]
+      },
+      {
+        "id": "Part2_MasterEntry_E",
+        "level": "2F",
+        "kind": "int",
+        "from": [0.0, 7.2],
+        "to": [0.0, 14.5],
+        "openings": [
+          { "u0": 1.20, "u1": 2.30, "z0": 0.0, "z1": 2.38, "type": "open" }
+        ]
+      },
+      {
+        "id": "Part2_Closet_E",
+        "level": "2F",
+        "kind": "int",
+        "from": [-5.4, 7.2],
+        "to": [-5.4, 14.5],
+        "openings": [
+          { "u0": 0.4, "u1": 2.0, "z0": 0.0, "z1": 2.38, "type": "open" },
+          { "u0": 5.0, "u1": 6.0, "z0": 0.0, "z1": 2.38, "type": "open" }
+        ]
+      },
+      {
+        "id": "Part2_MasterBath_S",
+        "level": "2F",
+        "kind": "int",
+        "from": [-10.0, 11.2],
+        "to": [-5.4, 11.2],
+        "openings": [
+          { "u0": 1.8, "u1": 2.8, "z0": 0.0, "z1": 2.38, "type": "open" }
+        ]
+      },
+      { "id": "Part2_EastSuite_W", "level": "2F", "kind": "int", "from": [6.8, 7.2], "to": [6.8, 12.8], "openings": [] },
+      {
+        "id": "Part2_EastSuite_N",
+        "level": "2F",
+        "kind": "int",
+        "from": [6.8, 12.8],
+        "to": [11.6, 12.8],
+        "openings": [
+          { "u0": 2.20, "u1": 3.25, "z0": 0.0, "z1": 2.38, "type": "open" }
+        ]
+      },
+      { "id": "Part2_EastBath5_S", "level": "2F", "kind": "int", "from": [6.8, 10.4], "to": [8.8, 10.4], "openings": [] },
+      {
+        "id": "Part2_EastBath5_E",
+        "level": "2F",
+        "kind": "int",
+        "from": [8.8, 10.4],
+        "to": [8.8, 12.8],
+        "openings": [
+          { "u0": 0.35, "u1": 1.30, "z0": 0.0, "z1": 2.34, "type": "open" }
+        ]
+      }
+    ],
+    "doors": [
+      { "id": "Door_Entry_L", "level": "1F", "kind": "swing", "hinge": [-13.0, 12.0], "width": 0.70, "height": 2.50, "thickness": 0.06, "rotZ": 90.0, "openDeg": 95.0, "leaf": "wood", "label": "主入户左门", "zOffset": 0.0 },
+      { "id": "Door_Entry_R", "level": "1F", "kind": "swing", "hinge": [-13.0, 13.4], "width": 0.70, "height": 2.50, "thickness": 0.06, "rotZ": -90.0, "openDeg": -95.0, "leaf": "wood", "label": "主入户右门", "zOffset": 0.0 },
+      { "id": "Door_Laundry", "level": "1F", "kind": "swing", "hinge": [-9.8, 8.4], "width": 0.95, "height": 2.30, "thickness": 0.05, "rotZ": 90.0, "openDeg": 85.0, "leaf": "wood", "label": "洗衣房门", "zOffset": 0.0 },
+      { "id": "Door_PublicBath1", "level": "1F", "kind": "swing", "hinge": [-6.9, 12.9], "width": 0.95, "height": 2.30, "thickness": 0.05, "rotZ": 0.0, "openDeg": -85.0, "leaf": "wood", "label": "一层客卫门", "zOffset": 0.0 },
+      { "id": "Door_GuestBed1F", "level": "1F", "kind": "swing", "hinge": [5.8, 12.9], "width": 1.00, "height": 2.32, "thickness": 0.05, "rotZ": 0.0, "openDeg": -85.0, "leaf": "wood", "label": "一层庭院客房门", "zOffset": 0.0 },
+      { "id": "Door_ElderSuite", "level": "1F", "kind": "swing", "hinge": [8.8, 10.4], "width": 1.00, "height": 2.32, "thickness": 0.05, "rotZ": 90.0, "openDeg": -85.0, "leaf": "wood", "label": "长辈套房门", "zOffset": 0.0 },
+      { "id": "Door_ElderBath", "level": "1F", "kind": "swing", "hinge": [9.4, 8.9], "width": 0.95, "height": 2.28, "thickness": 0.05, "rotZ": 0.0, "openDeg": 85.0, "leaf": "wood", "label": "长辈套卫门", "zOffset": 0.0 },
+      { "id": "Door_NE_Garden", "level": "1F", "kind": "swing", "hinge": [9.7, 14.5], "width": 1.50, "height": 2.40, "thickness": 0.06, "rotZ": 0.0, "openDeg": 90.0, "leaf": "glass", "label": "北园门", "zOffset": 0.0 },
+      { "id": "Door_Living_Slider", "level": "1F", "kind": "slide", "hinge": [-2.8, 7.0], "width": 2.80, "height": 2.80, "thickness": 0.06, "rotZ": 0.0, "slideVec": [2.6, 0.0, 0.0], "leaf": "glass", "label": "客厅中庭推拉门", "zOffset": 0.0 },
+      { "id": "Door_Dining_Courtyard", "level": "1F", "kind": "slide", "hinge": [-7.4, -3.3], "width": 1.60, "height": 2.80, "thickness": 0.05, "rotZ": 90.0, "slideVec": [0.0, 1.45, 0.0], "leaf": "glass", "label": "餐厅中庭推拉门", "zOffset": 0.0 },
+      { "id": "Door_Gym_Courtyard", "level": "1F", "kind": "slide", "hinge": [7.4, -3.3], "width": 1.60, "height": 2.80, "thickness": 0.05, "rotZ": 90.0, "slideVec": [0.0, 1.45, 0.0], "leaf": "glass", "label": "健身房中庭推拉门", "zOffset": 0.0 },
+      { "id": "Door_Master2F_Suite", "level": "2F", "kind": "swing", "hinge": [0.0, 8.42], "width": 1.06, "height": 2.34, "thickness": 0.05, "rotZ": 90.0, "openDeg": 90.0, "leaf": "wood", "label": "二楼主卧套房隐私门", "zOffset": 0.03 },
+      { "id": "Door_Onsen_2F", "level": "2F", "kind": "swing", "hinge": [-10.0, 11.37], "width": 0.90, "height": 2.32, "thickness": 0.05, "rotZ": 90.0, "openDeg": -88.0, "leaf": "glass", "label": "二层主卫直通私汤门", "zOffset": 0.03 },
+      { "id": "Door_Master2F_South", "level": "2F", "kind": "slide", "hinge": [-3.6, 7.2], "width": 2.40, "height": 2.70, "thickness": 0.05, "rotZ": 0.0, "slideVec": [-2.1, 0.0, 0.0], "leaf": "glass", "label": "主卧南阳台推拉门", "zOffset": 0.0 },
+      { "id": "Door_Master2F_West", "level": "2F", "kind": "slide", "hinge": [-10.0, 7.6], "width": 1.80, "height": 2.70, "thickness": 0.05, "rotZ": 90.0, "slideVec": [0.0, 1.5, 0.0], "leaf": "glass", "label": "衣帽间西露台推拉门", "zOffset": 0.0 },
+      { "id": "Door_Family2F_South", "level": "2F", "kind": "slide", "hinge": [1.0, 7.2], "width": 3.00, "height": 2.70, "thickness": 0.05, "rotZ": 0.0, "slideVec": [2.6, 0.0, 0.0], "leaf": "glass", "label": "二楼樱庭起居推拉门", "zOffset": 0.0 },
+      { "id": "Door_EastSuite2F_South", "level": "2F", "kind": "slide", "hinge": [7.8, 7.2], "width": 2.00, "height": 2.70, "thickness": 0.05, "rotZ": 0.0, "slideVec": [1.7, 0.0, 0.0], "leaf": "glass", "label": "二层东套房星空露台推拉门", "zOffset": 0.0 },
+      { "id": "Door_Bed3_2F", "level": "2F", "kind": "swing", "hinge": [9.02, 12.8], "width": 1.00, "height": 2.34, "thickness": 0.05, "rotZ": 0.0, "openDeg": -88.0, "leaf": "wood", "label": "二层东次卧套房门", "zOffset": 0.03 },
+      { "id": "Door_Skybridge_2F", "level": "2F", "kind": "swing", "hinge": [10.64, 14.0], "width": 1.14, "height": 1.14, "thickness": 0.045, "rotZ": 0.0, "openDeg": 88.0, "leaf": "glass", "label": "树梢空中吊桥安全门", "zOffset": 0.04, "standalone": true }
+    ],
+    "rooms": [
+      { "id": "foyer", "level": "1F", "name": "入户玄关", "category": "interior", "poly": [[-13.0, 10.4], [-7.4, 10.4], [-7.4, 14.5], [-13.0, 14.5]], "labelAt": [-10.2, 12.5] },
+      { "id": "laundry", "level": "1F", "name": "独立洗衣房", "category": "interior", "poly": [[-13.0, 7.4], [-9.8, 7.4], [-9.8, 10.4], [-13.0, 10.4]], "labelAt": [-11.4, 8.9] },
+      { "id": "westHall", "level": "1F", "name": "西玄关走廊", "category": "circulation", "poly": [[-9.8, 7.4], [-7.4, 7.4], [-7.4, 10.4], [-9.8, 10.4]], "labelAt": [-8.6, 8.9] },
+      { "id": "kitchenDining", "level": "1F", "name": "中西餐厨区", "category": "interior", "poly": [[-13.0, 2.2], [-7.4, 2.2], [-7.4, 7.4], [-13.0, 7.4]], "labelAt": [-10.2, 4.8] },
+      { "id": "dining8", "level": "1F", "name": "8人观湖餐厅", "category": "interior", "poly": [[-13.0, -4.5], [-7.4, -4.5], [-7.4, 2.2], [-13.0, 2.2]], "labelAt": [-10.2, -1.2] },
+      { "id": "bath1", "level": "1F", "name": "公共客卫1", "category": "bath", "poly": [[-7.4, 9.6], [-5.4, 9.6], [-5.4, 12.9], [-7.4, 12.9]], "labelAt": [-6.4, 11.2] },
+      { "id": "gallery", "level": "1F", "name": "观樱框景廊", "category": "circulation", "poly": [[-7.4, 7.0], [-5.4, 7.0], [-5.4, 9.6], [-7.4, 9.6]], "labelAt": [-6.4, 8.3] },
+      { "id": "living", "level": "1F", "name": "无柱大客厅", "category": "interior", "poly": [[-5.4, 7.0], [3.8, 7.0], [3.8, 9.6], [2.6, 9.6], [2.6, 12.9], [-5.4, 12.9]], "labelAt": [-1.1, 11.4] },
+      { "id": "northGallery", "level": "1F", "name": "北向采光长廊", "category": "circulation", "poly": [[-7.4, 12.9], [13.0, 12.9], [13.0, 14.5], [-7.4, 14.5]], "labelAt": [0.0, 13.7] },
+      { "id": "guestBed", "level": "1F", "name": "庭院客房(卧2)", "category": "interior", "poly": [[3.8, 7.0], [7.4, 7.0], [7.4, 12.9], [3.8, 12.9]], "labelAt": [5.6, 9.8] },
+      { "id": "eastCorridor", "level": "1F", "name": "东短廊", "category": "circulation", "poly": [[7.4, 7.0], [8.8, 7.0], [8.8, 12.9], [7.4, 12.9]], "labelAt": [8.1, 10.0] },
+      { "id": "elderSuite", "level": "1F", "name": "无障碍长辈套(卧1)", "category": "interior", "poly": [[8.8, 8.9], [13.0, 8.9], [13.0, 12.9], [8.8, 12.9]], "labelAt": [10.9, 11.0] },
+      { "id": "bath2", "level": "1F", "name": "长辈套卫2", "category": "bath", "poly": [[8.8, 7.0], [13.0, 7.0], [13.0, 8.9], [8.8, 8.9]], "labelAt": [10.9, 8.0] },
+      { "id": "study", "level": "1F", "name": "大尺度观林书房", "category": "interior", "poly": [[7.4, 1.2], [13.0, 1.2], [13.0, 7.0], [7.4, 7.0]], "labelAt": [10.2, 4.1] },
+      { "id": "gym", "level": "1F", "name": "观湖健身区", "category": "interior", "poly": [[7.4, -4.5], [13.0, -4.5], [13.0, 1.2], [7.4, 1.2]], "labelAt": [10.2, -1.8] },
+      { "id": "southVeranda", "level": "1F", "name": "南向风雨回廊", "category": "terrace", "poly": [[-7.4, 5.0], [7.4, 5.0], [7.4, 7.0], [-7.4, 7.0]], "labelAt": [0.0, 6.0] },
+      { "id": "masterBed", "level": "2F", "name": "主卧区(卧4)", "category": "interior", "poly": [[-5.4, 7.2], [0.0, 7.2], [0.0, 14.5], [-5.4, 14.5]], "labelAt": [-2.3, 11.3] },
+      { "id": "masterCloset", "level": "2F", "name": "双排衣帽间", "category": "interior", "poly": [[-10.0, 7.2], [-5.4, 7.2], [-5.4, 11.2], [-10.0, 11.2]], "labelAt": [-7.7, 9.2] },
+      { "id": "bath4", "level": "2F", "name": "5件套主卫4", "category": "bath", "poly": [[-10.0, 11.2], [-5.4, 11.2], [-5.4, 14.5], [-10.0, 14.5]], "labelAt": [-7.7, 13.0] },
+      { "id": "familyTea", "level": "2F", "name": "观樱家庭茶厅", "category": "interior", "poly": [[0.0, 7.2], [6.8, 7.2], [6.8, 12.8], [3.8, 12.8], [3.8, 10.8], [2.6, 10.8], [2.6, 14.5], [0.0, 14.5]], "labelAt": [2.4, 9.2] },
+      { "id": "northGallery2F", "level": "2F", "name": "二层北廊", "category": "circulation", "poly": [[5.4, 12.8], [10.6, 12.8], [10.6, 14.5], [5.4, 14.5]], "labelAt": [8.0, 13.65] },
+      { "id": "eastSuite", "level": "2F", "name": "东次卧套房(卧3)", "category": "interior", "poly": [[6.8, 7.2], [11.6, 7.2], [11.6, 12.8], [8.8, 12.8], [8.8, 10.4], [6.8, 10.4]], "labelAt": [9.8, 9.2] },
+      { "id": "bath5", "level": "2F", "name": "次卧套卫5", "category": "bath", "poly": [[6.8, 10.4], [8.8, 10.4], [8.8, 12.8], [6.8, 12.8]], "labelAt": [7.8, 11.6] },
+      { "id": "breezePorch", "level": "2F", "name": "树屋风雨廊", "category": "terrace", "poly": [[10.6, 12.8], [11.6, 12.8], [11.6, 12.0], [13.0, 12.0], [13.0, 14.5], [10.6, 14.5]], "labelAt": [11.8, 13.65] },
+      { "id": "westTerrace", "level": "2F", "name": "西翼落日大露台", "category": "terrace", "poly": [[-13.0, -4.5], [-7.4, -4.5], [-7.4, 5.05], [-10.0, 5.05], [-10.0, 10.6], [-13.0, 10.6]], "labelAt": [-10.2, 0.3] },
+      { "id": "eastTerrace", "level": "2F", "name": "东翼星空露台", "category": "terrace", "poly": [[7.4, -4.5], [13.0, -4.5], [13.0, 12.0], [11.6, 12.0], [11.6, 7.2], [7.4, 7.2]], "labelAt": [10.2, 0.3] },
+      { "id": "southBalcony", "level": "2F", "name": "南向观樱连廊", "category": "terrace", "poly": [[-10.0, 5.05], [7.4, 5.05], [7.4, 7.2], [-10.0, 7.2]], "labelAt": [3.5, 6.1] }
+    ]
   }
 }

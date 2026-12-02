@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createViewerStore } from '../src/state/viewerStore.js';
+import { roomById } from '../src/config/floorPlan.js';
 
 test('viewerStore enforces invariants across cutaway cycle, walk mode, roof styles, and bookmarks', () => {
   const store = createViewerStore();
@@ -136,5 +137,36 @@ test('viewerStore autoOrbit toggles only in orbit mode and resets on navMode cha
   assert.equal(s().autoOrbit, false);
 
   unsub();
+});
+
+test('viewerStore manages planLevel and selectRoom atomically', () => {
+  const store = createViewerStore();
+  assert.equal(store.getState().planLevel, '1F');
+  assert.equal(store.getState().selectedRoomId, null);
+
+  store.setPlanLevel('2F');
+  assert.equal(store.getState().planLevel, '2F');
+  store.setPlanLevel('invalid');
+  assert.equal(store.getState().planLevel, '2F');
+
+  store.setNavMode('walk');
+  const living = roomById('living');
+  store.selectRoom(living);
+  let s = store.getState();
+  assert.equal(s.navMode, 'orbit');
+  assert.equal(s.autoOrbit, false);
+  assert.equal(s.planLevel, '1F');
+  assert.equal(s.selectedRoomId, 'living');
+  assert.equal(s.visibility.roof, false);
+  assert.equal(s.visibility.secondFloor, false);
+  assert.match(s.statusMessage, /无柱大客厅/);
+
+  const master = roomById('masterBed');
+  store.selectRoom(master);
+  s = store.getState();
+  assert.equal(s.planLevel, '2F');
+  assert.equal(s.selectedRoomId, 'masterBed');
+  assert.equal(s.visibility.roof, false);
+  assert.equal(s.visibility.secondFloor, true);
 });
 

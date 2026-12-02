@@ -46,6 +46,8 @@
 | Batch 7 | 视频镜头 SSOT 归一、`append_bm_box` 原语与 `generate_blueprint`/`terrain_water` 拆分 | `done` | Batch 7 |
 | Batch 8 | Web 粒子系统解耦、可见性同步统一、Vite 分块优化与核心测试补全 | `done` | Batch 8 |
 | Batch 9 | 收紧 Python/Web 架构守卫阈值、更新 ADR/进度与全量收官验证 | `done` | Batch 9 |
+| Batch 10 | 抽出 `ui/walkInput.js`，新增多指隔离触屏漫步摇杆与 `walkController` 比例移动 | `done` | Batch 10 |
+| Batch 11 | `floorPlan` 全量 SSOT（含 Blender 建筑/19 门、快照零差异证明、CAD 施工图推导、Web 可点击平面图） | `done` | Batch 11 |
 
 ---
 
@@ -70,6 +72,8 @@
 - **Batch 7**：将视频镜头列表/帧率/淡入淡出偏移收口到 `blender/scene_spec.py` (`VIDEO_FPS`、`VIDEO_SHOTS`、`VIDEO_CLIPS`、`compute_crossfade_offsets`) 并由 `render_video.py` 与 `assemble_video.py` 共用；新增 `mesh_utils.append_bm_box` 消除 14+ 处 `bmesh.ops.create_cube` 样板；拆分 `terrain_water.build_terrain_and_water` 与 `generate_blueprint.build_blueprint_svg` 为单职责辅助函数；清理旧版本注释并新增 `tests/python/test_video_pipeline.py`。
 - **Batch 8**：将 `environmentSystem.js` 内的星空/萤火/降雪/炊烟/温泉蒸汽拆入 `web/src/world/atmosphereParticles.js`；将巡湖航拍参数与小舟基准高度接入 `BOAT_CRUISE_CONFIG` / `LANDMARKS.lakeBoat`；将相机平滑飞渡/第一人称视角旋转/PointerLock 收口至 `rendererContext.js`，并以 `applySceneVisibility()` 统一 `main.js` 可见性与阴影刷新；为 `materialEffects.js`、`spatialAudio.js`、`walkController.js` 补齐测试，并在 `vite.config.js` 增加 `manualChunks` 消除构建超大包告警。
 - **Batch 9**：将 `scripts/check_architecture.py` 增强为单函数 `<= 220` 行硬上限、`append_bm_box`/`compute_crossfade_offsets` 唯一定义检查，以及 `materials.py` 贴图槽位与 `VIDEO_SHOTS` 相机名的跨模块 AST 校验；将 `scripts/check_web_architecture.mjs` 模块上限收紧至 320 行并禁止 `main.js` 直接调用 `document.querySelector/All`；补充 ADR-007/ADR-008 并通过全部收官验证。
+- **Batch 10**：抽出 `web/src/ui/walkInput.js` 独立托管第一人称指针输入与触屏虚拟摇杆（`pointer: coarse` 显隐、多指 `pointerId` 隔离、`computeDeflection` 0.12 死区与单位圆裁剪），为 `walkController.js` 增加 `moveKeys.analog` 比例推进并补全 `walkInput.test.js` / `walkController.test.js` 单元测试。
+- **Batch 11**：在 `shared/scene_spec.json` 建立 `floorPlan` SSOT（2 楼层、32 樘墙、19 扇交互门、27 个房间），新建纯 Python `blender/floor_plan.py` 统一服务 `architecture.py` 与 `generate_blueprint.py`；先于重构采集 `tests/python/baselines/scene_objects.sha` 并在重构后通过 `scripts/verify_scene_snapshot.py` 证明 2,533 个 Blender 对象零差异；在 `check_architecture.py` 加入 `validate_floor_plan()` 与 `m²` 字面量防线；Web 端新建 `config/floorPlan.js`、`ui/planView.js` 与 `engine/promoBridge.js`，在「视角」弹层实现一/二层切换及点击房间飞览（ADR-009/010）。
 
 ---
 
