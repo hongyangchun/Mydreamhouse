@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>山水幽居 · 2 分钟 1080p 建筑巡礼成片</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #141820;
+      --surface-hover: #1b222d;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-active: rgba(212, 176, 120, 0.72);
+      --text: #f2f4f7;
+      --muted: #a3adb8;
+      --accent: #d4b078;
+
+      color-scheme: only dark;
+      background-color: var(--bg);
+      color: var(--text);
+      accent-color: var(--accent);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      accent-color: var(--accent);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", sans-serif;
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: clamp(1rem, 0.7rem + 1.5vw, 2rem) clamp(1rem, 0.6rem + 2vw, 2.25rem) 2.5rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .kicker {
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      font-size: clamp(1.35rem, 1.05rem + 1.2vw, 2.1rem);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+
+    .subtitle {
+      margin: 0.35rem 0 0;
+      color: var(--muted);
+      font-size: clamp(0.875rem, 0.82rem + 0.25vw, 0.98rem);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+      outline: none;
+    }
+
+    .btn-primary {
+      border-color: rgba(212, 176, 120, 0.52);
+      background: rgba(212, 176, 120, 0.14);
+      color: #f6e6c8;
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus-visible {
+      background: rgba(212, 176, 120, 0.24);
+      border-color: var(--accent);
+    }
+
+    .stage {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000000;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+    }
+
+    .stage video {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #000000;
+    }
+
+    .chapters-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+    }
+
+    .chapters-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .chapters-hint {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .chapters {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .chapter-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: inherit;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .chapter-btn:hover,
+    .chapter-btn:focus-visible {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.26);
+      outline: none;
+    }
+
+    .chapter-btn[aria-current="true"] {
+      border-color: var(--border-active);
+      background: rgba(212, 176, 120, 0.12);
+    }
+
+    .chapter-time {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--accent);
+      flex: none;
+    }
+
+    .chapter-title {
+      font-size: 0.875rem;
+      color: var(--text);
+    }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .footer a {
+      color: #f0d7ac;
+      text-underline-offset: 3px;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <div class="kicker">DREAM HOUSE · ARCHITECTURAL MONOGRAPH</div>
+        <h1>山水幽居 · 2 分钟 1080p 建筑巡礼成片</h1>
+        <p class="subtitle">现代灰墅主视角 · 四向立面环绕 · 四大风格锁定对比 · 45° 轴测立体剖切 · 室内动线 · 暮色星夜</p>
+      </div>
+      <nav class="actions" aria-label="快捷导航">
+        <a class="btn btn-primary" href="/">进入 3D 实时交互漫游</a>
+        <a class="btn" href="https://github.com/hongyangchun/Mydreamhouse/raw/main/renders/dream_house_tour_2min.mp4">下载 83 MB 1080p 原片</a>
+        <a class="btn" href="https://github.com/hongyangchun/Mydreamhouse" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+      </nav>
+    </header>
+
+    <section class="stage" aria-label="1080p 建筑巡礼播放器">
+      <video id="tour-video" controls playsinline preload="metadata" poster="/media/tour_poster.jpg">
+        <source src="/media/dream_house_tour_2min.mp4" type="video/mp4" />
+        您的浏览器暂不支持 HTML5 视频播放，可<a href="/media/dream_house_tour_2min.mp4">点击此处直接打开 MP4</a>。
+      </video>
+    </section>
+
+    <section aria-labelledby="chapters-heading">
+      <div class="chapters-header">
+        <h2 id="chapters-heading">12 镜建筑叙事章节目录</h2>
+        <span class="chapters-hint">点击任意章节即可精确跳转并播放</span>
+      </div>
+      <div class="chapters" id="chapter-list">
+        <button class="chapter-btn" type="button" data-time="0"><span class="chapter-time">00:00</span><span class="chapter-title">南向亲湖正立面</span></button>
+        <button class="chapter-btn" type="button" data-time="9"><span class="chapter-time">00:09</span><span class="chapter-title">高位环飞全景</span></button>
+        <button class="chapter-btn" type="button" data-time="17"><span class="chapter-time">00:17</span><span class="chapter-title">西侧立面 · 林荫车棚</span></button>
+        <button class="chapter-btn" type="button" data-time="24"><span class="chapter-time">00:24</span><span class="chapter-title">东侧立面 · 枯山水禅院</span></button>
+        <button class="chapter-btn" type="button" data-time="32"><span class="chapter-time">00:32</span><span class="chapter-title">北向立面与古樟空中树屋</span></button>
+        <button class="chapter-btn" type="button" data-time="40"><span class="chapter-time">00:40</span><span class="chapter-title">四大建筑风格锁定对比</span></button>
+        <button class="chapter-btn" type="button" data-time="60"><span class="chapter-time">01:00</span><span class="chapter-title">45° 等轴测二/一层剖切</span></button>
+        <button class="chapter-btn" type="button" data-time="78"><span class="chapter-time">01:18</span><span class="chapter-title">无柱大客厅与观樱轴线</span></button>
+        <button class="chapter-btn" type="button" data-time="86"><span class="chapter-time">01:26</span><span class="chapter-title">西翼中岛厨房与观湖餐厅</span></button>
+        <button class="chapter-btn" type="button" data-time="94"><span class="chapter-time">01:34</span><span class="chapter-title">二层西翼露台与半室外私汤</span></button>
+        <button class="chapter-btn" type="button" data-time="102"><span class="chapter-time">01:42</span><span class="chapter-title">暮色流金 · 黄金时刻</span></button>
+        <button class="chapter-btn" type="button" data-time="109"><span class="chapter-time">01:49</span><span class="chapter-title">华灯初上 · 暮色入夜与流萤</span></button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>1920×1080 · 24 fps · 120s 立体声有声巡礼（HTTP 206 分段流媒体秒播）</span>
+      <span>想亲自走入建筑？<a href="/">立即打开 3D 实时交互漫游</a></span>
+    </footer>
+  </main>
+
+  <script>
+    const video = document.getElementById('tour-video');
+    const buttons = Array.from(document.querySelectorAll('.chapter-btn'));
+
+    function updateActiveChapter() {
+      const t = video.currentTime || 0;
+      let activeIndex = 0;
+      for (let i = 0; i < buttons.length; i += 1) {
+        if (t + 0.15 >= Number(buttons[i].dataset.time)) activeIndex = i;
+      }
+      buttons.forEach((btn, idx) => {
+        btn.setAttribute('aria-current', idx === activeIndex ? 'true' : 'false');
+      });
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.time) || 0;
+        const seekAndPlay = () => {
+          video.currentTime = target;
+          updateActiveChapter();
+          video.play().catch(() => {});
+        };
+        if (video.readyState >= 1) {
+          seekAndPlay();
+        } else {
+          video.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+          video.load();
+        }
+      });
+    });
+
+    video.addEventListener('timeupdate', updateActiveChapter);
+    video.addEventListener('seeked', updateActiveChapter);
+    updateActiveChapter();
+  </script>
+</body>
+</html>
