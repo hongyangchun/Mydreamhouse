@@ -1,6 +1,8 @@
-import { DEFAULT_ESTATE_STYLE, ESTATE_STYLES } from '../config/colorPalettes.js';
+import { ESTATE_STYLES } from '../config/colorPalettes.js';
 
-const BASE_MAT_KEYS = Object.keys(ESTATE_STYLES[DEFAULT_ESTATE_STYLE].materials);
+const BASE_MAT_KEYS = Array.from(
+  new Set(Object.values(ESTATE_STYLES).flatMap((cfg) => Object.keys(cfg.materials)))
+);
 
 function captureBundle(mat) {
   return {

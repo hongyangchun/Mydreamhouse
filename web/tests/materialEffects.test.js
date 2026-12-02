@@ -217,7 +217,7 @@ test('stone & marble materials track palette color and roughness across style sw
   }
 
   const seenColors = new Map();
-  for (const style of ['jiangnan', 'tuscan', 'modern']) {
+  for (const style of styles) {
     fx.applyColorPalette(style, clearSpring, false);
     for (const key of stoneKeys) {
       const spec = ESTATE_STYLES[style].materials[key];
@@ -323,4 +323,79 @@ test('entry/courtyard pavers swap stone_path vs granite maps per style while asp
   assert.ok(asphaltMesh.material.roughness < ESTATE_STYLES.modern.materials.AsphaltRoad.roughness);
   fx.applyAtmosphereMaterials(clearSpring, false);
   assert.equal(asphaltMesh.material.roughness, ESTATE_STYLES.modern.materials.AsphaltRoad.roughness);
+});
+
+test('style-specific trims track palette properties and nordic/modern stay distinct and anti-glare', () => {
+  const scene = new THREE.Scene();
+  const sunLight = new THREE.DirectionalLight('#ffffff', 2.0);
+  const fx = createMaterialEffects({
+    scene,
+    sunLight,
+    textureLoader: makeMockTextureLoader(),
+  });
+  const clearSpring = composeAtmosphere({ season: 'spring', weather: 'clear', timeOfDay: 'afternoon' });
+
+  const makeMatMesh = (name, props = {}) => {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ name, ...props })
+    );
+    fx.registerMeshMaterial(mesh);
+    return mesh;
+  };
+
+  const nordicTrimMesh = makeMatMesh('NordicCreamTrim', { color: 0xf0e8d9, roughness: 0.46, metalness: 0.0 });
+  const champagneMesh = makeMatMesh('ChampagneMetal', { color: 0xd1bd99, roughness: 0.25, metalness: 0.78 });
+  const ridgeMesh = makeMatMesh('RoofRidgeDark', { color: 0x82909e, roughness: 0.72 });
+
+  // 1. NordicCreamTrim updates color, roughness, and metalness on 'nordic'
+  fx.applyColorPalette('nordic', clearSpring, false);
+  const nordicTrimSpec = ESTATE_STYLES.nordic.materials.NordicCreamTrim;
+  assert.equal(nordicTrimMesh.material.color.getHexString(), nordicTrimSpec.color.slice(1));
+  assert.equal(nordicTrimMesh.material.roughness, nordicTrimSpec.roughness);
+  assert.equal(nordicTrimMesh.material.metalness, nordicTrimSpec.metalness);
+  assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.nordic.materials.RoofRidgeDark.roughness);
+
+  // 2. ChampagneMetal updates color, roughness, and metalness on 'modern'
+  fx.applyColorPalette('modern', clearSpring, false);
+  const modernMetalSpec = ESTATE_STYLES.modern.materials.ChampagneMetal;
+  assert.equal(champagneMesh.material.color.getHexString(), modernMetalSpec.color.slice(1));
+  assert.equal(champagneMesh.material.roughness, modernMetalSpec.roughness);
+  assert.equal(champagneMesh.material.metalness, modernMetalSpec.metalness);
+  assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.modern.materials.RoofRidgeDark.roughness);
+
+  // 3. RoofRidgeDark restores style-specific roughness when switching back to jiangnan/tuscan
+  fx.applyColorPalette('jiangnan', clearSpring, false);
+  assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.jiangnan.materials.RoofRidgeDark.roughness);
+  fx.applyColorPalette('tuscan', clearSpring, false);
+  assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.tuscan.materials.RoofRidgeDark.roughness);
+
+  // 4. Separation & anti-glare assertions between nordic and modern
+  for (const key of ['PlasterWhite', 'DarkBronzeFrame', 'WoodTeakDeck', 'BluestonePaver', 'RoofRidgeDark']) {
+    assert.notEqual(
+      ESTATE_STYLES.nordic.materials[key].color,
+      ESTATE_STYLES.modern.materials[key].color,
+      `nordic and modern must differ in ${key}`
+    );
+  }
+
+  const assertNoBrightChannel = (hex, label) => {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    assert.ok(r <= 0xc0 && g <= 0xc0 && b <= 0xc0, `${label} (${hex}) exceeds anti-glare cap 0xc0`);
+  };
+
+  for (const [styleKey, matKey] of [
+    ['nordic', 'BluestonePaver'],
+    ['nordic', 'TravertineStone'],
+    ['modern', 'BluestonePaver'],
+    ['modern', 'TravertineStone'],
+    ['modern', 'WoodTeakDeck'],
+    ['modern', 'RoofRidgeDark'],
+    ['modern', 'PlasterWhite'],
+  ]) {
+    assertNoBrightChannel(ESTATE_STYLES[styleKey].materials[matKey].color, `${styleKey}.${matKey}`);
+  }
 });
