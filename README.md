@@ -5,6 +5,16 @@
 
 基于手绘构想图打造的 **v9 安缦美学山居合院（4 室 4 卫）**，采用 **Blender 5.3 + Poly Haven CC0 PBR 贴图与实景 HDRI 天空 + Three.js 批合并 60 FPS 游戏级物理碰撞引擎 + Web Audio 空间声景 + 全套建筑工程施工总图**，支持公网秒开与第一人称沉浸漫游。
 
+## 2 分钟 1080p 建筑巡礼成片
+
+[![山 水 幽 居 · 2 分钟 1080p 建筑巡礼成片（点击在线观看）](renders/tour_video_cover.jpg)](https://mydreamhouse.hongyangchun.workers.dev/tour.html)
+
+- **在线 1080p 秒播影院页（含 12 章节跳转）**：https://mydreamhouse.hongyangchun.workers.dev/tour.html
+- **仓库 83 MB 高码率原片下载**：[renders/dream_house_tour_2min.mp4](renders/dream_house_tour_2min.mp4)
+- **3D 实时交互漫游**：https://mydreamhouse.hongyangchun.workers.dev
+
+> 现代灰墅（清水混凝土 × 枪灰钛金）主视角 · 四向立面环绕（南/西/东/北与空中树屋） · 四大建筑风格同机位锁定对比 · 45° 等轴测二层/一层立体剖切 · 无柱大客厅/观湖餐厅/二层露台与半室外私汤动线 · 暮色流金至星夜流萤。
+
 ## v9 全面升级核心亮点
 
 1. **方案 A「上坡下平」屋顶与 `254.6 m²` U 型屋顶大露台**：
@@ -42,9 +52,9 @@
 | `shared/scene_spec.json` | 跨 Blender 与 Three.js 的唯一权威场景规范（标高、地标坐标、集合与 glTF 契约） |
 | `assets/dream_house.blend` | Blender 5.3 主工程源文件（完整 14 个分层集合） |
 | `blender/` | 全流程参数化建模、材质、静帧与视频渲染、CAD 施工图 Python 模块 |
-| `renders/dream_house_showcase.mp4` | 1280×720 / 24fps 多机位展示视频（白模擦除 + 三段剖切 + 黄昏拉远） |
+| `renders/dream_house_tour_2min.mp4` | 1920×1080 / 24fps 2 分钟建筑巡礼成片：四向立面 + 四大风格锁定对比 + 45° 轴测剖切 + 室内动线 + 暮色星夜 |
 | `renders/stills/*.png` | 8 张 Cycles + HDRI 高清静帧渲染图 |
-| `web/` | Three.js + Vite 模块化交互漫游网页源码与 Cloudflare Workers 配置（`wrangler.jsonc`） |
+| `web/` | Three.js + Vite 交互漫游源码、在线巡礼影院页（`public/tour.html`）及 Cloudflare Workers（`worker.js` / `wrangler.jsonc`） |
 | `docs/architecture/` | 架构全景图（`ARCHITECTURE.md`）、架构决策记录（`ADR.md`）与治理进度（`PROGRESS.md`） |
 | `scripts/` & `tests/` | 自动化架构防回归检查（`verify_all.sh`）、Blender 无头校验与 Python/JS 单元测试 |
 

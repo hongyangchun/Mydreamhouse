@@ -99,8 +99,7 @@ def _synth_zen_music() -> None:
 
         lp_l = 0.96 * lp_l + 0.04 * rng.uniform(-1.0, 1.0)
         lp_r = 0.96 * lp_r + 0.04 * rng.uniform(-1.0, 1.0)
-        rain_env = math.sin(math.pi * (t - 106.0) / 7.0) if 106.0 <= t <= 113.0 else 0.0
-        amb_gain = 0.022 + 0.036 * max(0.0, rain_env)
+        amb_gain = 0.022
 
         fade_in = min(1.0, t / 2.0)
         fade_out = min(1.0, (DURATION_SEC - t) / 3.5)
