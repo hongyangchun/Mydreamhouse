@@ -229,8 +229,9 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   function setClayMode(enabled, activeAtmo) {
     originalMaterials.forEach((info, mesh) => {
       if (info.isGlass || info.isWater) return;
+      const isFoliageCard = Boolean(info.isFoliageCard || info.mat?.name?.includes('Foliage'));
       mesh.material = enabled
-        ? (info.isFoliageCard ? getFoliageClayMaterial(info.mat?.map) : clayMaterial)
+        ? (isFoliageCard ? getFoliageClayMaterial(info.mat?.map) : clayMaterial)
         : info.mat;
     });
     if (!enabled && activeAtmo) {

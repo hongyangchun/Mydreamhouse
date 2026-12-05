@@ -10,7 +10,7 @@
 [![山 水 幽 居 · 150 秒 1080p 五幕建筑巡礼成片（点击在线观看）](renders/tour_video_cover.jpg)](https://mydreamhouse.hongyangchun.workers.dev/tour)
 
 - **在线 1080p 秒播影院页（含五幕 15 镜章节跳转）**：https://mydreamhouse.hongyangchun.workers.dev/tour
-- **仓库 79 MB 高码率原片下载**：[renders/dream_house_tour_2min.mp4](renders/dream_house_tour_2min.mp4)
+- **仓库 78 MB 高码率原片下载**：[renders/dream_house_tour_2min.mp4](renders/dream_house_tour_2min.mp4)
 - **3D 实时交互漫游**：https://mydreamhouse.hongyangchun.workers.dev
 
 > 五幕 15 镜建筑纪录片 · 深林私径晨雾抵达 · 素模转 PBR 横向擦除与四大风格演绎 · 二/一层立体剖切 · 室内交互推门漫游（客厅/餐厨/书房健身/主卧私汤/树屋吊桥） · 东园枯山水与西畔红亭瀑布 · 四季流转与细雨星夜流萤。
