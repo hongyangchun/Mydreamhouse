@@ -25,11 +25,24 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     snowTintMaterials,
   });
 
-  const clayMaterial = new THREE.MeshStandardMaterial({
-    color: '#dad8d2',
-    roughness: 0.80,
-    metalness: 0.02,
-  });
+  const clayMaterial = new THREE.MeshStandardMaterial({ color: '#88857f', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
+  const foliageClayCache = new Map();
+  function getFoliageClayMaterial(map) {
+    if (!map) return clayMaterial;
+    if (foliageClayCache.has(map)) return foliageClayCache.get(map);
+    const m = new THREE.MeshStandardMaterial({
+      color: '#9c9890', map, alphaTest: 0.42, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25, side: THREE.DoubleSide,
+    });
+    m.customProgramCacheKey = () => 'clay-alpha-cutout';
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        '#ifdef USE_MAP\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\ndiffuseColor.a *= sampledDiffuseColor.a;\n#endif'
+      );
+    };
+    foliageClayCache.set(map, m);
+    return m;
+  }
 
   const loader = textureLoader || new THREE.TextureLoader();
   const waterNormalTex = loader.load('/textures/waternormals.png', (tex) => {
@@ -197,7 +210,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
 
     paletteApplier.registerPaletteMaterial(mesh, mesh.material, isGlass);
     seasonalBotany.registerBotanyMaterial(mesh.material);
-    originalMaterials.set(mesh, { mat: mesh.material, isGlass, isWater: false });
+    originalMaterials.set(mesh, { mat: mesh.material, isGlass, isWater: false, isFoliageCard });
     return { isGlass, isWater: false };
   }
 
@@ -216,7 +229,9 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   function setClayMode(enabled, activeAtmo) {
     originalMaterials.forEach((info, mesh) => {
       if (info.isGlass || info.isWater) return;
-      mesh.material = enabled ? clayMaterial : info.mat;
+      mesh.material = enabled
+        ? (info.isFoliageCard ? getFoliageClayMaterial(info.mat?.map) : clayMaterial)
+        : info.mat;
     });
     if (!enabled && activeAtmo) {
       applyAtmosphereMaterials(activeAtmo, false);

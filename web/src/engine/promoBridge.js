@@ -2,7 +2,7 @@ import { CUTAWAY_STAGES } from '../config/presets.js';
 
 /**
  * Install the headless promo automation bridge (`window.__PROMO__`) when `?promo=1` is set.
- * Hides interactive HUD overlays so automated renderers capture clean architectural frames.
+ * Hides interactive HUD overlays and OrbitControls limits so cinema cameras render freely.
  */
 export function installPromoBridge({
   engine,
@@ -14,10 +14,12 @@ export function installPromoBridge({
   getSceneHandle,
   getActiveAtmosphere,
   applyAtmoChange,
+  applyCurrentAtmosphere,
   applyEstateStyle,
   applySceneVisibility,
 }) {
   engine.orbit.enableDamping = false;
+  engine.orbit.enabled = false;
   for (const id of ['hud-dock', 'brand-reset-btn', 'status-announce', 'door-prompt', 'fps-crosshair']) {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
@@ -29,6 +31,12 @@ export function installPromoBridge({
     setSeason: applyAtmoChange(store.setSeason),
     setWeather: applyAtmoChange(store.setWeather),
     setTimeOfDay: applyAtmoChange(store.setTimeOfDay),
+    setAtmosphere: ({ season, weather, timeOfDay } = {}) => {
+      if (season) store.setSeason(season);
+      if (weather) store.setWeather(weather);
+      if (timeOfDay) store.setTimeOfDay(timeOfDay);
+      applyCurrentAtmosphere();
+    },
     setStyle: (styleKey) => applyEstateStyle(styleKey),
     setRoof: (r) => applyEstateStyle(r === 'modern' ? 'modern' : r === 'hybrid' ? 'tuscan' : r === 'aman' ? 'nordic' : r),
     setPalette: (paletteKey) => applyEstateStyle(paletteKey),
@@ -44,23 +52,33 @@ export function installPromoBridge({
       store.setClayMode(enabled);
       materialEffects.setClayMode(enabled, getActiveAtmosphere());
     },
+    setDoor: (doorName, isOpen, instant = false) => {
+      if (doorSystem.setDoorState(doorName, isOpen, instant) && instant) {
+        engine.refreshShadows();
+      }
+    },
+    resetDoors: () => {
+      doorSystem.resetDoors();
+      engine.refreshShadows();
+    },
     setCamera: (pos, target, fov) => {
       engine.camera.position.set(...pos);
       engine.orbit.target.set(...target);
-      if (fov && engine.camera.fov !== fov) {
+      if (fov && Math.abs(engine.camera.fov - fov) > 1e-4) {
         engine.camera.fov = fov;
         engine.camera.updateProjectionMatrix();
       }
-      engine.orbit.update();
+      engine.camera.lookAt(...target);
     },
     stepAndRender: (dt, elapsed) => {
       const { navMode } = store.getState();
-      engine.updateCameraAnimation(dt);
       doorSystem.update(dt, engine.refreshShadows);
       livingWorld.update(dt, elapsed, { navMode, hasCameraAnim: false, prefersReducedMotion: false });
       environment.update(dt, elapsed, false);
-      engine.orbit.update();
       materialEffects.updateWater(dt, false);
+      engine.render();
+    },
+    renderOnly: () => {
       engine.render();
     },
   };

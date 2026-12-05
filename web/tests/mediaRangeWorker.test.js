@@ -193,7 +193,8 @@ test('worker falls back to MEDIA_SIZES for HEAD content-length and GET 206 when 
   );
   assert.equal(headRes.status, 200);
   assert.equal(headRes.headers.get('accept-ranges'), 'bytes');
-  assert.equal(headRes.headers.get('content-length'), '19763466');
+  const expectedSize = String(MEDIA_SIZES['/media/dream_house_tour_2min.mp4']);
+  assert.equal(headRes.headers.get('content-length'), expectedSize);
 
   const rangeRes = await worker.fetch(
     new Request('https://example.com/media/dream_house_tour_2min.mp4', {
@@ -202,7 +203,7 @@ test('worker falls back to MEDIA_SIZES for HEAD content-length and GET 206 when 
     env
   );
   assert.equal(rangeRes.status, 206);
-  assert.equal(rangeRes.headers.get('content-range'), 'bytes 0-1/19763466');
+  assert.equal(rangeRes.headers.get('content-range'), `bytes 0-1/${expectedSize}`);
   assert.equal(rangeRes.headers.get('content-length'), '2');
   assert.equal(rangeRes.headers.get('accept-ranges'), 'bytes');
   assert.equal(await rangeRes.text(), 'FT');
