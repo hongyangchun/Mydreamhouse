@@ -7,6 +7,7 @@ import { INITIAL_OPEN_DOORS, USER_DATA_KEYS, blenderToThree } from '../config/sc
  */
 export function createDoorSystem() {
   const interactiveDoors = [];
+  const doorStates = new WeakMap();
   const doorRaycaster = new THREE.Raycaster();
   doorRaycaster.far = 3.2;
   const screenCenter = new THREE.Vector2(0, 0);
@@ -28,21 +29,30 @@ export function createDoorSystem() {
     });
 
     const startOpen = INITIAL_OPEN_DOORS.has(node.name);
-    const doorEntry = {
+    const state = {
+      isOpen: startOpen,
+      progress: startOpen ? 1 : 0,
+    };
+    const doorEntry = Object.freeze({
       root: node,
       kind,
       baseRotY: node.rotation.y,
       openAngleRad: THREE.MathUtils.degToRad(openDeg),
       basePos: node.position.clone(),
       slideVec,
-      isOpen: startOpen,
-      progress: startOpen ? 1 : 0,
+      get isOpen() {
+        return state.isOpen;
+      },
+      get progress() {
+        return state.progress;
+      },
       label: node.userData[USER_DATA_KEYS.doorLabel] || node.name,
       meshes,
       box: new THREE.Box3(),
-    };
+    });
+    doorStates.set(doorEntry, state);
 
-    if (doorEntry.isOpen) {
+    if (state.isOpen) {
       if (kind === 'slide') {
         node.position.copy(doorEntry.basePos).add(slideVec);
       } else {
@@ -53,35 +63,36 @@ export function createDoorSystem() {
     doorEntry.box.setFromObject(node);
     doorEntry.box.expandByScalar(0.06);
 
-    interactiveDoors.push(doorEntry);
+    interactiveDoors.push({ entry: doorEntry, state });
     return doorEntry;
   }
 
   function toggleDoor(door) {
-    if (!door) return null;
-    door.isOpen = !door.isOpen;
+    const state = door ? doorStates.get(door) : null;
+    if (!state) return null;
+    state.isOpen = !state.isOpen;
     return {
-      isOpen: door.isOpen,
+      isOpen: state.isOpen,
       label: door.label,
-      message: `${door.isOpen ? '已打开' : '已关闭'}：${door.label}`,
+      message: `${state.isOpen ? '已打开' : '已关闭'}：${door.label}`,
     };
   }
 
   function update(dt, onSettled) {
     let anyMoved = false;
     for (let i = 0; i < interactiveDoors.length; i++) {
-      const d = interactiveDoors[i];
-      const target = d.isOpen ? 1 : 0;
-      if (Math.abs(d.progress - target) > 0.002) {
-        d.progress += (target - d.progress) * Math.min(1, dt * 8.5);
-        if (Math.abs(d.progress - target) < 0.004) {
-          d.progress = target;
+      const { entry: d, state } = interactiveDoors[i];
+      const target = state.isOpen ? 1 : 0;
+      if (Math.abs(state.progress - target) > 0.002) {
+        state.progress += (target - state.progress) * Math.min(1, dt * 8.5);
+        if (Math.abs(state.progress - target) < 0.004) {
+          state.progress = target;
           if (onSettled) onSettled();
         }
         if (d.kind === 'slide') {
-          d.root.position.copy(d.basePos).addScaledVector(d.slideVec, d.progress);
+          d.root.position.copy(d.basePos).addScaledVector(d.slideVec, state.progress);
         } else {
-          d.root.rotation.y = d.baseRotY + d.openAngleRad * d.progress;
+          d.root.rotation.y = d.baseRotY + d.openAngleRad * state.progress;
         }
         d.root.updateMatrixWorld(true);
         anyMoved = true;
@@ -104,7 +115,7 @@ export function createDoorSystem() {
     let best = null;
     let bestDist = Infinity;
     for (let i = 0; i < interactiveDoors.length; i++) {
-      const d = interactiveDoors[i];
+      const d = interactiveDoors[i].entry;
       if (!isDoorVisible(d)) continue;
       const visibleMeshes = d.meshes.filter((m) => m.visible);
       if (visibleMeshes.length === 0) continue;
@@ -119,8 +130,8 @@ export function createDoorSystem() {
 
   function resolvePlayerBoxCollisions(playerBox, playerCollider) {
     for (let i = 0; i < interactiveDoors.length; i++) {
-      const d = interactiveDoors[i];
-      if (d.progress > 0.45 || !isDoorVisible(d)) continue;
+      const { entry: d, state } = interactiveDoors[i];
+      if (state.progress > 0.45 || !isDoorVisible(d)) continue;
       if (playerBox.intersectsBox(d.box)) {
         d.box.getCenter(tmpCenter);
         tmpPush.set(playerCollider.start.x - tmpCenter.x, 0, playerCollider.start.z - tmpCenter.z);
@@ -137,6 +148,6 @@ export function createDoorSystem() {
     update,
     raycastHover,
     resolvePlayerBoxCollisions,
-    getDoors: () => interactiveDoors,
+    getDoors: () => interactiveDoors.map((d) => d.entry),
   };
 }

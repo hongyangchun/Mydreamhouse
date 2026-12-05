@@ -123,3 +123,21 @@ test('doorSystem ignores hidden doors for hover raycasting and closed-door colli
   ds.resolvePlayerBoxCollisions(playerBox, playerCollider);
   assert.ok(Math.hypot(playerCollider.start.x - 1.2, playerCollider.start.z - (-7.2)) > 0.01);
 });
+
+test('doorSystem exposes read-only door entries so external code cannot mutate progress or isOpen', () => {
+  const ds = createDoorSystem();
+  const node = new THREE.Group();
+  node.name = 'Door_ReadOnly_Test';
+  node.userData = { interactive_door: 'swing', door_open_deg: 90, door_label: '测试门' };
+  node.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.05)));
+
+  const entry = ds.registerDoor(node);
+  assert.throws(() => {
+    entry.progress = 0.5;
+  }, TypeError);
+  assert.throws(() => {
+    entry.isOpen = true;
+  }, TypeError);
+  assert.equal(entry.progress, 0);
+  assert.equal(entry.isOpen, false);
+});

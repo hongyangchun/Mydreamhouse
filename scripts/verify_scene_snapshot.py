@@ -54,6 +54,10 @@ def main():
                 preview = ", ".join(items[:30])
                 suffix = f" (+{len(items) - 30} more)" if len(items) > 30 else ""
                 print(f"  {label}: {preview}{suffix}", file=sys.stderr)
+        print(
+            "  Investigate diffs as regressions or spec data errors first; never regenerate tests/python/baselines/scene_objects.sha just to pass.",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     print(f"[SNAPSHOT OK] Verified {len(actual)} objects (0 diffs)")

@@ -14,6 +14,62 @@ const PUBLIC_HDRI_DIR = path.join(ROOT, 'web', 'public', 'hdri');
 
 const MAX_LINES_PER_MODULE = 320;
 const FORBIDDEN_LEGACY_TOKENS = ['[v6 Perf]', 'Pit_Step_', 'HerbTuft'];
+const HOT_LOOP_FN_RE = /(?:function\s+|\b)(update|updateWater|updateOrbitFly|updateCameraAnimation|resolveCollisions)\s*\([^)]*\)\s*\{/g;
+const HOT_LOOP_ALLOC_RE = /\bnew\s+THREE\.(Vector[234]|Box[23]|Matrix[34]|Quaternion|Euler|Color)\b/g;
+
+function extractBraceBlock(source, openBraceIdx) {
+  let depth = 0;
+  let i = openBraceIdx;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      i++;
+      while (i < source.length && source[i] !== quote) {
+        if (source[i] === '\\') i++;
+        i++;
+      }
+      i++;
+      continue;
+    }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return source.slice(openBraceIdx, i + 1);
+    }
+    i++;
+  }
+  return source.slice(openBraceIdx);
+}
+
+function checkHotLoopAllocations(rel, source, errors) {
+  HOT_LOOP_FN_RE.lastIndex = 0;
+  let m;
+  while ((m = HOT_LOOP_FN_RE.exec(source)) !== null) {
+    const fnName = m[1];
+    const openBraceIdx = m.index + m[0].length - 1;
+    const body = extractBraceBlock(source, openBraceIdx);
+    HOT_LOOP_ALLOC_RE.lastIndex = 0;
+    let alloc;
+    while ((alloc = HOT_LOOP_ALLOC_RE.exec(body)) !== null) {
+      errors.push(
+        `${rel}: \`${fnName}()\` allocates \`${alloc[0]}\` inside a per-frame hot loop (pre-allocate a scratch instance outside \`${fnName}()\` and reuse it)`
+      );
+    }
+  }
+}
 
 function collectJsFiles(dir) {
   const out = [];
@@ -54,16 +110,16 @@ function extractDataAttrs(html, attrName) {
   return values;
 }
 
-function assertSetsEqual(actualSet, expectedKeys, label, errors) {
+function assertSetsEqual(actualSet, expectedKeys, label, configModule, errors) {
   const expectedSet = new Set(expectedKeys);
   for (const v of actualSet) {
     if (!expectedSet.has(v)) {
-      errors.push(`HTML attribute ${label}="${v}" has no matching definition in presets.js`);
+      errors.push(`HTML attribute ${label}="${v}" has no matching definition in ${configModule}`);
     }
   }
   for (const v of expectedSet) {
     if (!actualSet.has(v)) {
-      errors.push(`presets.js key ${label}="${v}" is missing from web/index.html`);
+      errors.push(`${configModule} key ${label}="${v}" is missing from web/index.html`);
     }
   }
 }
@@ -114,6 +170,20 @@ function main() {
       }
     }
 
+    if (layer !== 'ui') {
+      if (/\.checked\b|\.getAttribute\(\s*['"]aria-/.test(source)) {
+        errors.push(`${rel}: non-UI layer must not infer state from DOM \`.checked\` or \`aria-*\` (read from state/viewerStore.js instead)`);
+      }
+    }
+
+    if (rel === 'world/environmentSystem.js') {
+      if (/\bnew\s+THREE\.(Points|BufferGeometry)\b/.test(source)) {
+        errors.push(`${rel}: particle systems must not live in environmentSystem.js (place them in world/atmosphereParticles.js or world/seasonalParticles.js)`);
+      }
+    }
+
+    checkHotLoopAllocations(rel, source, errors);
+
     const deps = new Set();
     for (const spec of extractImports(source)) {
       if (spec.startsWith('.')) {
@@ -158,14 +228,14 @@ function main() {
 
   // HTML <-> JS contract parity
   const html = fs.readFileSync(WEB_HTML, 'utf8');
-  assertSetsEqual(extractDataAttrs(html, 'data-nav-mode'), NAV_MODES, 'data-nav-mode', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-orbit-tool'), ORBIT_TOOLS, 'data-orbit-tool', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-season'), Object.keys(SEASONS), 'data-season', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-weather'), Object.keys(WEATHERS), 'data-weather', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-time-of-day'), Object.keys(TIMES_OF_DAY), 'data-time-of-day', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-estate-style'), Object.keys(ESTATE_STYLES), 'data-estate-style', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-plan-level'), Object.keys(PLAN_LEVELS), 'data-plan-level', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-nav-mode'), NAV_MODES, 'data-nav-mode', 'config/presets.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-orbit-tool'), ORBIT_TOOLS, 'data-orbit-tool', 'config/presets.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-season'), Object.keys(SEASONS), 'data-season', 'config/atmosphereConfig.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-weather'), Object.keys(WEATHERS), 'data-weather', 'config/atmosphereConfig.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-time-of-day'), Object.keys(TIMES_OF_DAY), 'data-time-of-day', 'config/atmosphereConfig.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-estate-style'), Object.keys(ESTATE_STYLES), 'data-estate-style', 'config/colorPalettes.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', 'config/presets.js', errors);
+  assertSetsEqual(extractDataAttrs(html, 'data-plan-level'), Object.keys(PLAN_LEVELS), 'data-plan-level', 'config/floorPlan.js', errors);
 
   // Time-of-day HDRI assets exist
   for (const [tod, cfg] of Object.entries(TIMES_OF_DAY)) {
