@@ -55,7 +55,6 @@
 | `renders/dream_house_tour_2min.mp4` | 1920×1080 / 24fps 2 分钟建筑巡礼成片：四向立面 + 四大风格锁定对比 + 45° 轴测剖切 + 室内动线 + 暮色星夜 |
 | `renders/stills/*.png` | 8 张 Cycles + HDRI 高清静帧渲染图 |
 | `web/` | Three.js + Vite 交互漫游源码、在线巡礼影院页（`public/tour.html`）及 Cloudflare Workers（`worker.js` / `wrangler.jsonc`） |
-| `docs/architecture/` | 架构全景图（`ARCHITECTURE.md`）、架构决策记录（`ADR.md`）与治理进度（`PROGRESS.md`） |
 | `scripts/` & `tests/` | 自动化架构防回归检查（`verify_all.sh`）、Blender 无头校验与 Python/JS 单元测试 |
 
 ## 本地运行与重新构建

@@ -2,7 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createLivingWorld } from '../src/world/livingWorld.js';
-import { WATERFOWL_SPECS } from '../src/config/presets.js';
+import { KOI_SPECS, WATERFOWL_SPECS } from '../src/config/presets.js';
+
+test('livingWorld spawns koi schools sharing materials by color and reusing geometries', () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1.5, 0.1, 200);
+  const orbit = { target: new THREE.Vector3(), update() {} };
+
+  createLivingWorld({ scene, camera, orbit });
+  const koiGroups = scene.children.filter((c) => c.isGroup);
+  assert.equal(koiGroups.length, KOI_SPECS.length);
+
+  const materials = new Set();
+  const geometries = new Set();
+  for (const g of koiGroups) {
+    for (const child of g.children) {
+      if (child.isMesh) {
+        materials.add(child.material);
+        geometries.add(child.geometry);
+      }
+    }
+  }
+  const uniqueColors = new Set(KOI_SPECS.map((s) => s.col));
+  assert.equal(materials.size, uniqueColors.size);
+  assert.equal(geometries.size, 2); // shared body + tail geometries
+});
 
 test('livingWorld animates swimming duck flock and 3 geese along lake trajectories', () => {
   const scene = new THREE.Scene();
