@@ -14,6 +14,17 @@ export function createDoorSystem() {
   const tmpCenter = new THREE.Vector3();
   const tmpPush = new THREE.Vector3();
 
+  function applyDoorTransform(entry, state) {
+    if (entry.kind === 'slide') {
+      entry.root.position.copy(entry.basePos).addScaledVector(entry.slideVec, state.progress);
+    } else {
+      entry.root.rotation.y = entry.baseRotY + entry.openAngleRad * state.progress;
+    }
+    entry.root.updateMatrixWorld(true);
+    entry.box.setFromObject(entry.root);
+    entry.box.expandByScalar(0.06);
+  }
+
   function registerDoor(node) {
     const kind = node.userData?.[USER_DATA_KEYS.interactiveDoor];
     if (!kind) return null;
@@ -53,15 +64,12 @@ export function createDoorSystem() {
     doorStates.set(doorEntry, state);
 
     if (state.isOpen) {
-      if (kind === 'slide') {
-        node.position.copy(doorEntry.basePos).add(slideVec);
-      } else {
-        node.rotation.y = doorEntry.baseRotY + doorEntry.openAngleRad;
-      }
+      applyDoorTransform(doorEntry, state);
+    } else {
+      node.updateMatrixWorld(true);
+      doorEntry.box.setFromObject(node);
+      doorEntry.box.expandByScalar(0.06);
     }
-    node.updateMatrixWorld(true);
-    doorEntry.box.setFromObject(node);
-    doorEntry.box.expandByScalar(0.06);
 
     interactiveDoors.push({ entry: doorEntry, state });
     return doorEntry;
@@ -142,9 +150,31 @@ export function createDoorSystem() {
     }
   }
 
+  function setDoorState(doorName, isOpen, instant = false) {
+    const rec = interactiveDoors.find((item) => item.entry.root.name === doorName);
+    if (!rec) return false;
+    rec.state.isOpen = Boolean(isOpen);
+    if (instant) {
+      rec.state.progress = rec.state.isOpen ? 1 : 0;
+      applyDoorTransform(rec.entry, rec.state);
+    }
+    return true;
+  }
+
+  function resetDoors() {
+    for (let i = 0; i < interactiveDoors.length; i++) {
+      const { entry, state } = interactiveDoors[i];
+      state.isOpen = INITIAL_OPEN_DOORS.has(entry.root.name);
+      state.progress = state.isOpen ? 1 : 0;
+      applyDoorTransform(entry, state);
+    }
+  }
+
   return {
     registerDoor,
     toggleDoor,
+    setDoorState,
+    resetDoors,
     update,
     raycastHover,
     resolvePlayerBoxCollisions,

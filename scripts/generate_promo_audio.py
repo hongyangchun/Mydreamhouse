@@ -1,6 +1,6 @@
 """
-Generate a clean 120.0-second pure-instrumental Zen background music track
-(/tmp/promo_audio_master.m4a) for the multi-angle architectural viewing tour:
+Generate a clean 150.0-second pure-instrumental Zen background music track
+(/tmp/promo_audio_master.m4a) for the 5-Act architectural viewing tour:
 - Zero voiceover narration
 - Gentle D-major pentatonic guzheng/ambient pad + soft breeze/rain shimmer
 - 44.1 kHz stereo AAC (160 kbps)
@@ -13,9 +13,9 @@ import subprocess
 import wave
 
 SAMPLE_RATE = 44100
-DURATION_SEC = 120.0
+DURATION_SEC = 150.0
 OUT_DIR = "/tmp/promo_audio"
-MUSIC_WAV = os.path.join(OUT_DIR, "music_zen_120s.wav")
+MUSIC_WAV = os.path.join(OUT_DIR, "music_zen_150s.wav")
 MASTER_M4A = "/tmp/promo_audio_master.m4a"
 
 
@@ -99,10 +99,11 @@ def _synth_zen_music() -> None:
 
         lp_l = 0.96 * lp_l + 0.04 * rng.uniform(-1.0, 1.0)
         lp_r = 0.96 * lp_r + 0.04 * rng.uniform(-1.0, 1.0)
-        amb_gain = 0.022
+        rain_env = math.sin(math.pi * (t - 140.5) / 5.0) if 140.5 <= t <= 145.5 else 0.0
+        amb_gain = 0.022 + 0.036 * max(0.0, rain_env)
 
-        fade_in = min(1.0, t / 2.0)
-        fade_out = min(1.0, (DURATION_SEC - t) / 3.5)
+        fade_in = min(1.0, t / 2.2)
+        fade_out = min(1.0, (DURATION_SEC - t) / 4.0)
         master_env = fade_in * fade_out
 
         left[i] = (left[i] + pad_val + lp_l * amb_gain) * master_env
@@ -127,7 +128,7 @@ def main():
     _synth_zen_music()
     subprocess.run([
         "ffmpeg", "-y", "-i", MUSIC_WAV,
-        "-filter_complex", "[0:a]alimiter=limit=0.88,atrim=0:120.0[aout]",
+        "-filter_complex", f"[0:a]alimiter=limit=0.88,atrim=0:{DURATION_SEC:.1f}[aout]",
         "-map", "[aout]",
         "-c:a", "aac", "-b:a", "160k", "-ar", str(SAMPLE_RATE), "-ac", "2",
         MASTER_M4A,

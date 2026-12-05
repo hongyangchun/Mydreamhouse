@@ -53,7 +53,8 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
     nextBucket.push(mergedMesh);
     collectionBuckets.set(colName, nextBucket);
 
-    originalMaterials.set(mergedMesh, { mat, isGlass, isWater: false });
+    const isFoliageCard = Boolean(originalMaterials.get(meshes[0])?.isFoliageCard || mat?.name?.includes('Foliage'));
+    originalMaterials.set(mergedMesh, { mat, isGlass, isWater: false, isFoliageCard });
     meshes.forEach((m) => {
       originalMaterials.delete(m);
       if (m.parent) m.parent.remove(m);

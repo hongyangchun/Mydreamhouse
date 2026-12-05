@@ -294,6 +294,7 @@ if (isPromoMode) {
     getSceneHandle: () => sceneHandle,
     getActiveAtmosphere: () => activeAtmosphere,
     applyAtmoChange,
+    applyCurrentAtmosphere,
     applyEstateStyle,
     applySceneVisibility,
   });

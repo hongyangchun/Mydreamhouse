@@ -109,6 +109,15 @@ test('materialEffects classifies materials, toggles clay/snow/seasons, and appli
   assert.equal(camphorMesh.visible, true);
   assert.equal(lotusMesh.visible, false);
 
+  // Clay mode preserves foliage alpha-cutout maps & alphaTest, then restores originals cleanly
+  const origCamphorMat = camphorMesh.material;
+  fx.setClayMode(true, springClear);
+  assert.notEqual(camphorMesh.material, origCamphorMat);
+  assert.equal(camphorMesh.material.map, broadleafTex);
+  assert.ok(camphorMesh.material.alphaTest > 0);
+  fx.setClayMode(false, springClear);
+  assert.equal(camphorMesh.material, origCamphorMat);
+
   // Style switching: Nordic uses teak wall map, Modern uses granite deck map, Tuscan uses red_tile roof map
   const slateTex = new THREE.Texture();
   const pavTex = new THREE.Texture();

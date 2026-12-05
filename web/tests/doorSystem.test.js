@@ -140,4 +140,22 @@ test('doorSystem exposes read-only door entries so external code cannot mutate p
   }, TypeError);
   assert.equal(entry.progress, 0);
   assert.equal(entry.isOpen, false);
+
+  // Encapsulated programmatic control (used by promo automation) works without mutating frozen entries
+  assert.equal(ds.setDoorState('Door_ReadOnly_Test', true, true), true);
+  assert.equal(entry.isOpen, true);
+  assert.equal(entry.progress, 1);
+  assert.ok(Math.abs(node.rotation.y - Math.PI / 2) < 1e-6);
+
+  assert.equal(ds.setDoorState('Door_ReadOnly_Test', false, false), true);
+  assert.equal(entry.isOpen, false);
+  assert.equal(entry.progress, 1);
+  for (let i = 0; i < 60; i++) ds.update(0.05);
+  assert.equal(entry.progress, 0);
+
+  assert.equal(ds.setDoorState('Door_ReadOnly_Test', true, true), true);
+  ds.resetDoors();
+  assert.equal(entry.isOpen, false);
+  assert.equal(entry.progress, 0);
+  assert.equal(ds.setDoorState('Door_NonExistent', true, true), false);
 });

@@ -108,3 +108,25 @@ test('optimizeStaticBatches only disposes geometries no surviving mesh still sha
   assert.equal(originalMaterials.has(detached), true);
   assert.equal(collectionBuckets.get('Ground_Floor').includes(doorLeaf), true);
 });
+
+test('optimizeStaticBatches preserves isFoliageCard flag on merged foliage batches', () => {
+  const scene = new THREE.Scene();
+  const foliageMat = new THREE.MeshStandardMaterial({ name: 'FoliageCamphor', map: new THREE.Texture() });
+  const m1 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), foliageMat);
+  const m2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), foliageMat);
+  scene.add(m1, m2);
+
+  const collectionBuckets = new Map([['Forest', [m1, m2]]]);
+  const originalMaterials = new Map([
+    [m1, { mat: foliageMat, isGlass: false, isWater: false, isFoliageCard: true }],
+    [m2, { mat: foliageMat, isGlass: false, isWater: false, isFoliageCard: true }],
+  ]);
+  const mergeCandidates = new Map([
+    [`Forest::${foliageMat.uuid}::0`, { colName: 'Forest', mat: foliageMat, isGlass: false, meshes: [m1, m2] }],
+  ]);
+
+  const res = optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials });
+  assert.equal(res.mergedBatchCount, 1);
+  const merged = collectionBuckets.get('Forest')[0];
+  assert.equal(originalMaterials.get(merged)?.isFoliageCard, true);
+});
