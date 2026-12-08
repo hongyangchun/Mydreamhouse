@@ -15,6 +15,22 @@
 
 > 五幕 15 镜建筑纪录片 · 深林私径晨雾抵达 · 素模转 PBR 横向擦除与四大风格演绎 · 二/一层立体剖切 · 室内交互推门漫游（客厅/餐厨/书房健身/主卧私汤/树屋吊桥） · 东园枯山水与西畔红亭瀑布 · 四季流转与细雨星夜流萤。
 
+## 125 秒「江南苏韵」AI 实景化 House Tour 成片（v2）
+
+[![江南苏韵 House Tour v2 十二镜抽帧总览](renders/tour_v2_contact_sheet.jpg)](renders/mydreamhouse_jiangnan_tour_2min_v2.mp4)
+
+- **仓库 67.6 MiB 江南苏韵成片下载**：[renders/mydreamhouse_jiangnan_tour_2min_v2.mp4](renders/mydreamhouse_jiangnan_tour_2min_v2.mp4)（`1280×720` / `16:9` / `24 fps` / `125.1s` / 禅意古筝纯音乐 + 自然环境音双轨混音）
+- **十二镜抽帧总览图**：[renders/tour_v2_contact_sheet.jpg](renders/tour_v2_contact_sheet.jpg)
+
+> **四幕十二镜江南苏韵巡礼**：北侧 67m 森林车道入户 → 南湖荷花栈桥乌篷小舟与白鹅绿头鸭 → 高空俯瞰合院全貌 → 二层 / 一层户型结构剖切 → 无柱壁炉客厅 / 临湖八人餐厅 / 二层雪松私汤 / 古樟树屋书房 → 东园竹林枯山水与紫藤茶亭 / 西畔双层飞檐八角红亭与九曲磨砂折桥 → 雨后初霁蓝调暮色收官。
+
+| | | |
+| :---: | :---: | :---: |
+| ![01 · 北林私家车道与车棚](renders/tour_v2_keyframes/01_forest_driveway.jpg)<br>`01` `00:00–00:05`<br>北林私家车道与车棚 | ![02 · 南湖荷花栈桥与白鹅鸭群](renders/tour_v2_keyframes/02_south_lake_pier.jpg)<br>`02` `00:05–00:17`<br>南湖荷花栈桥与白鹅鸭群 | ![03 · 南向全景航拍与早樱合院](renders/tour_v2_keyframes/03_aerial_overview.jpg)<br>`03` `00:17–00:22`<br>南向全景航拍与早樱合院 |
+| ![04 · 二层 L 型主卧与 U 型大露台剖切](renders/tour_v2_keyframes/04_2f_cutaway.jpg)<br>`04` `00:22–00:34`<br>二层 L 型主卧与 U 型大露台剖切 | ![05 · 一层 U 型合院全功能区剖切](renders/tour_v2_keyframes/05_1f_cutaway.jpg)<br>`05` `00:34–00:45`<br>一层 U 型合院全功能区剖切 | ![06 · 无柱客厅壁炉与雪松格栅移门](renders/tour_v2_keyframes/06_living_room_hearth.jpg)<br>`06` `00:45–00:57`<br>无柱客厅壁炉与雪松格栅移门 |
+| ![07 · 临湖胡桃木八人位餐厅](renders/tour_v2_keyframes/07_lakeside_dining.jpg)<br>`07` `00:57–01:08`<br>临湖胡桃木八人位餐厅 | ![08 · 二层雪松半露天青石私汤](renders/tour_v2_keyframes/08_private_onsen.jpg)<br>`08` `01:08–01:19`<br>二层雪松半露天青石私汤 | ![09 · 千年古樟八角树屋书房](renders/tour_v2_keyframes/09_camphor_treehouse.jpg)<br>`09` `01:19–01:31`<br>千年古樟八角树屋书房 |
+| ![10 · 东园枯山水与紫藤茶亭](renders/tour_v2_keyframes/10_east_wisteria_tea.jpg)<br>`10` `01:31–01:42`<br>东园枯山水与紫藤茶亭 | ![11 · 西畔双檐八角红亭与九曲折桥](renders/tour_v2_keyframes/11_west_red_pavilion.jpg)<br>`11` `01:42–01:53`<br>西畔双檐八角红亭与九曲折桥 | ![12 · 蓝调暮色庭院与袅袅炊烟](renders/tour_v2_keyframes/12_twilight_finale.jpg)<br>`12` `01:53–02:05`<br>蓝调暮色庭院与袅袅炊烟 |
+
 ## v9 全面升级核心亮点
 
 1. **方案 A「上坡下平」屋顶与 `254.6 m²` U 型屋顶大露台**：
@@ -54,6 +70,9 @@
 | `blender/` | 全流程参数化建模、材质、静帧与视频渲染、CAD 施工图 Python 模块 |
 | `renders/dream_house_tour_2min.mp4` | 1920×1080 / 24fps 150 秒五幕 15 镜建筑巡礼成片：深林抵达 + 素模转实景 + 四风格演绎 + 二/一层剖切 + 室内推门漫游 + 四季烟雨星夜 |
 | `renders/stills/*.png` | 8 张 Cycles + HDRI 高清静帧渲染图 |
+| `renders/mydreamhouse_jiangnan_tour_2min_v2.mp4` | 1280×720 / 24fps 125 秒「江南苏韵」AI 实景化四幕十二镜 House Tour 成片（v2） |
+| `renders/tour_v2_contact_sheet.jpg` | v2 十二镜抽帧 4×3 总览图（2560×1080） |
+| `renders/tour_v2_keyframes/` | v2 十二镜 1376×768 关键帧抽帧图 |
 | `web/` | Three.js + Vite 交互漫游源码、在线巡礼影院页（`public/tour.html`）及 Cloudflare Workers（`worker.js` / `wrangler.jsonc`） |
 | `scripts/` & `tests/` | 自动化架构防回归检查（`verify_all.sh`）、Blender 无头校验与 Python/JS 单元测试 |
 
