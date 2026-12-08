@@ -1,8 +1,13 @@
 import * as THREE from 'three';
-import { Water } from 'three/examples/jsm/objects/Water.js';
 import { NODE_NAMES } from '../config/sceneContract.js';
 import { createPaletteApplier } from './paletteApplier.js';
 import { createSeasonalBotany } from './seasonalBotany.js';
+import { applySurfaceEnhancements } from './macroNoise.js';
+import {
+  applyWetStoneCoping,
+  createNaturalLakeWater,
+  createOpticalWaterMaterial,
+} from './waterSystem.js';
 
 const SNOW_TINT_TOKENS = ['Roof', 'Grass', 'Moss', 'Leaf', 'Foliage', 'PavilionRed'];
 const SNOW_HEAVY_TOKENS = ['Roof', 'Grass', 'Moss'];
@@ -10,9 +15,43 @@ const RAIN_WET_TOKENS = ['Stone', 'Granite', 'Roof', 'Wood', 'Road', 'Plaster', 
 const NON_WATER_TOKENS = ['Foam', 'Stream', 'Weir'];
 const hasAny = (name, tokens) => tokens.some((t) => name.includes(t));
 
+export const ARCH_GLASS_CONFIG = Object.freeze({
+  color: '#c8dde2',
+  ior: 1.5,
+  specularIntensity: 0.9,
+  roughness: 0.055,
+  metalness: 0.0,
+  opacity: 0.22,
+  envMapIntensity: 2.0,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.04,
+});
+
+function upgradePhysicalGlass(sourceMat, glassCache) {
+  if (glassCache.has(sourceMat)) return glassCache.get(sourceMat);
+  const phys = new THREE.MeshPhysicalMaterial({
+    name: sourceMat.name || 'ArchGlass',
+    color: new THREE.Color(ARCH_GLASS_CONFIG.color),
+    ior: ARCH_GLASS_CONFIG.ior,
+    specularIntensity: ARCH_GLASS_CONFIG.specularIntensity,
+    roughness: ARCH_GLASS_CONFIG.roughness,
+    metalness: ARCH_GLASS_CONFIG.metalness,
+    transparent: true,
+    opacity: ARCH_GLASS_CONFIG.opacity,
+    envMapIntensity: ARCH_GLASS_CONFIG.envMapIntensity,
+    clearcoat: ARCH_GLASS_CONFIG.clearcoat,
+    clearcoatRoughness: ARCH_GLASS_CONFIG.clearcoatRoughness,
+    depthWrite: false,
+    side: sourceMat.side ?? THREE.FrontSide,
+  });
+  glassCache.set(sourceMat, phys);
+  return phys;
+}
+
 /**
- * Manage PBR material classification, water shaders/normal scrolling,
- * seasonal botany & snow tinting, rain wetness, emissive tuning, and clay override mode.
+ * Manage PBR material classification, optical water shaders, physical glazing,
+ * world-space macro anti-tiling, wet-stone coping, seasonal botany & snow tinting,
+ * rain wetness, emissive tuning, and clay override mode.
  */
 export function createMaterialEffects({ scene, sunLight, textureLoader = null }) {
   const originalMaterials = new Map();
@@ -21,6 +60,8 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   const fastWaterMaterials = [];
   const snowTintMaterials = new Map();
   const rainWetMaterials = new Map();
+  const glassMaterialCache = new Map();
+  const wetStoneMaterialCache = new Map();
   const paletteApplier = createPaletteApplier({ snowTintMaterials, rainWetMaterials, fastWaterMaterials });
   const seasonalBotany = createSeasonalBotany({ originalMaterials, snowTintMaterials });
 
@@ -57,6 +98,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   const tmpBox = new THREE.Box3();
   const tmpSize = new THREE.Vector3();
   const tmpCenter = new THREE.Vector3();
+  const tmpSunDir = new THREE.Vector3();
 
   function setupWaterMesh(mesh) {
     mesh.updateMatrixWorld(true);
@@ -65,57 +107,24 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     tmpBox.getCenter(tmpCenter);
 
     if (mesh.name === NODE_NAMES.naturalWater) {
-      const water = new Water(new THREE.PlaneGeometry(tmpSize.x, tmpSize.z), {
-        textureWidth: 512, textureHeight: 512, waterNormals: waterNormalTex,
-        sunDirection: sunLight.position.clone().normalize(),
-        sunColor: 0xfff5e2, waterColor: 0x0a3c48, distortionScale: 2.6, fog: true,
-      });
-      if (water.material?.uniforms?.size) water.material.uniforms.size.value = 1.65;
-      water.rotation.x = -Math.PI / 2;
-      water.position.copy(tmpCenter);
+      const water = createNaturalLakeWater({ size: tmpSize, center: tmpCenter, waterNormalTex, sunLight });
       scene.add(water);
       threeWaterObjects.push(water);
       mesh.visible = false;
       return;
     }
 
-    const isArtLake = mesh.name.includes('Artificial');
-    const isMirrorPool = mesh.name.includes('MirrorPool');
-    const isFastFlow = mesh.name.includes('Onsen2F_Water') || mesh.name.includes('BambooFountain_Water');
-    const fixedColor = isMirrorPool ? 0x06232a
-      : mesh.name.includes('Onsen2F_Water') ? 0x0f4c52
-        : mesh.name.includes('BambooFountain_Water') ? 0x105560 : null;
-    const defaultColor = isArtLake ? 0x136874 : 0x0e4d57;
-
-    const normCopy = waterNormalTex.clone();
-    normCopy.wrapS = normCopy.wrapT = THREE.RepeatWrapping;
-    normCopy.repeat.set(Math.max(2, tmpSize.x * 0.65), Math.max(2, tmpSize.z * 0.65));
-    normCopy.needsUpdate = true;
-
-    const normScale = isMirrorPool ? 0.18 : 0.34;
-    const fastMat = new THREE.MeshStandardMaterial({
-      color: fixedColor ?? defaultColor,
-      roughness: isMirrorPool ? 0.04 : 0.05,
-      metalness: 0.14,
-      envMapIntensity: 2.0,
-      normalMap: normCopy,
-      normalScale: new THREE.Vector2(normScale, normScale),
-      transparent: true,
-      opacity: isMirrorPool ? 0.90 : 0.84,
-      side: THREE.DoubleSide,
+    const entry = createOpticalWaterMaterial({
+      meshName: mesh.name,
+      size: tmpSize,
+      center: tmpCenter,
+      waterNormalTex,
     });
-    mesh.material = fastMat;
+    mesh.material = entry.mat;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
-    fastWaterMaterials.push({
-      mat: fastMat,
-      speedX: isFastFlow ? 0.18 : 0.045,
-      speedY: isFastFlow ? -0.14 : 0.032,
-      fixedColor,
-      defaultColor,
-      isArtLake,
-    });
-    originalMaterials.set(mesh, { mat: fastMat, isGlass: false, isWater: true });
+    fastWaterMaterials.push(entry);
+    originalMaterials.set(mesh, { mat: entry.mat, isGlass: false, isWater: true });
   }
 
   function registerMeshMaterial(mesh) {
@@ -135,18 +144,22 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
 
     mesh.castShadow = mesh.receiveShadow = !isGlass;
     if (isGlass && mat) {
-      Object.assign(mat, { transparent: true, opacity: 0.25, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false });
+      mesh.material = upgradePhysicalGlass(mat, glassMaterialCache);
     } else if (isFoliageCard && mat) {
       Object.assign(mat, { alphaTest: 0.42, transparent: false, depthWrite: true, side: THREE.DoubleSide, roughness: 0.80, metalness: 0.0 });
       if (!snowTintMaterials.has(mat)) snowTintMaterials.set(mat, mat.color.clone());
+      applySurfaceEnhancements(mat, { enableHeightFog: true });
     } else if (mat) {
-      if (mat.emissive && mat.emissive.getHex() !== 0) emissiveMaterials.push(mat);
-      if (mat.color && hasAny(matName, SNOW_TINT_TOKENS) && !snowTintMaterials.has(mat)) {
-        snowTintMaterials.set(mat, mat.color.clone());
+      const isWetCoping = applyWetStoneCoping(mesh, wetStoneMaterialCache);
+      const activeMat = mesh.material;
+      if (activeMat.emissive && activeMat.emissive.getHex() !== 0) emissiveMaterials.push(activeMat);
+      if (activeMat.color && hasAny(matName, SNOW_TINT_TOKENS) && !snowTintMaterials.has(activeMat)) {
+        snowTintMaterials.set(activeMat, activeMat.color.clone());
       }
-      if (typeof mat.roughness === 'number' && hasAny(matName, RAIN_WET_TOKENS) && !rainWetMaterials.has(mat)) {
-        rainWetMaterials.set(mat, mat.roughness);
+      if (!isWetCoping && typeof activeMat.roughness === 'number' && hasAny(matName, RAIN_WET_TOKENS) && !rainWetMaterials.has(activeMat)) {
+        rainWetMaterials.set(activeMat, activeMat.roughness);
       }
+      applySurfaceEnhancements(activeMat, { enableHeightFog: true });
     }
 
     paletteApplier.registerPaletteMaterial(mesh, mesh.material, isGlass);
@@ -191,16 +204,19 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
         : name.includes('EVCharger') ? 2.4 : atmoCfg.lampEmissive;
     });
 
-    const sunDir = sunLight.position.clone().normalize();
+    tmpSunDir.copy(sunLight.position).normalize();
     threeWaterObjects.forEach((w) => {
       const u = w.material?.uniforms;
       if (!u) return;
-      u.sunDirection.value.copy(sunDir);
+      u.sunDirection.value.copy(tmpSunDir);
       u.sunColor.value.set(atmoCfg.sunColor);
       u.waterColor.value.setHex(w.userData?.fixedColor ?? atmoCfg.waterColor);
     });
     fastWaterMaterials.forEach((fw) => {
       if (!fw.fixedColor) fw.mat.color.setHex(atmoCfg.fastWaterColor ?? fw.defaultColor);
+      if (fw.uniforms?.uSunColor && atmoCfg.sunColor) {
+        fw.uniforms.uSunColor.value.set(atmoCfg.sunColor);
+      }
     });
   }
 
@@ -212,6 +228,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     }
     for (let i = 0; i < fastWaterMaterials.length; i++) {
       const fw = fastWaterMaterials[i];
+      if (fw.uniforms?.uWaterTime) fw.uniforms.uWaterTime.value += dt;
       if (!fw.mat.normalMap) continue;
       fw.mat.normalMap.offset.x = (fw.mat.normalMap.offset.x + dt * fw.speedX) % 1.0;
       fw.mat.normalMap.offset.y = (fw.mat.normalMap.offset.y + dt * fw.speedY) % 1.0;

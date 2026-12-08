@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { POST_PROCESSING_CONFIG, createPostProcessingPipeline } from './postProcessing.js';
 
 /**
  * Encapsulate Three.js renderer, scene, camera, post-processing bloom composer,
@@ -13,8 +11,9 @@ export function createRendererContext(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMapping = POST_PROCESSING_CONFIG.toneMapping;
+  renderer.toneMappingExposure = POST_PROCESSING_CONFIG.defaultExposure;
+  renderer.outputColorSpace = POST_PROCESSING_CONFIG.outputColorSpace;
   Object.assign(renderer.shadowMap, { enabled: true, type: THREE.PCFSoftShadowMap, autoUpdate: false, needsUpdate: true });
 
   const scene = new THREE.Scene();
@@ -24,10 +23,14 @@ export function createRendererContext(canvas) {
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1200);
   camera.position.set(-19.5, 18.5, 25.5);
 
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.14, 0.45, 1.05);
-  composer.addPass(bloomPass);
+  const post = createPostProcessingPipeline({
+    renderer,
+    scene,
+    camera,
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
+  const { composer, bloomPass } = post;
 
   const orbit = new OrbitControls(camera, renderer.domElement);
   Object.assign(orbit, {
@@ -113,12 +116,12 @@ export function createRendererContext(canvas) {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setSize(window.innerWidth, window.innerHeight);
+    post.setSize(window.innerWidth, window.innerHeight);
   }
   window.addEventListener('resize', handleResize);
 
   return {
-    renderer, scene, camera, composer, bloomPass, orbit, pointerLock,
+    renderer, scene, camera, composer, bloomPass, post, orbit, pointerLock,
     setOrbitTool, animateCameraTo, updateCameraAnimation, clampCameraGround, applyLookDelta,
     requestPointerLock, alignOrbitToCamera,
     hasCameraAnimation: () => cameraAnim !== null,
@@ -131,7 +134,7 @@ export function createRendererContext(canvas) {
       window.removeEventListener('resize', handleResize);
       orbit.dispose();
       pointerLock.dispose();
-      composer.dispose();
+      post.dispose();
       renderer.dispose();
     },
   };
