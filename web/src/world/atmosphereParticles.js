@@ -1,19 +1,7 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
 import { composeAtmosphere } from '../config/atmosphereConfig.js';
-
-function createSoftGlowSpriteTexture(innerRgba, outerRgba) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
-  grad.addColorStop(0, innerRgba);
-  grad.addColorStop(0.55, innerRgba.replace(/[\d.]+\)$/, '0.35)'));
-  grad.addColorStop(1, outerRgba);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
-}
+import { createFeatheredMistTexture, createSoftGlowSpriteTexture } from './particleTextures.js';
 
 function createPointCloud(scene, positions, materialOpts, { colors = null, visible = false } = {}) {
   const geom = new THREE.BufferGeometry();
@@ -56,10 +44,10 @@ function stepFallingField(field, dt, elapsed, { minY, dxFn, dzFn }) {
   attr.needsUpdate = true;
 }
 
-function createRisingSprites(scene, count, innerRgba, outerRgba, makeData) {
-  const tex = createSoftGlowSpriteTexture(innerRgba, outerRgba);
+function createRisingSprites(scene, count, tex, makeData) {
   return Array.from({ length: count }, (_, i) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.0, depthWrite: false }));
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.0, depthWrite: false });
+    const sp = new THREE.Sprite(mat);
     scene.add(sp);
     return { sp, t: i / count, ...makeData(i) };
   });
@@ -155,9 +143,22 @@ export function createAtmosphereParticles({ scene }) {
     colors: leafCol,
   });
 
-  // Chimney Smoke & Onsen Steam
-  const smokeSprites = createRisingSprites(scene, 24, 'rgba(242, 246, 250, 0.52)', 'rgba(242, 246, 250, 0.0)', () => ({ drift: randRange(0.45) }));
-  const steamSprites = createRisingSprites(scene, 14, 'rgba(255, 255, 255, 0.42)', 'rgba(255, 255, 255, 0.0)', () => ({ ox: randRange(1.6), oz: randRange(1.4) }));
+  // Chimney Smoke, Feathered Onsen Steam & Low Lake Mist Billboards
+  const smokeTex = createFeatheredMistTexture('238, 242, 247');
+  const steamTex = createFeatheredMistTexture('252, 249, 244');
+  const lakeMistTex = createFeatheredMistTexture('236, 243, 248');
+  const smokeSprites = createRisingSprites(scene, 20, smokeTex, (i) => ({ drift: randRange(0.55), rot: (i * 0.7) % 6.28 }));
+  const steamSprites = createRisingSprites(scene, 12, steamTex, (i) => ({
+    ox: randRange(1.45), oz: randRange(1.25), rot: (i * 1.1) % 6.28,
+  }));
+  const lakeMistSprites = createRisingSprites(scene, 10, lakeMistTex, (i) => ({
+    bx: -20 + i * 4.4 + randRange(1.6),
+    by: -0.52 + (i % 3) * 0.24,
+    bz: 20.5 + (i % 4) * 3.8 + randRange(1.5),
+    sx: 6.2 + (i % 3) * 2.1,
+    sy: 1.55 + (i % 2) * 0.45,
+    phase: i * 0.9,
+  }));
 
   // Drizzle Streaks & Water Ripples
   const rainCount = 850;
@@ -213,20 +214,37 @@ export function createAtmosphereParticles({ scene }) {
 
     for (let i = 0; i < smokeSprites.length; i++) {
       const s = smokeSprites[i];
-      s.t = (s.t + dt * 0.16) % 1.0;
-      const p = s.t, sc = 0.32 + p * 1.85;
-      s.sp.position.set(chimneyX + p * 1.45 + Math.sin(p * 5 + i) * 0.18 + s.drift * p, chimneyY + p * 5.2, chimneyZ - p * 1.15);
-      s.sp.scale.set(sc, sc, 1);
-      s.sp.material.opacity = Math.sin(p * Math.PI) * activeAtmo.smokeVisibility;
+      s.t = (s.t + dt * 0.14) % 1.0;
+      const p = s.t, sc = 0.48 + p * 2.25;
+      s.sp.position.set(chimneyX + p * 1.55 + Math.sin(p * 4.5 + i) * 0.22 + s.drift * p, chimneyY + p * 5.2, chimneyZ - p * 1.2);
+      s.sp.scale.set(sc * 1.18, sc * 0.92, 1);
+      s.sp.material.rotation = s.rot + p * 0.45;
+      s.sp.material.opacity = Math.sin(p * Math.PI) * activeAtmo.smokeVisibility * 0.72;
     }
 
     for (let i = 0; i < steamSprites.length; i++) {
       const s = steamSprites[i];
-      s.t = (s.t + dt * 0.24) % 1.0;
-      const p = s.t, sc = 0.45 + p * 1.15;
-      s.sp.position.set(onsenX + s.ox + Math.sin(elapsed + i) * 0.14, onsenY + p * 1.55, onsenZ + s.oz + Math.cos(elapsed * 0.8 + i) * 0.12);
-      s.sp.scale.set(sc, sc, 1);
-      s.sp.material.opacity = Math.sin(p * Math.PI) * activeAtmo.steamVisibility;
+      s.t = (s.t + dt * 0.19) % 1.0;
+      const p = s.t, sc = 0.55 + p * 1.35;
+      s.sp.position.set(
+        onsenX + s.ox + Math.sin(elapsed * 0.7 + i) * 0.22 + p * 0.35,
+        onsenY + 0.08 + p * 1.45,
+        onsenZ + s.oz + Math.cos(elapsed * 0.55 + i) * 0.18
+      );
+      s.sp.scale.set(sc * 1.35, sc * 0.82, 1);
+      s.sp.material.rotation = s.rot + p * 0.35;
+      s.sp.material.opacity = Math.sin(p * Math.PI) * activeAtmo.steamVisibility * 0.58;
+    }
+
+    const lakeMistAlpha = activeAtmo.weather === 'mist'
+      ? 0.26 : (activeAtmo.timeOfDay === 'morning' || activeAtmo.timeOfDay === 'sunset') && !activeAtmo.isRain ? 0.14 : 0.0;
+    for (let i = 0; i < lakeMistSprites.length; i++) {
+      const m = lakeMistSprites[i];
+      m.sp.visible = lakeMistAlpha > 0.005;
+      if (!m.sp.visible) continue;
+      m.sp.position.set(m.bx + Math.sin(elapsed * 0.16 + m.phase) * 1.8, m.by + Math.sin(elapsed * 0.22 + m.phase) * 0.12, m.bz);
+      m.sp.scale.set(m.sx, m.sy, 1);
+      m.sp.material.opacity = lakeMistAlpha * (0.72 + 0.28 * Math.sin(elapsed * 0.25 + m.phase));
     }
 
     if (fireflyPoints.visible) {

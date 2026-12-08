@@ -23,7 +23,7 @@ export const BOOKMARKS = {
 
 export const PRACTICAL_LIGHTS = [
   { pos: LANDMARKS.livingFireplace, baseIntensity: 13.0, distance: 15, color: '#ff7d29', fireFlicker: true },
-  { pos: [-2.2, 3.1, -9.5], baseIntensity: 8.5, distance: 24, color: '#ffba66', fireFlicker: false },
+  { pos: [-2.2, 2.65, -9.5], baseIntensity: 8.5, distance: 24, color: '#ffba66', fireFlicker: false },
   { pos: [-2.4, 6.4, -10.6], baseIntensity: 8.5, distance: 22, color: '#ffba66', fireFlicker: false },
   { pos: [2.5, 6.4, -9.4], baseIntensity: 7.5, distance: 22, color: '#ffba66', fireFlicker: false },
   { pos: [LANDMARKS.pavilion[0], 2.5, LANDMARKS.pavilion[2]], baseIntensity: 10.0, distance: 22, color: '#ffba66', fireFlicker: false },

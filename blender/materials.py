@@ -77,6 +77,23 @@ def _ensure_clay_material() -> bpy.types.Material:
     return clay
 
 
+def _ensure_gltf_output_group():
+    """Create or reuse Blender's glTF Material Output node group with an Occlusion input."""
+    group = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.get("glTF Settings")
+    if group is None:
+        group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+    if hasattr(group, "interface"):
+        has_occ = any(
+            getattr(item, "name", None) == "Occlusion" and getattr(item, "in_out", None) == "INPUT"
+            for item in group.interface.items_tree
+        )
+        if not has_occ:
+            group.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    elif "Occlusion" not in group.inputs:
+        group.inputs.new("NodeSocketFloat", "Occlusion")
+    return group
+
+
 def make_textured_mat(
     name: str,
     tex_slot: str,
@@ -87,11 +104,17 @@ def make_textured_mat(
     metallic: float = 0.0,
     normal_strength: float = 0.75,
     subsurface: float = 0.0,
+    coat: float = 0.0,
+    specular: float = 0.45,
 ) -> bpy.types.Material:
     mat, nt, bsdf = _new_mat(name, is_textured=True)
     set_bsdf_input(bsdf, "Base Color", (*fallback_color[:3], 1.0))
     set_bsdf_input(bsdf, "Roughness", roughness)
     set_bsdf_input(bsdf, "Metallic", metallic)
+    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], specular)
+    if coat > 0.0:
+        set_bsdf_input(bsdf, ["Coat Weight", "Clearcoat"], coat)
+        set_bsdf_input(bsdf, ["Coat Roughness", "Clearcoat Roughness"], 0.16)
     if subsurface > 0.0:
         set_bsdf_input(bsdf, ["Subsurface Weight", "Subsurface"], subsurface)
 
@@ -127,6 +150,14 @@ def make_textured_mat(
         nmap.inputs["Strength"].default_value = normal_strength
         nt.links.new(tex_n.outputs["Color"], nmap.inputs["Color"])
         nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+    tex_ao = _add_tex("ao", "Non-Color", -580)
+    if tex_ao is not None:
+        gltf_out = nt.nodes.new("ShaderNodeGroup")
+        gltf_out.node_tree = _ensure_gltf_output_group()
+        gltf_out.location = (200, -480)
+        if "Occlusion" in gltf_out.inputs:
+            nt.links.new(tex_ao.outputs["Color"], gltf_out.inputs["Occlusion"])
 
     return mat
 
@@ -292,35 +323,35 @@ _EMISSIVE_SPECS = (
 def build_materials() -> dict:
     # Direct `make_textured_mat` calls keep texture-slot parity AST-checked by `check_architecture.py`
     mats = {
-        "plaster_white": make_textured_mat("PlasterWhite", "plaster", (0.91, 0.89, 0.85), uv_scale=0.65, tint=(0.97, 0.95, 0.91), normal_strength=0.45),
-        "plaster_interior": make_textured_mat("PlasterInterior", "plaster", (0.93, 0.91, 0.87), uv_scale=0.65, tint=(0.98, 0.96, 0.93), normal_strength=0.35),
-        "plinth_granite": make_textured_mat("PlinthGranite", "granite", (0.30, 0.31, 0.32), uv_scale=0.8, tint=(0.65, 0.66, 0.68), normal_strength=0.75),
-        "roof_slate": make_textured_mat("RoofSlateTile", "roof_tile", (0.14, 0.15, 0.18), uv_scale=1.15, tint=(0.55, 0.56, 0.62), normal_strength=0.95),
-        "roof_ridge": make_textured_mat("RoofRidgeDark", "granite", (0.11, 0.12, 0.15), uv_scale=1.0, tint=(0.30, 0.31, 0.36), normal_strength=0.60),
-        "raked_gravel": make_textured_mat("ZenRakedGravel", "granite", (0.83, 0.81, 0.77), uv_scale=2.4, tint=(0.95, 0.93, 0.89), roughness=0.92, normal_strength=0.62),
-        "pavilion_red": make_textured_mat("PavilionRedTile", "red_tile", (0.62, 0.16, 0.11), uv_scale=1.4, tint=(0.95, 0.42, 0.32), normal_strength=0.95),
-        "wood_walnut": make_textured_mat("WoodWalnut", "wood_dark", (0.22, 0.13, 0.08), uv_scale=1.0, tint=(0.78, 0.68, 0.58), normal_strength=0.55),
-        "wood_teak": make_textured_mat("WoodTeakDeck", "wood_teak", (0.44, 0.28, 0.16), uv_scale=0.9, tint=(0.92, 0.78, 0.62), normal_strength=0.75),
-        "wood_cedar": make_textured_mat("WoodCedar", "wood_teak", (0.50, 0.32, 0.18), uv_scale=1.1, tint=(1.0, 0.82, 0.64), normal_strength=0.65),
-        "wood_oak_floor": make_textured_mat("WoodOakFloor", "wood_oak", (0.55, 0.40, 0.25), uv_scale=0.85, tint=(0.95, 0.88, 0.78), normal_strength=0.45),
-        "bark": make_textured_mat("TreeBark", "bark", (0.20, 0.14, 0.10), uv_scale=1.1, tint=(0.75, 0.68, 0.60), roughness=0.90, normal_strength=1.15),
-        "bark_birch": make_textured_mat("TreeBarkPale", "bark", (0.44, 0.39, 0.34), uv_scale=1.2, tint=(0.95, 0.90, 0.84), roughness=0.88, normal_strength=0.95),
-        "bark_cherry": make_textured_mat("TreeBarkCherry", "bark", (0.24, 0.13, 0.12), uv_scale=1.2, tint=(0.58, 0.36, 0.34), roughness=0.72, normal_strength=0.95),
-        "wisteria_vine": make_textured_mat("WisteriaVineBark", "bark", (0.26, 0.21, 0.16), uv_scale=1.6, tint=(0.68, 0.60, 0.50), roughness=0.88, normal_strength=1.0),
-        "grass_lawn": make_textured_mat("GrassLawn", "grass", (0.16, 0.34, 0.11), uv_scale=0.42, tint=(0.78, 0.92, 0.68), normal_strength=0.80),
-        "grass_wild": make_textured_mat("GrassWild", "grass", (0.12, 0.26, 0.09), uv_scale=0.22, tint=(0.64, 0.78, 0.56), normal_strength=0.90),
-        "mud_bed": make_textured_mat("LakeBed", "rock", (0.13, 0.11, 0.09), uv_scale=0.35, tint=(0.35, 0.32, 0.26), normal_strength=0.90),
-        "bluestone": make_textured_mat("BluestonePaver", "stone_path", (0.34, 0.36, 0.38), uv_scale=0.85, tint=(0.74, 0.77, 0.80), normal_strength=0.85),
-        "boulder_rock": make_textured_mat("BoulderRock", "rock", (0.28, 0.28, 0.26), uv_scale=0.75, tint=(0.72, 0.74, 0.70), normal_strength=1.10),
-        "asphalt_road": make_textured_mat("AsphaltRoad", "asphalt", (0.16, 0.16, 0.17), uv_scale=0.55, tint=(0.65, 0.65, 0.67), normal_strength=0.75),
-        "travertine": make_textured_mat("TravertineStone", "granite", (0.78, 0.74, 0.66), uv_scale=0.9, tint=(0.98, 0.94, 0.86), normal_strength=0.40),
-        "marble_white": make_textured_mat("MarbleWhite", "marble", (0.90, 0.90, 0.88), uv_scale=0.7, tint=(0.98, 0.98, 0.97), roughness=0.18, normal_strength=0.22),
-        "tile_bath": make_textured_mat("TileBathGrey", "granite", (0.64, 0.65, 0.64), uv_scale=1.1, tint=(0.86, 0.86, 0.85), roughness=0.32, normal_strength=0.35),
-        "fabric_linen": make_textured_mat("FabricLinen", "fabric", (0.84, 0.81, 0.75), uv_scale=3.0, tint=(0.86, 0.83, 0.77), roughness=0.88, normal_strength=0.45),
-        "fabric_charcoal": make_textured_mat("FabricCharcoal", "fabric", (0.20, 0.21, 0.23), uv_scale=3.0, tint=(0.24, 0.25, 0.27), roughness=0.86, normal_strength=0.45),
-        "fabric_sage": make_textured_mat("FabricSage", "fabric", (0.34, 0.42, 0.36), uv_scale=3.0, tint=(0.38, 0.46, 0.40), roughness=0.86, normal_strength=0.45),
-        "fabric_terracotta": make_textured_mat("FabricTerracotta", "fabric", (0.62, 0.28, 0.18), uv_scale=3.0, tint=(0.66, 0.32, 0.22), roughness=0.86, normal_strength=0.45),
-        "art_ink": make_textured_mat("ArtInkCanvas", "marble", (0.84, 0.81, 0.76), uv_scale=0.5, tint=(0.80, 0.78, 0.72), roughness=0.75, normal_strength=0.15),
+        "plaster_white": make_textured_mat("PlasterWhite", "plaster", (0.91, 0.89, 0.85), uv_scale=0.65, tint=(0.97, 0.95, 0.91), roughness=0.86, normal_strength=0.45, specular=0.32),
+        "plaster_interior": make_textured_mat("PlasterInterior", "plaster", (0.93, 0.91, 0.87), uv_scale=0.65, tint=(0.98, 0.96, 0.93), roughness=0.84, normal_strength=0.35, specular=0.32),
+        "plinth_granite": make_textured_mat("PlinthGranite", "granite", (0.30, 0.31, 0.32), uv_scale=0.8, tint=(0.65, 0.66, 0.68), roughness=0.72, normal_strength=0.75, specular=0.42),
+        "roof_slate": make_textured_mat("RoofSlateTile", "roof_tile", (0.14, 0.15, 0.18), uv_scale=1.15, tint=(0.55, 0.56, 0.62), roughness=0.68, normal_strength=0.95, specular=0.46),
+        "roof_ridge": make_textured_mat("RoofRidgeDark", "granite", (0.11, 0.12, 0.15), uv_scale=1.0, tint=(0.30, 0.31, 0.36), roughness=0.66, normal_strength=0.60, specular=0.44),
+        "raked_gravel": make_textured_mat("ZenRakedGravel", "granite", (0.83, 0.81, 0.77), uv_scale=2.4, tint=(0.95, 0.93, 0.89), roughness=0.92, normal_strength=0.62, specular=0.28),
+        "pavilion_red": make_textured_mat("PavilionRedTile", "red_tile", (0.62, 0.16, 0.11), uv_scale=1.4, tint=(0.95, 0.42, 0.32), roughness=0.58, normal_strength=0.95, coat=0.14, specular=0.48),
+        "wood_walnut": make_textured_mat("WoodWalnut", "wood_dark", (0.22, 0.13, 0.08), uv_scale=1.0, tint=(0.78, 0.68, 0.58), roughness=0.46, normal_strength=0.55, coat=0.18, specular=0.46),
+        "wood_teak": make_textured_mat("WoodTeakDeck", "wood_teak", (0.44, 0.28, 0.16), uv_scale=0.9, tint=(0.92, 0.78, 0.62), roughness=0.68, normal_strength=0.75, specular=0.40),
+        "wood_cedar": make_textured_mat("WoodCedar", "wood_teak", (0.50, 0.32, 0.18), uv_scale=1.1, tint=(1.0, 0.82, 0.64), roughness=0.64, normal_strength=0.65, specular=0.40),
+        "wood_oak_floor": make_textured_mat("WoodOakFloor", "wood_oak", (0.55, 0.40, 0.25), uv_scale=0.85, tint=(0.95, 0.88, 0.78), roughness=0.48, normal_strength=0.45, coat=0.14, specular=0.45),
+        "bark": make_textured_mat("TreeBark", "bark", (0.20, 0.14, 0.10), uv_scale=1.1, tint=(0.75, 0.68, 0.60), roughness=0.90, normal_strength=1.15, specular=0.25),
+        "bark_birch": make_textured_mat("TreeBarkPale", "bark", (0.44, 0.39, 0.34), uv_scale=1.2, tint=(0.95, 0.90, 0.84), roughness=0.88, normal_strength=0.95, specular=0.28),
+        "bark_cherry": make_textured_mat("TreeBarkCherry", "bark", (0.24, 0.13, 0.12), uv_scale=1.2, tint=(0.58, 0.36, 0.34), roughness=0.72, normal_strength=0.95, specular=0.32),
+        "wisteria_vine": make_textured_mat("WisteriaVineBark", "bark", (0.26, 0.21, 0.16), uv_scale=1.6, tint=(0.68, 0.60, 0.50), roughness=0.88, normal_strength=1.0, specular=0.26),
+        "grass_lawn": make_textured_mat("GrassLawn", "grass", (0.16, 0.34, 0.11), uv_scale=0.42, tint=(0.78, 0.92, 0.68), roughness=0.88, normal_strength=0.80, specular=0.26),
+        "grass_wild": make_textured_mat("GrassWild", "grass", (0.12, 0.26, 0.09), uv_scale=0.22, tint=(0.64, 0.78, 0.56), roughness=0.90, normal_strength=0.90, specular=0.24),
+        "mud_bed": make_textured_mat("LakeBed", "rock", (0.13, 0.11, 0.09), uv_scale=0.35, tint=(0.35, 0.32, 0.26), roughness=0.88, normal_strength=0.90, specular=0.30),
+        "bluestone": make_textured_mat("BluestonePaver", "stone_path", (0.34, 0.36, 0.38), uv_scale=0.85, tint=(0.74, 0.77, 0.80), roughness=0.74, normal_strength=0.85, specular=0.42),
+        "boulder_rock": make_textured_mat("BoulderRock", "rock", (0.28, 0.28, 0.26), uv_scale=0.75, tint=(0.72, 0.74, 0.70), roughness=0.82, normal_strength=1.10, specular=0.34),
+        "asphalt_road": make_textured_mat("AsphaltRoad", "asphalt", (0.16, 0.16, 0.17), uv_scale=0.55, tint=(0.65, 0.65, 0.67), roughness=0.84, normal_strength=0.75, specular=0.34),
+        "travertine": make_textured_mat("TravertineStone", "granite", (0.78, 0.74, 0.66), uv_scale=0.9, tint=(0.98, 0.94, 0.86), roughness=0.52, normal_strength=0.40, coat=0.10, specular=0.46),
+        "marble_white": make_textured_mat("MarbleWhite", "marble", (0.90, 0.90, 0.88), uv_scale=0.7, tint=(0.98, 0.98, 0.97), roughness=0.20, normal_strength=0.22, coat=0.24, specular=0.52),
+        "tile_bath": make_textured_mat("TileBathGrey", "granite", (0.64, 0.65, 0.64), uv_scale=1.1, tint=(0.86, 0.86, 0.85), roughness=0.34, normal_strength=0.35, coat=0.12, specular=0.48),
+        "fabric_linen": make_textured_mat("FabricLinen", "fabric", (0.84, 0.81, 0.75), uv_scale=3.0, tint=(0.86, 0.83, 0.77), roughness=0.90, normal_strength=0.45, specular=0.22),
+        "fabric_charcoal": make_textured_mat("FabricCharcoal", "fabric", (0.20, 0.21, 0.23), uv_scale=3.0, tint=(0.24, 0.25, 0.27), roughness=0.88, normal_strength=0.45, specular=0.22),
+        "fabric_sage": make_textured_mat("FabricSage", "fabric", (0.34, 0.42, 0.36), uv_scale=3.0, tint=(0.38, 0.46, 0.40), roughness=0.88, normal_strength=0.45, specular=0.22),
+        "fabric_terracotta": make_textured_mat("FabricTerracotta", "fabric", (0.62, 0.28, 0.18), uv_scale=3.0, tint=(0.66, 0.32, 0.22), roughness=0.88, normal_strength=0.45, specular=0.22),
+        "art_ink": make_textured_mat("ArtInkCanvas", "marble", (0.84, 0.81, 0.76), uv_scale=0.5, tint=(0.80, 0.78, 0.72), roughness=0.78, normal_strength=0.15, specular=0.28),
         "glass": make_glass_mat("ArchGlass", tint=(0.86, 0.94, 0.96)),
         "glass_railing": make_glass_mat("GlassRailing", tint=(0.82, 0.92, 0.95)),
         "water_natural": make_water_mat("WaterNatural", deep_color=(0.03, 0.15, 0.19), wave_scale=12.0),

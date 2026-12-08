@@ -33,23 +33,45 @@ from treehouse_forest import build_treehouse_and_forest  # noqa: E402
 from lighting_cameras import apply_lighting_preset, build_cameras  # noqa: E402
 
 _YUP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
-_EXPORT_IMAGE_QUALITY = 72
+_EXPORT_IMAGE_QUALITY = 85
+_DATA_MAX_PX = 1024
+_HERO_COLOR_MAX_PX = 2048
+_STD_COLOR_MAX_PX = 1024
+_HERO_COLOR_SLOTS = ("plaster", "roof_tile", "red_tile", "stone_path", "granite", "wood_teak", "wood_oak", "wood_dark", "grass")
 
 
 def _is_data_image(img) -> bool:
     label = f"{img.filepath} {img.name}".lower()
-    return img.colorspace_settings.name == "Non-Color" or "rough" in label or "nor" in label
+    return (
+        img.colorspace_settings.name == "Non-Color"
+        or "rough" in label
+        or "nor" in label
+        or "/ao." in label
+        or "\\ao." in label
+        or label.startswith("ao.")
+    )
+
+
+def _is_hero_color_image(img) -> bool:
+    label = f"{img.filepath} {img.name}".lower().replace("\\", "/")
+    return any(f"/{slot}/" in label or f"{slot}_" in label for slot in _HERO_COLOR_SLOTS)
 
 
 def downscale_export_images():
-    """Downscale material textures in-memory just before GLB export (data -> 256px, sRGB -> 512px)."""
-    resized = {"data": [], "color": []}
+    """Cap material textures in-memory before GLB export (data <= 1024px, hero sRGB <= 2048px, std sRGB <= 1024px)."""
+    resized = {"data": [], "hero_color": [], "color": []}
     images = {n.image for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
     for img in images:
-        kind = "data" if _is_data_image(img) else "color"
-        limit = 256 if kind == "data" else 512
-        if img.size[0] > limit or img.size[1] > limit:
-            img.scale(min(limit, img.size[0]), min(limit, img.size[1]))
+        if _is_data_image(img):
+            kind, limit = "data", _DATA_MAX_PX
+        elif _is_hero_color_image(img):
+            kind, limit = "hero_color", _HERO_COLOR_MAX_PX
+        else:
+            kind, limit = "color", _STD_COLOR_MAX_PX
+        w, h = img.size[0], img.size[1]
+        if w > limit or h > limit:
+            scale = limit / float(max(w, h))
+            img.scale(max(1, int(round(w * scale))), max(1, int(round(h * scale))))
         resized[kind].append(img.name)
     return resized
 
@@ -149,7 +171,7 @@ def report_glb_stats(resized):
     print("\n=== GLB Export Report ===")
     print(f"  GLB size:           {size} B ({size / 1048576:.2f} MB)")
     print(f"  Images:             {len(gltf.get('images', []))}, {image_bytes} B ({image_bytes / 1048576:.2f} MB) WebP q{_EXPORT_IMAGE_QUALITY}")
-    print(f"  Textures 256px data / 512px sRGB: {len(resized['data'])} / {len(resized['color'])}")
+    print(f"  Textures <=1024px data / <=2048px hero sRGB / <=1024px std sRGB: {len(resized['data'])} / {len(resized['hero_color'])} / {len(resized['color'])}")
     print(f"  Meshes:             {len(gltf['meshes'])} for {sum(users.values())} mesh nodes; {len(shared)} shared meshes cover {sum(shared)} instanced nodes")
     print(f"  Nodes:              {len(nodes)}; Materials: {len(gltf.get('materials', []))}")
 

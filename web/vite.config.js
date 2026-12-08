@@ -13,6 +13,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('node_modules/n8ao')) {
+            return 'n8ao';
+          }
           if (id.includes('node_modules/three/examples/jsm')) {
             return 'three-addons';
           }

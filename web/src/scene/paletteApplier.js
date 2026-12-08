@@ -1,7 +1,7 @@
 import { ESTATE_STYLES } from '../config/colorPalettes.js';
 
 const BASE_MAT_KEYS = Array.from(new Set(Object.values(ESTATE_STYLES).flatMap((cfg) => Object.keys(cfg.materials))));
-const MAP_CHANNELS = ['map', 'normalMap', 'roughnessMap'];
+const MAP_CHANNELS = ['map', 'normalMap', 'roughnessMap', 'aoMap'];
 const REFERENCE_SLOTS = [
   ['PlasterWhite', 'plaster'], ['WoodWalnut', 'wood_dark'], ['WoodTeakDeck', 'teak'],
   ['PlinthGranite', 'granite'], ['RoofSlateTile', 'slate'], ['PavilionRedTile', 'red_tile'],
@@ -36,7 +36,7 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
   const carportGlassMaterials = [];
   const lampGlowMaterials = [];
   const coveGlowMaterials = [];
-  const mapBundles = new Map([['none', { map: null, normalMap: null, roughnessMap: null }]]);
+  const mapBundles = new Map([['none', { map: null, normalMap: null, roughnessMap: null, aoMap: null }]]);
 
   function registerPaletteMaterial(mesh, mat, isGlass) {
     if (!mat) return;
@@ -53,7 +53,12 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
 
     for (const [token, slot] of REFERENCE_SLOTS) {
       if (mat.name.includes(token) && mat.map && !mapBundles.has(slot)) {
-        mapBundles.set(slot, { map: mat.map || null, normalMap: mat.normalMap || null, roughnessMap: mat.roughnessMap || null });
+        mapBundles.set(slot, {
+          map: mat.map || null,
+          normalMap: mat.normalMap || null,
+          roughnessMap: mat.roughnessMap || null,
+          aoMap: mat.aoMap || null,
+        });
       }
     }
 
