@@ -18,12 +18,8 @@ import { createWalkController } from './physics/walkController.js';
 import { SpatialAudioEngine } from './audio/spatialAudio.js';
 import { createHudController } from './ui/hudController.js';
 
-if (!('switch' in HTMLInputElement.prototype)) {
-  import('input-switch-polyfill');
-}
-if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-  import('@oddbird/popover-polyfill');
-}
+if (!('switch' in HTMLInputElement.prototype)) import('input-switch-polyfill');
+if (!Object.hasOwn(HTMLElement.prototype, 'popover')) import('@oddbird/popover-polyfill');
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canvas = document.getElementById('scene-canvas');
@@ -32,75 +28,45 @@ const store = createViewerStore();
 const engine = createRendererContext(canvas);
 const doorSystem = createDoorSystem();
 let activeAtmosphere = composeAtmosphere();
-const environment = createEnvironmentSystem({
-  scene: engine.scene,
-  renderer: engine.renderer,
-  bloomPass: engine.bloomPass,
-});
-environment.applyAtmosphere(activeAtmosphere); // eager: HDRI download + PMREM compile overlap the GLB download
-const materialEffects = createMaterialEffects({
-  scene: engine.scene,
-  sunLight: environment.sunLight,
-});
-const livingWorld = createLivingWorld({
-  scene: engine.scene,
-  camera: engine.camera,
-  orbit: engine.orbit,
-});
-const walkController = createWalkController({
-  camera: engine.camera,
-  doorSystem,
-  onStatus: (msg) => store.setStatus(msg),
-});
+const environment = createEnvironmentSystem({ scene: engine.scene, renderer: engine.renderer, bloomPass: engine.bloomPass });
+environment.applyAtmosphere(activeAtmosphere);
+const materialEffects = createMaterialEffects({ scene: engine.scene, sunLight: environment.sunLight });
+const livingWorld = createLivingWorld({ scene: engine.scene, camera: engine.camera, orbit: engine.orbit });
+const walkController = createWalkController({ camera: engine.camera, doorSystem, onStatus: store.setStatus });
 const audioEngine = new SpatialAudioEngine();
 
-/**
- * Any manual camera intent (drag, fly key, double-click focus) hands control back from
- * auto-orbit and the boat cruise; the store subscription below re-syncs OrbitControls.autoRotate.
- */
 function handleUserCameraInteraction() {
   if (store.getState().autoOrbit) store.setAutoOrbit(false);
   livingWorld.setBoatCruiseActive(false);
 }
+
 const orbitEnhancer = createOrbitCameraEnhancer({
-  camera: engine.camera,
-  orbit: engine.orbit,
-  scene: engine.scene,
-  animateCameraTo: engine.animateCameraTo,
-  clampCameraGround: engine.clampCameraGround,
-  onUserInteract: handleUserCameraInteraction,
-  onFocusStatus: store.setStatus,
+  camera: engine.camera, orbit: engine.orbit, scene: engine.scene,
+  animateCameraTo: engine.animateCameraTo, clampCameraGround: engine.clampCameraGround,
+  onUserInteract: handleUserCameraInteraction, onFocusStatus: store.setStatus,
 });
 store.subscribe((s) => engine.setAutoRotate(Boolean(s.autoOrbit && s.navMode === 'orbit')));
+engine.orbit.addEventListener('start', handleUserCameraInteraction);
 
 let sceneHandle = null;
 let lastPromptState = { hoveredDoor: null, promptText: null };
 
-const ALL_ROOF_COLLECTIONS = [COLLECTIONS.roofAman, COLLECTIONS.roofModern, COLLECTIONS.roofHybrid, COLLECTIONS.roofJiangnan];
-const STYLE_ROOF_MAP = Object.fromEntries(Object.entries(ESTATE_STYLES).map(([k, cfg]) => [k, COLLECTIONS[cfg.roofCollectionKey]]));
-const STYLE_DETAIL_MAP = Object.fromEntries(Object.entries(ESTATE_STYLES).map(([k, cfg]) => [k, COLLECTIONS[cfg.styleCollectionKey]]));
-const LAYER_COLLECTION_MAP = { secondFloor: COLLECTIONS.secondFloor, forest: COLLECTIONS.forest };
+const ALL_ROOF_COLLECTIONS = [COLLECTIONS.roofAman, COLLECTIONS.roofModern, COLLECTIONS.roofJiangnan];
+const STYLE_ENTRIES = Object.entries(ESTATE_STYLES);
 
 function applySceneVisibility() {
   if (!sceneHandle) return;
   const { visibility, estateStyle } = store.getState();
-  const visibleRoofs = new Set();
-  Object.entries(STYLE_ROOF_MAP).forEach(([styleKey, collectionName]) => {
-    if (visibility.roof && styleKey === estateStyle) {
-      visibleRoofs.add(collectionName);
-    }
-  });
-  ALL_ROOF_COLLECTIONS.forEach((collectionName) => {
-    sceneHandle.setCollectionVisible(collectionName, visibleRoofs.has(collectionName));
-  });
-  Object.entries(STYLE_DETAIL_MAP).forEach(([styleKey, collectionName]) => {
+  const activeRoof = visibility.roof ? COLLECTIONS[ESTATE_STYLES[estateStyle]?.roofCollectionKey] : null;
+  ALL_ROOF_COLLECTIONS.forEach((col) => sceneHandle.setCollectionVisible(col, col === activeRoof));
+  STYLE_ENTRIES.forEach(([styleKey, cfg]) => {
+    const col = COLLECTIONS[cfg.styleCollectionKey];
     const active = styleKey === estateStyle;
-    sceneHandle.setCollectionVisible(collectionName, active);
-    sceneHandle.setCollectionVisible(`${collectionName}::2F`, active && visibility.secondFloor);
+    sceneHandle.setCollectionVisible(col, active);
+    sceneHandle.setCollectionVisible(`${col}::2F`, active && visibility.secondFloor);
   });
-  Object.entries(LAYER_COLLECTION_MAP).forEach(([layer, collectionName]) => {
-    sceneHandle.setCollectionVisible(collectionName, visibility[layer]);
-  });
+  sceneHandle.setCollectionVisible(COLLECTIONS.secondFloor, visibility.secondFloor);
+  sceneHandle.setCollectionVisible(COLLECTIONS.forest, visibility.forest);
   engine.refreshShadows();
 }
 
@@ -112,17 +78,14 @@ function toggleHoveredDoor() {
 }
 
 function applyCurrentAtmosphere() {
-  const s = store.getState();
-  activeAtmosphere = composeAtmosphere({ season: s.season, weather: s.weather, timeOfDay: s.timeOfDay });
+  const { season, weather, timeOfDay, clayMode } = store.getState();
+  activeAtmosphere = composeAtmosphere({ season, weather, timeOfDay });
   environment.applyAtmosphere(activeAtmosphere);
-  materialEffects.applyAtmosphereMaterials(activeAtmosphere, s.clayMode);
+  materialEffects.applyAtmosphereMaterials(activeAtmosphere, clayMode);
   engine.refreshShadows();
 }
 
-const applyAtmoChange = (fn) => (val) => {
-  fn(val);
-  applyCurrentAtmosphere();
-};
+const applyAtmoChange = (fn) => (val) => { fn(val); applyCurrentAtmosphere(); };
 
 function applyEstateStyle(styleKey) {
   store.setEstateStyle(styleKey);
@@ -135,11 +98,10 @@ function applyEstateStyle(styleKey) {
 function setNavMode(mode) {
   store.setNavMode(mode);
   livingWorld.setBoatCruiseActive(false);
-
   if (mode === 'walk') {
     engine.orbit.enabled = false;
     applySceneVisibility();
-    if (sceneHandle) walkController.ensureOctree(sceneHandle.colliderGroup); // collisions ready before spawn
+    if (sceneHandle) walkController.ensureOctree(sceneHandle.colliderGroup);
     walkController.resetToSpawn();
   } else {
     engine.unlockPointer();
@@ -152,24 +114,17 @@ function setNavMode(mode) {
 function jumpToBookmark(key) {
   const bm = BOOKMARKS[key];
   if (!bm) return;
-  if (store.getState().navMode === 'walk') {
-    setNavMode('orbit');
-  }
+  if (store.getState().navMode === 'walk') setNavMode('orbit');
   store.selectBookmark(key);
   livingWorld.setBoatCruiseActive(Boolean(bm.cruise));
   applySceneVisibility();
-  engine.animateCameraTo(bm.pos, bm.target, {
-    duration: 0.9,
-    instant: prefersReducedMotion && !bm.cruise,
-  });
+  engine.animateCameraTo(bm.pos, bm.target, { duration: 0.9, instant: prefersReducedMotion && !bm.cruise });
 }
 
 function selectRoom(roomId) {
   const room = roomById(roomId);
   if (!room) return;
-  if (store.getState().navMode === 'walk') {
-    setNavMode('orbit');
-  }
+  if (store.getState().navMode === 'walk') setNavMode('orbit');
   livingWorld.setBoatCruiseActive(false);
   store.selectRoom(room);
   applySceneVisibility();
@@ -177,69 +132,42 @@ function selectRoom(roomId) {
   engine.animateCameraTo(pos, target, { duration: 0.9, instant: prefersReducedMotion });
 }
 
-engine.orbit.addEventListener('start', handleUserCameraInteraction);
-
 const hud = createHudController({
-  store,
-  canvas,
-  isPointerLocked: engine.isPointerLocked,
-  unlockPointer: engine.unlockPointer,
-  requestPointerLock: engine.requestPointerLock,
+  store, canvas,
+  isPointerLocked: engine.isPointerLocked, unlockPointer: engine.unlockPointer, requestPointerLock: engine.requestPointerLock,
   onWalkLookDelta: (dx, dy) => engine.applyLookDelta(dx, dy, 0.0032),
-  onWalkPrimaryClick: toggleHoveredDoor,
-  onInteractKey: toggleHoveredDoor,
+  onWalkPrimaryClick: toggleHoveredDoor, onInteractKey: toggleHoveredDoor,
   onSeasonChange: applyAtmoChange(store.setSeason),
   onWeatherChange: applyAtmoChange(store.setWeather),
   onTimeOfDayChange: applyAtmoChange(store.setTimeOfDay),
-  onBookmarkSelect: jumpToBookmark,
-  onPlanLevelChange: store.setPlanLevel,
-  onRoomSelect: selectRoom,
+  onBookmarkSelect: jumpToBookmark, onPlanLevelChange: store.setPlanLevel, onRoomSelect: selectRoom,
   onNavModeChange: setNavMode,
-  onOrbitToolChange: (tool) => {
-    store.setOrbitTool(tool);
-    engine.setOrbitTool(tool);
-  },
-  onCutawayCycle: () => {
-    store.cycleCutaway();
-    applySceneVisibility();
-  },
+  onOrbitToolChange: (tool) => { store.setOrbitTool(tool); engine.setOrbitTool(tool); },
+  onCutawayCycle: () => { store.cycleCutaway(); applySceneVisibility(); },
   onEstateStyleChange: applyEstateStyle,
   onLayerToggle: (layer, visible) => {
     store.setLayerVisibility(layer, visible);
     applySceneVisibility();
-    if (layer === 'forest' && visible) {
-      materialEffects.applyAtmosphereMaterials(activeAtmosphere, store.getState().clayMode);
-    }
+    if (layer === 'forest' && visible) materialEffects.applyAtmosphereMaterials(activeAtmosphere, store.getState().clayMode);
   },
-  onClayToggle: (enabled) => {
-    store.setClayMode(enabled);
-    materialEffects.setClayMode(enabled, activeAtmosphere);
-  },
-  onAudioToggle: (enabled) => {
-    store.setAudioEnabled(enabled);
-    audioEngine.setEnabled(enabled);
-  },
-  onAutoOrbitToggle: () => store.toggleAutoOrbit(),
+  onClayToggle: (enabled) => { store.setClayMode(enabled); materialEffects.setClayMode(enabled, activeAtmosphere); },
+  onAudioToggle: (enabled) => { store.setAudioEnabled(enabled); audioEngine.setEnabled(enabled); },
+  onAutoOrbitToggle: store.toggleAutoOrbit,
   onResetView: () => jumpToBookmark('aerial'),
   onCanvasDoubleClick: (x, y) => orbitEnhancer.focusAtClientPoint(x, y, canvas),
 });
 
 loadDreamHouseScene({
-  scene: engine.scene,
-  materialEffects,
-  doorSystem,
+  scene: engine.scene, materialEffects, doorSystem,
   onProgress: (pct) => store.setLoading({ progress: pct, label: `${pct}%` }),
 })
   .then((loaded) => {
     sceneHandle = loaded;
     livingWorld.setEntities({ boatRoot: loaded.boatRoot, flameMeshes: loaded.flameMeshes, waterfowlNodes: loaded.waterfowlNodes });
-    // Reveal the styled, lit scene right away. The walk octree is NOT built here (a synchronous multi-second
-    // job; an idle callback would fire right as the user starts dragging) — it is built lazily in setNavMode('walk').
     applyEstateStyle(DEFAULT_ESTATE_STYLE);
     applyCurrentAtmosphere();
     store.setLoading({ visible: false, progress: 100, label: '100%' });
     store.setStatus('加载完成 · 四套明快整宅风格 + 四季×天气×时段 全生态联动');
-    // Walk was requested while the GLB was still loading: setNavMode() could not build the octree yet.
     if (store.getState().navMode === 'walk') {
       walkController.ensureOctree(loaded.colliderGroup);
       walkController.resetToSpawn();
@@ -261,11 +189,7 @@ function animate() {
 
   engine.updateCameraAnimation(dt);
   doorSystem.update(dt, engine.refreshShadows);
-  livingWorld.update(dt, elapsed, {
-    navMode,
-    hasCameraAnim: engine.hasCameraAnimation(),
-    prefersReducedMotion,
-  });
+  livingWorld.update(dt, elapsed, { navMode, hasCameraAnim: engine.hasCameraAnimation(), prefersReducedMotion });
   environment.update(dt, elapsed, prefersReducedMotion);
   audioEngine.update(engine.camera.position, elapsed, activeAtmosphere);
 
@@ -285,18 +209,9 @@ function animate() {
 
 if (isPromoMode) {
   installPromoBridge({
-    engine,
-    store,
-    livingWorld,
-    environment,
-    doorSystem,
-    materialEffects,
-    getSceneHandle: () => sceneHandle,
-    getActiveAtmosphere: () => activeAtmosphere,
-    applyAtmoChange,
-    applyCurrentAtmosphere,
-    applyEstateStyle,
-    applySceneVisibility,
+    engine, store, livingWorld, environment, doorSystem, materialEffects,
+    getSceneHandle: () => sceneHandle, getActiveAtmosphere: () => activeAtmosphere,
+    applyCurrentAtmosphere, applyEstateStyle, applySceneVisibility,
   });
 } else {
   animate();

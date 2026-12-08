@@ -178,7 +178,7 @@ function main() {
 
     if (rel === 'world/environmentSystem.js') {
       if (/\bnew\s+THREE\.(Points|BufferGeometry)\b/.test(source)) {
-        errors.push(`${rel}: particle systems must not live in environmentSystem.js (place them in world/atmosphereParticles.js or world/seasonalParticles.js)`);
+        errors.push(`${rel}: particle systems must not live in environmentSystem.js (place them in world/atmosphereParticles.js)`);
       }
     }
 

@@ -1,31 +1,27 @@
 import { ESTATE_STYLES } from '../config/colorPalettes.js';
 
-const BASE_MAT_KEYS = Array.from(
-  new Set(Object.values(ESTATE_STYLES).flatMap((cfg) => Object.keys(cfg.materials)))
-);
-
-function captureBundle(mat) {
-  return {
-    map: mat.map || null,
-    normalMap: mat.normalMap || null,
-    roughnessMap: mat.roughnessMap || null,
-  };
-}
+const BASE_MAT_KEYS = Array.from(new Set(Object.values(ESTATE_STYLES).flatMap((cfg) => Object.keys(cfg.materials))));
+const MAP_CHANNELS = ['map', 'normalMap', 'roughnessMap'];
+const REFERENCE_SLOTS = [
+  ['PlasterWhite', 'plaster'], ['WoodWalnut', 'wood_dark'], ['WoodTeakDeck', 'teak'],
+  ['PlinthGranite', 'granite'], ['RoofSlateTile', 'slate'], ['PavilionRedTile', 'red_tile'],
+  ['BluestonePaver', 'stone_path'],
+];
+const BUNDLE_SWAP_RULES = {
+  PlasterWhite: ['wallMapSource', 'plaster'],
+  WoodTeakDeck: ['deckMapSource', 'teak'],
+  BluestonePaver: ['paverMapSource', 'stone_path'],
+  RoofMetalStandingSeam: ['roofMetalMapSource', 'none'],
+};
 
 function applyBundle(mat, bundle) {
   if (!bundle) return;
   let dirty = false;
-  if (mat.map !== bundle.map) {
-    mat.map = bundle.map;
-    dirty = true;
-  }
-  if (mat.normalMap !== bundle.normalMap) {
-    mat.normalMap = bundle.normalMap;
-    dirty = true;
-  }
-  if (mat.roughnessMap !== bundle.roughnessMap) {
-    mat.roughnessMap = bundle.roughnessMap;
-    dirty = true;
+  for (const ch of MAP_CHANNELS) {
+    if (mat[ch] !== bundle[ch]) {
+      mat[ch] = bundle[ch];
+      dirty = true;
+    }
   }
   if (dirty) mat.needsUpdate = true;
 }
@@ -42,47 +38,24 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
   const coveGlowMaterials = [];
   const mapBundles = new Map([['none', { map: null, normalMap: null, roughnessMap: null }]]);
 
-  function registerReferenceBundle(mat) {
-    const name = mat.name || '';
-    const slotMap = [
-      ['PlasterWhite', 'plaster'],
-      ['WoodWalnut', 'wood_dark'],
-      ['WoodTeakDeck', 'teak'],
-      ['PlinthGranite', 'granite'],
-      ['RoofSlateTile', 'slate'],
-      ['PavilionRedTile', 'red_tile'],
-      ['BluestonePaver', 'stone_path'],
-    ];
-    for (const [token, slot] of slotMap) {
-      if (name.includes(token) && mat.map && !mapBundles.has(slot)) {
-        mapBundles.set(slot, captureBundle(mat));
-      }
-    }
-  }
-
   function registerPaletteMaterial(mesh, mat, isGlass) {
     if (!mat) return;
     if (isGlass && mesh.name === 'Carport_GlassTop') {
-      const cloned = mat.clone();
-      cloned.name = 'CarportSmokedGlass';
-      cloned.transparent = true;
-      cloned.depthWrite = false;
+      const cloned = Object.assign(mat.clone(), { name: 'CarportSmokedGlass', transparent: true, depthWrite: false });
       mesh.material = cloned;
       carportGlassMaterials.push(cloned);
       return;
     }
     if (isGlass || !mat.name) return;
 
-    if (mat.name.includes('WarmLanternGlow')) {
-      lampGlowMaterials.push(mat);
-      return;
-    }
-    if (mat.name.includes('WarmCoveGlow')) {
-      coveGlowMaterials.push(mat);
-      return;
-    }
+    if (mat.name.includes('WarmLanternGlow')) { lampGlowMaterials.push(mat); return; }
+    if (mat.name.includes('WarmCoveGlow')) { coveGlowMaterials.push(mat); return; }
 
-    registerReferenceBundle(mat);
+    for (const [token, slot] of REFERENCE_SLOTS) {
+      if (mat.name.includes(token) && mat.map && !mapBundles.has(slot)) {
+        mapBundles.set(slot, { map: mat.map || null, normalMap: mat.normalMap || null, roughnessMap: mat.roughnessMap || null });
+      }
+    }
 
     for (const key of BASE_MAT_KEYS) {
       if (mat.name === key || mat.name.startsWith(`${key}_`) || mat.name.includes(key)) {
@@ -93,18 +66,12 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
   }
 
   function swapMapsForMaterial(matKey, mat, cfg) {
-    if (matKey === 'PlasterWhite') {
-      applyBundle(mat, mapBundles.get(cfg.wallMapSource) || mapBundles.get('plaster'));
-    } else if (matKey === 'WoodTeakDeck') {
-      applyBundle(mat, mapBundles.get(cfg.deckMapSource) || mapBundles.get('teak'));
-    } else if (matKey === 'BluestonePaver') {
-      // Entry & courtyard paving: stone_path (jiangnan/tuscan) vs granite (nordic/modern).
-      applyBundle(mat, mapBundles.get(cfg.paverMapSource) || mapBundles.get('stone_path'));
-    } else if (matKey === 'RoofMetalStandingSeam') {
-      applyBundle(mat, mapBundles.get(cfg.roofMetalMapSource) || mapBundles.get('none'));
+    const rule = BUNDLE_SWAP_RULES[matKey];
+    if (rule) {
+      const [cfgField, fallback] = rule;
+      applyBundle(mat, mapBundles.get(cfg[cfgField]) || mapBundles.get(fallback));
     } else if (matKey === 'PavilionRedTile') {
-      const targetSlot = cfg.pavilionUsesSlateMap ? 'slate' : 'red_tile';
-      const bundle = mapBundles.get(targetSlot) || mapBundles.get('red_tile') || mapBundles.get('slate');
+      const bundle = mapBundles.get(cfg.pavilionUsesSlateMap ? 'slate' : 'red_tile') || mapBundles.get('red_tile') || mapBundles.get('slate');
       if (bundle && mat.map !== bundle.map) {
         mat.map = bundle.map;
         mat.needsUpdate = true;
@@ -122,31 +89,23 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
       mats.forEach((mat) => {
         if (mat.color && spec.color) {
           mat.color.set(spec.color);
-          if (snowTintMaterials.has(mat)) {
-            snowTintMaterials.get(mat).copy(mat.color);
-          }
+          if (snowTintMaterials.has(mat)) snowTintMaterials.get(mat).copy(mat.color);
         }
         if (typeof spec.roughness === 'number') {
           mat.roughness = spec.roughness;
-          if (rainWetMaterials.has(mat)) {
-            rainWetMaterials.set(mat, spec.roughness);
-          }
+          if (rainWetMaterials.has(mat)) rainWetMaterials.set(mat, spec.roughness);
         }
-        if (typeof spec.metalness === 'number') {
-          mat.metalness = spec.metalness;
-        }
+        if (typeof spec.metalness === 'number') mat.metalness = spec.metalness;
         swapMapsForMaterial(matKey, mat, cfg);
       });
     }
 
-    lampGlowMaterials.forEach((mat) => {
-      if (mat.color) mat.color.set(cfg.lampColor);
-      if (mat.emissive) mat.emissive.set(cfg.lampColor);
+    const tintGlow = (list, color) => list.forEach((mat) => {
+      if (mat.color) mat.color.set(color);
+      if (mat.emissive) mat.emissive.set(color);
     });
-    coveGlowMaterials.forEach((mat) => {
-      if (mat.color) mat.color.set(cfg.coveColor);
-      if (mat.emissive) mat.emissive.set(cfg.coveColor);
-    });
+    tintGlow(lampGlowMaterials, cfg.lampColor);
+    tintGlow(coveGlowMaterials, cfg.coveColor);
 
     carportGlassMaterials.forEach((mat) => {
       mat.color.set(cfg.carportGlass.color);
@@ -161,12 +120,8 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
         fw.mat.color.setHex(cfg.artLakeColor);
       }
     });
-
     return true;
   }
 
-  return {
-    registerPaletteMaterial,
-    applyPalette,
-  };
+  return { registerPaletteMaterial, applyPalette };
 }

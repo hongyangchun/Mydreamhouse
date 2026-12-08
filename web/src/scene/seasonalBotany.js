@@ -1,37 +1,26 @@
 import { SEASON_BOTANY } from '../config/atmosphereConfig.js';
 
-const BOTANY_MATCHERS = [
-  ['cherryBlossom', (n) => n.includes('FoliageCherryBlossom') || n.includes('FoliageCherryDeep')],
-  ['cherryPetals', (n) => n.includes('CherryPetalPink')],
-  ['wisteriaBlossom', (n) => n.includes('FoliageWisteriaBlossom') || n.includes('FoliageWisteriaDeep')],
-  ['wisteriaLeaf', (n) => n.includes('FoliageWisteriaLeaf')],
-  ['lotusPink', (n) => n.includes('LotusPink')],
-  ['lotusPad', (n) => n.includes('LotusPad')],
-  ['reedStalk', (n) => n.includes('ReedStalk')],
-  ['foliageMaple', (n) => n.includes('FoliageMaple') || n.includes('LeafMapleRed')],
-  ['foliageBirch', (n) => n.includes('FoliageBirch')],
-  ['foliageZelkova', (n) => n.includes('FoliageZelkova')],
-  ['grassLawn', (n) => n.includes('GrassLawn')],
-  ['grassWild', (n) => n.includes('GrassWild')],
-  ['mossVelvet', (n) => n.includes('MossVelvet')],
-  [
-    'evergreenCard',
-    (n) => n.includes('FoliageCamphor') || n.includes('FoliagePine') || n.includes('FoliageBamboo'),
-  ],
-  [
-    'evergreenSolid',
-    (n) =>
-      n.includes('BambooStalk') ||
-      n.includes('LeafDeepGreen') ||
-      n.includes('LeafMidGreen') ||
-      n.includes('LeafBrightGreen') ||
-      n.includes('LeafPine'),
-  ],
+const BOTANY_TOKENS = [
+  ['cherryBlossom', ['FoliageCherryBlossom', 'FoliageCherryDeep']],
+  ['cherryPetals', ['CherryPetalPink']],
+  ['wisteriaBlossom', ['FoliageWisteriaBlossom', 'FoliageWisteriaDeep']],
+  ['wisteriaLeaf', ['FoliageWisteriaLeaf']],
+  ['lotusPink', ['LotusPink']],
+  ['lotusPad', ['LotusPad']],
+  ['reedStalk', ['ReedStalk']],
+  ['foliageMaple', ['FoliageMaple', 'LeafMapleRed']],
+  ['foliageBirch', ['FoliageBirch']],
+  ['foliageZelkova', ['FoliageZelkova']],
+  ['grassLawn', ['GrassLawn']],
+  ['grassWild', ['GrassWild']],
+  ['mossVelvet', ['MossVelvet']],
+  ['evergreenCard', ['FoliageCamphor', 'FoliagePine', 'FoliageBamboo']],
+  ['evergreenSolid', ['BambooStalk', 'LeafDeepGreen', 'LeafMidGreen', 'LeafBrightGreen', 'LeafPine']],
 ];
 
 export function classifyBotanyMaterial(matName = '') {
-  for (const [category, matchFn] of BOTANY_MATCHERS) {
-    if (matchFn(matName)) return category;
+  for (const [category, tokens] of BOTANY_TOKENS) {
+    if (tokens.some((tok) => matName.includes(tok))) return category;
   }
   return null;
 }
@@ -46,10 +35,8 @@ export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
   let broadleafCardMap = null;
 
   function registerBotanyMaterial(mat) {
-    if (!mat || !mat.name) return;
-    if (mat.name.includes('FoliageCamphor') && mat.map && !broadleafCardMap) {
-      broadleafCardMap = mat.map;
-    }
+    if (!mat?.name) return;
+    if (mat.name.includes('FoliageCamphor') && mat.map && !broadleafCardMap) broadleafCardMap = mat.map;
     const category = classifyBotanyMaterial(mat.name);
     if (!category) return;
     if (!matsByCategory.has(category)) matsByCategory.set(category, new Set());
@@ -69,13 +56,10 @@ export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
       mats.forEach((mat) => {
         if (mat.color && rule.color) {
           mat.color.set(rule.color);
-          if (snowTintMaterials.has(mat)) {
-            snowTintMaterials.get(mat).copy(mat.color);
-          }
+          if (snowTintMaterials.has(mat)) snowTintMaterials.get(mat).copy(mat.color);
         }
         if (category === 'cherryBlossom') {
-          const origMap = blossomOriginalMaps.get(mat) || null;
-          const nextMap = rule.mapMode === 'broadleaf' && broadleafCardMap ? broadleafCardMap : origMap;
+          const nextMap = rule.mapMode === 'broadleaf' && broadleafCardMap ? broadleafCardMap : blossomOriginalMaps.get(mat) || null;
           if (nextMap && mat.map !== nextMap) {
             mat.map = nextMap;
             mat.needsUpdate = true;
@@ -85,17 +69,10 @@ export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
     }
 
     originalMaterials.forEach((info, mesh) => {
-      const cat = classifyBotanyMaterial(info.mat?.name || '');
-      if (!cat) return;
-      const rule = cfg[cat];
-      if (rule && typeof rule.visible === 'boolean') {
-        mesh.visible = rule.visible;
-      }
+      const rule = cfg[classifyBotanyMaterial(info.mat?.name || '')];
+      if (rule && typeof rule.visible === 'boolean') mesh.visible = rule.visible;
     });
   }
 
-  return {
-    registerBotanyMaterial,
-    applySeason,
-  };
+  return { registerBotanyMaterial, applySeason };
 }

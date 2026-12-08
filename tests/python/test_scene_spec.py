@@ -39,12 +39,11 @@ class TestSharedSceneSpec(unittest.TestCase):
 
     def test_collections_order_matches_keys(self):
         cols = self.spec["collections"]
-        self.assertEqual(len(cols["order"]), 21)
+        self.assertEqual(len(cols["order"]), 20)
         self.assertEqual(set(cols["order"]), set(cols["keys"].values()))
         for rname in (
             "Roof_Aman",
             "Roof_Modern",
-            "Roof_Hybrid",
             "Roof_Jiangnan",
             "Style_Jiangnan",
             "Style_Nordic",
