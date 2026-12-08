@@ -13,7 +13,6 @@ export function installPromoBridge({
   materialEffects,
   getSceneHandle,
   getActiveAtmosphere,
-  applyAtmoChange,
   applyCurrentAtmosphere,
   applyEstateStyle,
   applySceneVisibility,
@@ -27,19 +26,11 @@ export function installPromoBridge({
 
   window.__PROMO__ = {
     isReady: () => Boolean(getSceneHandle()) && !store.getState().loading.visible,
-    setMood: applyAtmoChange(store.setMood),
-    setSeason: applyAtmoChange(store.setSeason),
-    setWeather: applyAtmoChange(store.setWeather),
-    setTimeOfDay: applyAtmoChange(store.setTimeOfDay),
-    setAtmosphere: ({ season, weather, timeOfDay } = {}) => {
-      if (season) store.setSeason(season);
-      if (weather) store.setWeather(weather);
-      if (timeOfDay) store.setTimeOfDay(timeOfDay);
+    setAtmosphere: (atmo = {}) => {
+      store.setAtmosphere(atmo);
       applyCurrentAtmosphere();
     },
     setStyle: (styleKey) => applyEstateStyle(styleKey),
-    setRoof: (r) => applyEstateStyle(r === 'modern' ? 'modern' : r === 'hybrid' ? 'tuscan' : r === 'aman' ? 'nordic' : r),
-    setPalette: (paletteKey) => applyEstateStyle(paletteKey),
     setCutaway: (stage) => {
       const cfg = CUTAWAY_STAGES[stage];
       if (!cfg) return;
@@ -78,8 +69,6 @@ export function installPromoBridge({
       materialEffects.updateWater(dt, false);
       engine.render();
     },
-    renderOnly: () => {
-      engine.render();
-    },
+    renderOnly: () => engine.render(),
   };
 }

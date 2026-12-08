@@ -17,9 +17,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 SHARED_SPEC_PATH = os.path.join(PROJECT_DIR, "shared", "scene_spec.json")
 
-ASSETS_DIR = os.path.abspath(
-    os.environ.get("MYDREAMHOUSE_ASSETS_DIR") or os.path.join(PROJECT_DIR, "assets")
-)
+ASSETS_DIR = os.path.abspath(os.environ.get("MYDREAMHOUSE_ASSETS_DIR") or os.path.join(PROJECT_DIR, "assets"))
 TEX_DIR = os.path.join(ASSETS_DIR, "textures")
 TEX_MANIFEST = os.path.join(TEX_DIR, "manifest.json")
 FOLIAGE_DIR = os.path.join(TEX_DIR, "foliage")
@@ -54,49 +52,23 @@ PROJECT_META = SCENE_SPEC["project"]
 _ELEV = SCENE_SPEC["elevations"]
 _COLS = SCENE_SPEC["collections"]
 _LANDMARKS = SCENE_SPEC["landmarks"]
-_WATER = SCENE_SPEC["waterGeometry"]
-_ART_LAKE = _WATER["artificialLake"]
-_NAT_SHORE = _WATER["naturalShore"]
+_ART_LAKE = SCENE_SPEC["waterGeometry"]["artificialLake"]
+_NAT_SHORE = SCENE_SPEC["waterGeometry"]["naturalShore"]
 GLTF_CONTRACT = SCENE_SPEC["gltfContract"]
 
-# Vertical Elevations (meters)
-GROUND_Z = float(_ELEV["groundZ"])
-PLINTH_H = float(_ELEV["plinthH"])
-FLOOR1_Z = float(_ELEV["floor1Z"])
-WALL1_H = float(_ELEV["wall1H"])
-SLAB2_Z = float(_ELEV["slab2Z"])
-SLAB2_T = float(_ELEV["slab2T"])
-FLOOR2_Z = float(_ELEV["floor2Z"])
-WALL2_H = float(_ELEV["wall2H"])
-TOP2_Z = float(_ELEV["top2Z"])
-CHIMNEY_TOP_Z = float(_ELEV["chimneyTopZ"])
-MAIN_RIDGE_Z = float(_ELEV["mainRidgeZ"])
-WINDOW_HEAD_1F_Z = float(_ELEV["windowHead1FZ"])
-WINDOW_HEAD_2F_Z = float(_ELEV["windowHead2FZ"])
+_elev = lambda k: float(_ELEV[k])
+_pt = lambda k: tuple(float(v) for v in _LANDMARKS[k])
 
-EXT_WALL_T = float(_ELEV["extWallT"])
-INT_WALL_T = float(_ELEV["intWallT"])
+GROUND_Z, PLINTH_H, FLOOR1_Z, WALL1_H = _elev("groundZ"), _elev("plinthH"), _elev("floor1Z"), _elev("wall1H")
+SLAB2_Z, SLAB2_T, FLOOR2_Z, WALL2_H = _elev("slab2Z"), _elev("slab2T"), _elev("floor2Z"), _elev("wall2H")
+TOP2_Z, CHIMNEY_TOP_Z, MAIN_RIDGE_Z = _elev("top2Z"), _elev("chimneyTopZ"), _elev("mainRidgeZ")
+WINDOW_HEAD_1F_Z, EXT_WALL_T, INT_WALL_T = _elev("windowHead1FZ"), _elev("extWallT"), _elev("intWallT")
+NAT_LAKE_Z, ART_LAKE_Z, TREEHOUSE_DECK_Z = _elev("natLakeZ"), _elev("artLakeZ"), _elev("treehouseDeckZ")
 
-# Water & Landmark Elevations
-NAT_LAKE_Z = float(_ELEV["natLakeZ"])
-ART_LAKE_Z = float(_ELEV["artLakeZ"])
-TREEHOUSE_DECK_Z = float(_ELEV["treehouseDeckZ"])
+TREEHOUSE_POS, PAVILION_POS, CHERRY_TREE_POS = _pt("treehouse"), _pt("pavilion"), _pt("courtyardCherry")
+ONSEN_2F_POS, BAMBOO_FOUNTAIN_POS = _pt("onsen2F"), _pt("bambooFountain")
+LAKE_BOAT_POS, ENTRANCE_STELE_POS = _pt("lakeBoat"), _pt("entranceStele")
 
-# Landmarks (Blender right-handed Z-up: +Y North, +Z Up)
-TREEHOUSE_POS = tuple(float(v) for v in _LANDMARKS["treehouse"])
-PAVILION_POS = tuple(float(v) for v in _LANDMARKS["pavilion"])
-CHERRY_TREE_POS = tuple(float(v) for v in _LANDMARKS["courtyardCherry"])
-EAST_ARBOR_POS = tuple(float(v) for v in _LANDMARKS["eastArbor"])
-MIRROR_POOL_POS = tuple(float(v) for v in _LANDMARKS["mirrorPoolCenter"])
-CHIMNEY_FLUE_POS = tuple(float(v) for v in _LANDMARKS["chimneyFlue"])
-ONSEN_2F_POS = tuple(float(v) for v in _LANDMARKS["onsen2F"])
-LIVING_FIREPLACE_POS = tuple(float(v) for v in _LANDMARKS["livingFireplace"])
-BAMBOO_FOUNTAIN_POS = tuple(float(v) for v in _LANDMARKS["bambooFountain"])
-WATERFALL_POS = tuple(float(v) for v in _LANDMARKS["waterfall"])
-LAKE_BOAT_POS = tuple(float(v) for v in _LANDMARKS["lakeBoat"])
-ENTRANCE_STELE_POS = tuple(float(v) for v in _LANDMARKS["entranceStele"])
-
-# Collections
 COLLECTION_NAMES = list(_COLS["order"])
 COLLECTIONS = dict(_COLS["keys"])
 SECOND_FLOOR_MIN_Z = float(GLTF_CONTRACT["secondFloorFurnitureMinY"])
@@ -116,9 +88,11 @@ def should_hide_in_1f_cutaway(
     threshold_z: float = SECOND_FLOOR_MIN_Z,
 ) -> bool:
     """Return True if an object in `collection_name` lies strictly above `threshold_z` for 1F cutaway."""
-    if min_world_z is None or not is_mixed_floor_cutaway_collection(collection_name):
-        return False
-    return float(min_world_z) > float(threshold_z)
+    return (
+        min_world_z is not None
+        and is_mixed_floor_cutaway_collection(collection_name)
+        and float(min_world_z) > float(threshold_z)
+    )
 
 
 def hide_second_floor_objects_for_cutaway(
@@ -134,12 +108,8 @@ def hide_second_floor_objects_for_cutaway(
     for col_name, col in collections_by_name.items():
         if col is None or not is_mixed_floor_cutaway_collection(col_name):
             continue
-        objs = getattr(col, "all_objects", col.objects)
-        for obj in objs:
-            if obj in saved:
-                continue
-            min_z = get_world_min_z(obj)
-            if should_hide_in_1f_cutaway(col_name, min_z, threshold_z):
+        for obj in getattr(col, "all_objects", col.objects):
+            if obj not in saved and should_hide_in_1f_cutaway(col_name, get_world_min_z(obj), threshold_z):
                 saved[obj] = obj.hide_render
                 obj.hide_render = True
     return saved
@@ -150,9 +120,8 @@ def restore_object_render_visibility(saved_states: dict) -> None:
     for obj, prev_hide_render in saved_states.items():
         obj.hide_render = prev_hide_render
 
-# ---------------------------------------------------------------------------
+
 # Video Pipeline Specification (SSOT shared between render_video & assemble_video)
-# ---------------------------------------------------------------------------
 VIDEO_FPS = 24
 VIDEO_CROSSFADE_SEC = 0.35
 VIDEO_CUTAWAY_DISSOLVE_FRAMES = 12
@@ -181,14 +150,11 @@ VIDEO_CLIPS = (
 
 
 def frames_to_seconds(frames: int, fps: int = VIDEO_FPS) -> float:
-    """Convert a frame count to duration in seconds at `fps`."""
     return float(frames) / float(fps)
 
 
 def compute_crossfade_offsets(clip_durations: list[float], xfade_sec: float = VIDEO_CROSSFADE_SEC) -> list[float]:
-    """Compute sequential FFmpeg xfade start offsets across clips."""
-    offsets = []
-    cursor = 0.0
+    offsets, cursor = [], 0.0
     for dur in clip_durations[:-1]:
         cursor = (cursor + dur) - xfade_sec
         offsets.append(cursor)
@@ -196,13 +162,11 @@ def compute_crossfade_offsets(clip_durations: list[float], xfade_sec: float = VI
 
 
 def smoothstep(edge0: float, edge1: float, x: float) -> float:
-    """Hermite smooth interpolation clamped to [0, 1]."""
     t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
     return t * t * (3.0 - 2.0 * t)
 
 
 def natural_shore_y(x: float) -> float:
-    """Authoritative shoreline Y coordinate of the south natural lake at given X."""
     return (
         _NAT_SHORE["baseY"]
         + _NAT_SHORE["amp1"] * math.sin(x * _NAT_SHORE["freq1"])
@@ -211,7 +175,6 @@ def natural_shore_y(x: float) -> float:
 
 
 def art_lake_wobble(ang_rad: float) -> float:
-    """Authoritative radial organic modulation factor of the west artificial lake."""
     return (
         1.0
         + _ART_LAKE["wobbleA"] * math.sin(_ART_LAKE["wobbleFreqA"] * ang_rad + _ART_LAKE["wobblePhaseA"])
@@ -220,7 +183,6 @@ def art_lake_wobble(ang_rad: float) -> float:
 
 
 def art_lake_point(ang_rad: float, rx: float, ry: float) -> tuple[float, float]:
-    """Return (x, y) on an organic artificial-lake contour for semi-axes (rx, ry)."""
     wob = art_lake_wobble(ang_rad)
     return (
         _ART_LAKE["centerX"] + math.cos(ang_rad) * rx * wob,
@@ -229,19 +191,11 @@ def art_lake_point(ang_rad: float, rx: float, ry: float) -> tuple[float, float]:
 
 
 def blender_to_three(x: float, y: float, z: float) -> tuple[float, float, float]:
-    """Convert Blender Z-up (x, y, z) to Three.js Y-up (x, z, -y)."""
     return (x, z, -y)
 
 
 def resolve_asset_path(raw_path: str) -> str:
-    """
-    Resolve a texture/HDRI path from manifest.json portably across clones/worktrees.
-
-    Supports:
-    - Relative paths inside `ASSETS_DIR` (e.g. `textures/plaster/diff.jpg`)
-    - Legacy absolute paths containing `/assets/` (falls back to current `ASSETS_DIR`
-      when the original absolute location is absent).
-    """
+    """Resolve a manifest texture/HDRI path portably across clones and worktrees."""
     if not raw_path:
         return ""
     if not os.path.isabs(raw_path):
@@ -251,6 +205,5 @@ def resolve_asset_path(raw_path: str) -> str:
         return raw_path
     marker = f"{os.sep}assets{os.sep}"
     if marker in raw_path:
-        suffix = raw_path.split(marker, 1)[1]
-        return os.path.join(ASSETS_DIR, suffix)
+        return os.path.join(ASSETS_DIR, raw_path.split(marker, 1)[1])
     return raw_path

@@ -14,16 +14,13 @@
       --text: #f2f4f7;
       --muted: #a3adb8;
       --accent: #d4b078;
-
       color-scheme: only dark;
       background-color: var(--bg);
       color: var(--text);
       accent-color: var(--accent);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html, body {
       margin: 0;
@@ -44,12 +41,21 @@
       gap: 1.25rem;
     }
 
-    .topbar {
+    .topbar, .chapters-header, .footer {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-end;
       justify-content: space-between;
-      gap: 1rem;
+    }
+
+    .topbar { align-items: flex-end; gap: 1rem; }
+    .chapters-header { align-items: baseline; gap: 0.5rem; margin-top: 0.25rem; }
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+      color: var(--muted);
     }
 
     .kicker {
@@ -75,10 +81,21 @@
       font-size: clamp(0.875rem, 0.82rem + 0.25vw, 0.98rem);
     }
 
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+    .btn, .chapter-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn:hover, .btn:focus-visible,
+    .chapter-btn:hover, .chapter-btn:focus-visible {
+      background: var(--surface-hover);
+      border-color: rgba(255, 255, 255, 0.28);
+      outline: none;
     }
 
     .btn {
@@ -87,20 +104,8 @@
       gap: 0.4rem;
       padding: 0.55rem 0.95rem;
       border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
       text-decoration: none;
-      font-size: 0.875rem;
       font-weight: 500;
-      transition: background-color 0.16s ease, border-color 0.16s ease;
-    }
-
-    .btn:hover,
-    .btn:focus-visible {
-      background: var(--surface-hover);
-      border-color: rgba(255, 255, 255, 0.28);
-      outline: none;
     }
 
     .btn-primary {
@@ -109,50 +114,27 @@
       color: #f6e6c8;
     }
 
-    .btn-primary:hover,
-    .btn-primary:focus-visible {
+    .btn-primary:hover, .btn-primary:focus-visible {
       background: rgba(212, 176, 120, 0.24);
       border-color: var(--accent);
     }
 
-    .stage {
+    .stage, .stage video {
       width: 100%;
       aspect-ratio: 16 / 9;
       background: #000000;
+    }
+
+    .stage {
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
     }
 
-    .stage video {
-      width: 100%;
-      height: 100%;
-      aspect-ratio: 16 / 9;
-      display: block;
-      background: #000000;
-    }
-
-    .chapters-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0.5rem;
-      margin-top: 0.25rem;
-    }
-
-    .chapters-header h2 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-    }
-
-    .chapters-hint {
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
+    .stage video { height: 100%; display: block; }
+    .chapters-header h2 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: 0.05em; }
+    .chapters-hint { font-size: 0.875rem; color: var(--muted); }
 
     .chapters {
       display: grid;
@@ -166,22 +148,11 @@
       text-align: left;
       padding: 0.7rem 0.85rem;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 0.75rem;
       font-family: inherit;
-      transition: background-color 0.16s ease, border-color 0.16s ease;
-    }
-
-    .chapter-btn:hover,
-    .chapter-btn:focus-visible {
-      background: var(--surface-hover);
-      border-color: rgba(255, 255, 255, 0.26);
-      outline: none;
     }
 
     .chapter-btn[aria-current="true"] {
@@ -191,33 +162,12 @@
 
     .chapter-time {
       font-variant-numeric: tabular-nums;
-      font-size: 0.875rem;
       font-weight: 600;
       color: var(--accent);
       flex: none;
     }
 
-    .chapter-title {
-      font-size: 0.875rem;
-      color: var(--text);
-    }
-
-    .footer {
-      border-top: 1px solid var(--border);
-      padding-top: 1rem;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
-
-    .footer a {
-      color: #f0d7ac;
-      text-underline-offset: 3px;
-    }
+    .footer a { color: #f0d7ac; text-underline-offset: 3px; }
   </style>
 </head>
 <body>
@@ -247,23 +197,7 @@
         <h2 id="chapters-heading">五幕 15 镜建筑叙事章节目录</h2>
         <span class="chapters-hint">点击任意章节即可精确跳转并播放</span>
       </div>
-      <div class="chapters" id="chapter-list">
-        <button class="chapter-btn" type="button" data-time="0"><span class="chapter-time">00:00</span><span class="chapter-title">一 · 深林私径与晨雾抵达</span></button>
-        <button class="chapter-btn" type="button" data-time="10"><span class="chapter-time">00:10</span><span class="chapter-title">一 · 背林面湖与中轴全景</span></button>
-        <button class="chapter-btn" type="button" data-time="22"><span class="chapter-time">00:22</span><span class="chapter-title">二 · 素模体块与材质诞生</span></button>
-        <button class="chapter-btn" type="button" data-time="31"><span class="chapter-time">00:31</span><span class="chapter-title">二 · 四大建筑风格演绎</span></button>
-        <button class="chapter-btn" type="button" data-time="46"><span class="chapter-time">00:46</span><span class="chapter-title">三 · 二层 L 型主套与双翼露台</span></button>
-        <button class="chapter-btn" type="button" data-time="56"><span class="chapter-time">00:56</span><span class="chapter-title">三 · 一层 U 型合院与全室动线</span></button>
-        <button class="chapter-btn" type="button" data-time="66"><span class="chapter-time">01:06</span><span class="chapter-title">四 · 无柱客厅壁炉与穿门入樱庭</span></button>
-        <button class="chapter-btn" type="button" data-time="79"><span class="chapter-time">01:19</span><span class="chapter-title">四 · 中西餐厨与八人观湖餐厅</span></button>
-        <button class="chapter-btn" type="button" data-time="89"><span class="chapter-time">01:29</span><span class="chapter-title">四 · 观林书房与观湖健身</span></button>
-        <button class="chapter-btn" type="button" data-time="98"><span class="chapter-time">01:38</span><span class="chapter-title">四 · 主卧套房与推门见私汤</span></button>
-        <button class="chapter-btn" type="button" data-time="110"><span class="chapter-time">01:50</span><span class="chapter-title">四 · 树梢空中吊桥与古树屋书斋</span></button>
-        <button class="chapter-btn" type="button" data-time="118"><span class="chapter-time">01:58</span><span class="chapter-title">五 · 东园枯山水与紫藤茶亭</span></button>
-        <button class="chapter-btn" type="button" data-time="124.5"><span class="chapter-time">02:04</span><span class="chapter-title">五 · 西畔瀑布与八角飞檐红亭</span></button>
-        <button class="chapter-btn" type="button" data-time="131"><span class="chapter-time">02:11</span><span class="chapter-title">五 · 春夏秋冬四季流转</span></button>
-        <button class="chapter-btn" type="button" data-time="141"><span class="chapter-time">02:21</span><span class="chapter-title">五 · 江南细雨与静谧星夜流萤</span></button>
-      </div>
+      <div class="chapters" id="chapter-list"></div>
     </section>
 
     <footer class="footer">
@@ -273,8 +207,39 @@
   </main>
 
   <script>
+    const CHAPTERS = [
+      [0, '一 · 深林私径与晨雾抵达'], [10, '一 · 背林面湖与中轴全景'],
+      [22, '二 · 素模体块与材质诞生'], [31, '二 · 四大建筑风格演绎'],
+      [46, '三 · 二层 L 型主套与双翼露台'], [56, '三 · 一层 U 型合院与全室动线'],
+      [66, '四 · 无柱客厅壁炉与穿门入樱庭'], [79, '四 · 中西餐厨与八人观湖餐厅'],
+      [89, '四 · 观林书房与观湖健身'], [98, '四 · 主卧套房与推门见私汤'],
+      [110, '四 · 树梢空中吊桥与古树屋书斋'], [118, '五 · 东园枯山水与紫藤茶亭'],
+      [124.5, '五 · 西畔瀑布与八角飞檐红亭'], [131, '五 · 春夏秋冬四季流转'],
+      [141, '五 · 江南细雨与静谧星夜流萤'],
+    ];
+
+    const fmtTime = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
     const video = document.getElementById('tour-video');
-    const buttons = Array.from(document.querySelectorAll('.chapter-btn'));
+    const list = document.getElementById('chapter-list');
+
+    const buttons = CHAPTERS.map(([time, title]) => {
+      const btn = document.createElement('button');
+      btn.className = 'chapter-btn';
+      btn.type = 'button';
+      btn.dataset.time = String(time);
+      btn.innerHTML = `<span class="chapter-time">${fmtTime(time)}</span><span class="chapter-title">${title}</span>`;
+      btn.addEventListener('click', () => {
+        const seekAndPlay = () => {
+          video.currentTime = time;
+          updateActiveChapter();
+          video.play().catch(() => {});
+        };
+        if (video.readyState >= 1) seekAndPlay();
+        else { video.addEventListener('loadedmetadata', seekAndPlay, { once: true }); video.load(); }
+      });
+      list.appendChild(btn);
+      return btn;
+    });
 
     function updateActiveChapter() {
       const t = video.currentTime || 0;
@@ -282,27 +247,8 @@
       for (let i = 0; i < buttons.length; i += 1) {
         if (t + 0.15 >= Number(buttons[i].dataset.time)) activeIndex = i;
       }
-      buttons.forEach((btn, idx) => {
-        btn.setAttribute('aria-current', idx === activeIndex ? 'true' : 'false');
-      });
+      buttons.forEach((btn, idx) => btn.setAttribute('aria-current', idx === activeIndex ? 'true' : 'false'));
     }
-
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = Number(btn.dataset.time) || 0;
-        const seekAndPlay = () => {
-          video.currentTime = target;
-          updateActiveChapter();
-          video.play().catch(() => {});
-        };
-        if (video.readyState >= 1) {
-          seekAndPlay();
-        } else {
-          video.addEventListener('loadedmetadata', seekAndPlay, { once: true });
-          video.load();
-        }
-      });
-    });
 
     video.addEventListener('timeupdate', updateActiveChapter);
     video.addEventListener('seeked', updateActiveChapter);
