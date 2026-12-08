@@ -104,7 +104,7 @@ class TestCutawayVisibilityHelpers(unittest.TestCase):
         self.assertTrue(style_inactive.hide_render)
 
     def test_render_scripts_apply_and_restore_overrides_in_try_finally(self):
-        for fname in ("render_stills.py", "render_video.py"):
+        for fname in ("render_stills.py",):
             path = os.path.join(BLENDER_DIR, fname)
             with open(path, "r", encoding="utf-8") as fh:
                 tree = ast.parse(fh.read(), filename=path)

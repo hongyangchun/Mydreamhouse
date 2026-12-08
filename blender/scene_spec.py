@@ -26,8 +26,6 @@ BLEND_FILE = os.path.join(ASSETS_DIR, "dream_house.blend")
 
 RENDERS_DIR = os.path.join(PROJECT_DIR, "renders")
 STILLS_DIR = os.path.join(RENDERS_DIR, "stills")
-VIDEO_FRAMES_DIR = os.path.join(RENDERS_DIR, "video_frames")
-SHOWCASE_MP4 = os.path.join(RENDERS_DIR, "dream_house_showcase.mp4")
 BLUEPRINT_SVG = os.path.join(RENDERS_DIR, "construction_blueprint.svg")
 BLUEPRINT_PNG = os.path.join(RENDERS_DIR, "construction_blueprint.png")
 
@@ -119,46 +117,6 @@ def restore_object_render_visibility(saved_states: dict) -> None:
     """Restore per-object `hide_render` flags captured before a 1F cutaway render."""
     for obj, prev_hide_render in saved_states.items():
         obj.hide_render = prev_hide_render
-
-
-# Video Pipeline Specification (SSOT shared between render_video & assemble_video)
-VIDEO_FPS = 24
-VIDEO_CROSSFADE_SEC = 0.35
-VIDEO_CUTAWAY_DISSOLVE_FRAMES = 12
-VIDEO_CUTAWAY_OFFSETS_FRAMES = (18, 48)
-
-VIDEO_SHOTS = (
-    {"name": "shot1_clay", "camera": "Cam_Vid_01_Hero", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 72, "step_start": 0, "step_end": 53, "roof_visible": True, "second_visible": True, "clay": True},
-    {"name": "shot1_color", "camera": "Cam_Vid_01_Hero", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 72, "step_start": 0, "step_end": 71, "roof_visible": True, "second_visible": True, "clay": False},
-    {"name": "shot2_pavilion", "camera": "Cam_Vid_02_Pavilion", "preset": "morning", "keyframe_end": 108.0, "total_steps": 56, "step_start": 0, "step_end": 55, "roof_visible": True, "second_visible": True, "clay": False},
-    {"name": "shot3_cutaway_on", "camera": "Cam_Vid_03_Cutaway", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 88, "step_start": 0, "step_end": 29, "roof_visible": True, "second_visible": True, "clay": False},
-    {"name": "shot3_cutaway_2f", "camera": "Cam_Vid_03_Cutaway", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 88, "step_start": 18, "step_end": 59, "roof_visible": False, "second_visible": True, "clay": False},
-    {"name": "shot3_cutaway_1f", "camera": "Cam_Vid_03_Cutaway", "preset": "afternoon", "keyframe_end": 120.0, "total_steps": 88, "step_start": 48, "step_end": 87, "roof_visible": False, "second_visible": False, "clay": False},
-    {"name": "shot4_interior", "camera": "Cam_Vid_04_InteriorOut", "preset": "afternoon", "keyframe_end": 108.0, "total_steps": 56, "step_start": 0, "step_end": 55, "roof_visible": True, "second_visible": True, "clay": False},
-    {"name": "shot5_treehouse", "camera": "Cam_Vid_05_Treehouse", "preset": "sunset", "keyframe_end": 96.0, "total_steps": 56, "step_start": 0, "step_end": 55, "roof_visible": True, "second_visible": True, "clay": False},
-    {"name": "shot6_finale", "camera": "Cam_Vid_06_SunsetFinale", "preset": "sunset", "keyframe_end": 108.0, "total_steps": 64, "step_start": 0, "step_end": 63, "roof_visible": True, "second_visible": True, "clay": False},
-)
-
-VIDEO_CLIPS = (
-    {"id": "shot1", "kind": "wipe", "clay_shot": "shot1_clay", "color_shot": "shot1_color", "frames": 72},
-    {"id": "shot2", "kind": "single", "shot": "shot2_pavilion", "frames": 56},
-    {"id": "shot3", "kind": "dissolve3", "shots": ("shot3_cutaway_on", "shot3_cutaway_2f", "shot3_cutaway_1f"), "frames": 88},
-    {"id": "shot4", "kind": "single", "shot": "shot4_interior", "frames": 56},
-    {"id": "shot5", "kind": "single", "shot": "shot5_treehouse", "frames": 56},
-    {"id": "shot6", "kind": "single", "shot": "shot6_finale", "frames": 64},
-)
-
-
-def frames_to_seconds(frames: int, fps: int = VIDEO_FPS) -> float:
-    return float(frames) / float(fps)
-
-
-def compute_crossfade_offsets(clip_durations: list[float], xfade_sec: float = VIDEO_CROSSFADE_SEC) -> list[float]:
-    offsets, cursor = [], 0.0
-    for dur in clip_durations[:-1]:
-        cursor = (cursor + dur) - xfade_sec
-        offsets.append(cursor)
-    return offsets
 
 
 def smoothstep(edge0: float, edge1: float, x: float) -> float:

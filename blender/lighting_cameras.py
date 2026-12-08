@@ -117,27 +117,6 @@ def _create_tracked_camera(name: str, loc: tuple, target: tuple, lens: float = 3
     return cam_obj
 
 
-def _animate_camera(name: str, start_loc: tuple, end_loc: tuple, start_tgt: tuple, end_tgt: tuple, frames: int, lens: float = 30.0):
-    cam = _create_tracked_camera(name, start_loc, start_tgt, lens=lens)
-    tgt = cam.constraints[0].target
-    for obj, p0, p1 in ((cam, start_loc, end_loc), (tgt, start_tgt, end_tgt)):
-        obj.location = Vector(p0)
-        obj.keyframe_insert(data_path="location", frame=1)
-        obj.location = Vector(p1)
-        obj.keyframe_insert(data_path="location", frame=frames)
-        if not (obj.animation_data and obj.animation_data.action):
-            continue
-        act = obj.animation_data.action
-        fcurves = list(act.fcurves) if hasattr(act, "fcurves") else [
-            fc for layer in getattr(act, "layers", ()) for strip in getattr(layer, "strips", ())
-            for cb in getattr(strip, "channelbags", ()) for fc in cb.fcurves
-        ]
-        for fc in fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation, kp.handle_left_type, kp.handle_right_type = "BEZIER", "AUTO_CLAMPED", "AUTO_CLAMPED"
-    return cam
-
-
 def build_cameras():
     for name, loc, tgt, lens in (
         ("Cam_Still_01_Aerial", (-19.5, -25.5, 18.5), (0.0, 4.5, 2.4), 28.0),
@@ -148,10 +127,3 @@ def build_cameras():
         ("Cam_Still_06_LivingInterior", (-0.6, 11.6, 1.72), (0.0, -10.0, 1.35), 22.0),
     ):
         _create_tracked_camera(name, loc, tgt, lens=lens)
-
-    _animate_camera("Cam_Vid_01_Hero", (-20.5, -24.5, 18.2), (-12.5, -26.8, 16.5), (0.0, 4.2, 2.4), (0.0, 4.8, 2.4), 120, lens=28.0)
-    _animate_camera("Cam_Vid_02_Pavilion", (-16.2, -19.0, 3.2), (-14.2, -11.5, 5.2), (-20.6, -12.8, 0.2), (-22.0, -6.8, 1.6), 108, lens=28.0)
-    _animate_camera("Cam_Vid_03_Cutaway", (-1.5, -4.5, 49.0), (-1.5, 1.5, 46.0), (-1.5, -1.0, 1.0), (-1.5, 1.5, 1.0), 120, lens=24.0)
-    _animate_camera("Cam_Vid_04_InteriorOut", (-0.4, 11.6, 1.72), (0.0, 4.2, 1.72), (0.0, -4.0, 1.4), (0.0, -15.0, 1.1), 108, lens=22.0)
-    _animate_camera("Cam_Vid_05_Treehouse", (19.5, 7.8, 8.0), (16.0, 23.5, 9.4), (8.6, 15.8, 4.6), (7.8, 14.8, 4.8), 96, lens=26.0)
-    _animate_camera("Cam_Vid_06_SunsetFinale", (0.0, -21.0, 2.2), (-6.5, -31.8, 6.2), (0.0, 5.5, 2.8), (0.0, 4.2, 2.8), 108, lens=26.0)

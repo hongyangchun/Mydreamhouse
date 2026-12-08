@@ -51,7 +51,7 @@ engine.orbit.addEventListener('start', handleUserCameraInteraction);
 let sceneHandle = null;
 let lastPromptState = { hoveredDoor: null, promptText: null };
 
-const ALL_ROOF_COLLECTIONS = [COLLECTIONS.roofAman, COLLECTIONS.roofModern, COLLECTIONS.roofHybrid, COLLECTIONS.roofJiangnan];
+const ALL_ROOF_COLLECTIONS = [COLLECTIONS.roofAman, COLLECTIONS.roofModern, COLLECTIONS.roofJiangnan];
 const STYLE_ENTRIES = Object.entries(ESTATE_STYLES);
 
 function applySceneVisibility() {

@@ -41,7 +41,6 @@
       "Second_Floor",
       "Roof_Aman",
       "Roof_Modern",
-      "Roof_Hybrid",
       "Roof_Jiangnan",
       "Style_Jiangnan",
       "Style_Nordic",
@@ -64,7 +63,6 @@
       "secondFloor": "Second_Floor",
       "roofAman": "Roof_Aman",
       "roofModern": "Roof_Modern",
-      "roofHybrid": "Roof_Hybrid",
       "roofJiangnan": "Roof_Jiangnan",
       "styleJiangnan": "Style_Jiangnan",
       "styleNordic": "Style_Nordic",
@@ -140,7 +138,6 @@
     "colliderSkipCollections": [
       "Roof_Aman",
       "Roof_Modern",
-      "Roof_Hybrid",
       "Roof_Jiangnan",
       "Style_Jiangnan",
       "Style_Nordic",

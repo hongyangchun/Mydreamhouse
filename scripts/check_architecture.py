@@ -5,8 +5,8 @@ Enforces:
 1. All `blender/*.py` files compile cleanly (`py_compile`).
 2. `shared/scene_spec.json` and `blender/scene_spec.py` load cleanly.
 3. Zero circular imports among `blender/*.py` modules.
-4. Pure-Python modules (`scene_spec.py`, `generate_blueprint.py`, `fetch_assets.py`,
-   `assemble_video.py`) MUST NOT import `bpy` or `bmesh`.
+4. Pure-Python modules (`scene_spec.py`, `floor_plan.py`, `generate_blueprint.py`,
+   `fetch_assets.py`) MUST NOT import `bpy` or `bmesh`.
 5. Canonical definitions remain unique:
    - `set_collection_render_visible` only in `config.py`
    - `smoothstep`, `natural_shore_y`, `art_lake_wobble`, `art_lake_point` only in `scene_spec.py`
@@ -31,14 +31,11 @@ PURE_PYTHON_MODULES = {
     "floor_plan",
     "generate_blueprint",
     "fetch_assets",
-    "assemble_video",
 }
 
 CANONICAL_FUNCTIONS = {
     "set_collection_render_visible": "config",
     "append_bm_box": "mesh_utils",
-    "frames_to_seconds": "scene_spec",
-    "compute_crossfade_offsets": "scene_spec",
     "smoothstep": "scene_spec",
     "_smoothstep": "scene_spec",
     "natural_shore_y": "scene_spec",
@@ -152,9 +149,8 @@ def check_dependencies_and_constraints(parsed):
 
 
 def check_cross_module_contracts(parsed):
-    """Enforce texture-slot parity, video camera parity, floorPlan invariants, and blueprint SSOT."""
+    """Enforce texture-slot parity, floorPlan invariants, and blueprint SSOT."""
     import floor_plan
-    import scene_spec
 
     errors = []
 
@@ -188,20 +184,6 @@ def check_cross_module_contracts(parsed):
                         errors.append(
                             f"blender/materials.py:{node.lineno}: texture slot `{slot}` missing from fetch_assets.py `tex_queries`"
                         )
-
-    if "lighting_cameras" in parsed:
-        _, _, lc_tree = parsed["lighting_cameras"]
-        cam_names = set()
-        for node in ast.walk(lc_tree):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_animate_camera":
-                if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
-                    cam_names.add(node.args[0].value)
-
-        for shot in scene_spec.VIDEO_SHOTS:
-            if shot["camera"] not in cam_names:
-                errors.append(
-                    f"blender/scene_spec.py: VIDEO_SHOTS `{shot['name']}` references unknown camera `{shot['camera']}` in lighting_cameras.py"
-                )
 
     return errors
 

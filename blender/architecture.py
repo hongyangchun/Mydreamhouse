@@ -493,19 +493,6 @@ def _build_roof_modern(mats: dict):
         add_box_bounds(f"RoofMod_EastShade_{si}", 7.6, 12.6, 4.6 + si * 0.24 - 0.03, 4.6 + si * 0.24 + 0.03, TOP2_Z + 0.02, TOP2_Z + 0.14, mat=cedar, collection=col)
 
 
-def _build_roof_hybrid(mats: dict):
-    """Scheme 3: Hybrid terraced composition — pitched Aman center + flat green-edged wing roofs."""
-    plaster, cedar, bronze, roof_metal, gravel, cove = mats["plaster_white"], mats["wood_cedar"], mats["bronze_frame"], mats["roof_metal_dark"], mats["roof_ridge"], mats["warm_cove"]
-    col = "Roof_Hybrid"
-    _add_aman_metal_roof("RoofHyb_Center", -5.6, 6.8, 7.1, 14.6, TOP2_Z + 0.18, 1.42, 1.10, roof_metal, bronze, plaster, cedar, cove, col)
-    _add_clerestory("RoofHyb", 0.18, mats, col)
-    _add_sloped_solar_array("RoofHyb", 0.18, 1.42, 4.85, 6.00, mats, col)
-    _add_flat_cantilever_roof("RoofHyb_WestFlat", -13.6, -5.5, 6.4, 15.2, TOP2_Z - 0.04, TOP2_Z + 0.20, bronze, cedar, gravel, cove, col, parapet_h=0.07)
-    _add_flat_cantilever_roof("RoofHyb_EastFlat", 6.7, 13.4, 6.4, 15.2, TOP2_Z - 0.04, TOP2_Z + 0.20, bronze, cedar, gravel, cove, col, parapet_h=0.07)
-    add_box_bounds("RoofHyb_WestSedum", -13.1, -6.4, 6.9, 14.7, TOP2_Z + 0.20, TOP2_Z + 0.25, mat=mats["moss_velvet"], collection=col)
-    add_box_bounds("RoofHyb_EastSedum", 7.6, 12.9, 6.9, 14.7, TOP2_Z + 0.20, TOP2_Z + 0.25, mat=mats["moss_velvet"], collection=col)
-
-
 def _build_roof_jiangnan(mats: dict):
     """Scheme 4: Traditional Suzhou curved slate-tile pitched roofs with stepped Matou gables."""
     plaster, cedar, tile, ridge, cove = mats["plaster_white"], mats["wood_cedar"], mats["roof_slate"], mats["roof_ridge"], mats["warm_cove"]
@@ -542,6 +529,5 @@ def build_architecture(mats: dict):
     _build_second_floor_features(mats)
     _build_roof_aman(mats)
     _build_roof_modern(mats)
-    _build_roof_hybrid(mats)
     _build_roof_jiangnan(mats)
     _build_drainage(mats)

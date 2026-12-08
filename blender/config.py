@@ -15,7 +15,7 @@ from scene_spec import (  # noqa: F401
     WALL1_H, WALL2_H, hide_second_floor_objects_for_cutaway,
 )
 
-ROOF_VARIANT_KEYS = ("roofAman", "roofModern", "roofHybrid", "roofJiangnan")
+ROOF_VARIANT_KEYS = ("roofAman", "roofModern", "roofJiangnan")
 STYLE_VARIANT_KEYS = ("styleJiangnan", "styleNordic", "styleTuscan", "styleConcrete")
 
 
@@ -99,16 +99,6 @@ def set_bsdf_input(bsdf: bpy.types.Node, names, value):
     return False
 
 
-def get_eevee_engine() -> str:
-    prop = bpy.types.RenderSettings.bl_rna.properties.get("engine")
-    if prop:
-        ids = {item.identifier for item in prop.enum_items}
-        for candidate in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
-            if candidate in ids:
-                return candidate
-    return "BLENDER_EEVEE"
-
-
 def configure_cycles_metal(samples: int = 40, use_denoising: bool = True, adaptive_threshold: float = 0.035):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -131,16 +121,6 @@ def configure_cycles_metal(samples: int = 40, use_denoising: bool = True, adapti
                 break
             except Exception:
                 pass
-
-
-def configure_eevee(samples: int = 16):
-    scene = bpy.context.scene
-    scene.render.engine = get_eevee_engine()
-    eevee = getattr(scene, "eevee", None)
-    if eevee:
-        for attr, val in (("taa_render_samples", samples), ("use_raytracing", True), ("use_gtao", True), ("use_shadows", True)):
-            if hasattr(eevee, attr):
-                setattr(eevee, attr, val)
 
 
 def set_color_management(exposure: float = 0.0, look: str = "Medium High Contrast"):
