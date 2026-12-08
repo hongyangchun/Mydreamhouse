@@ -32,17 +32,23 @@ export function classifyBotanyMaterial(matName = '') {
 export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
   const matsByCategory = new Map();
   const blossomOriginalMaps = new Map();
+  const blossomOriginalNormals = new Map();
   let broadleafCardMap = null;
+  let broadleafCardNormal = null;
 
   function registerBotanyMaterial(mat) {
     if (!mat?.name) return;
-    if (mat.name.includes('FoliageCamphor') && mat.map && !broadleafCardMap) broadleafCardMap = mat.map;
+    if (mat.name.includes('FoliageCamphor')) {
+      if (mat.map && !broadleafCardMap) broadleafCardMap = mat.map;
+      if (mat.normalMap && !broadleafCardNormal) broadleafCardNormal = mat.normalMap;
+    }
     const category = classifyBotanyMaterial(mat.name);
     if (!category) return;
     if (!matsByCategory.has(category)) matsByCategory.set(category, new Set());
     matsByCategory.get(category).add(mat);
-    if (category === 'cherryBlossom' && mat.map && !blossomOriginalMaps.has(mat)) {
-      blossomOriginalMaps.set(mat, mat.map);
+    if (category === 'cherryBlossom') {
+      if (mat.map && !blossomOriginalMaps.has(mat)) blossomOriginalMaps.set(mat, mat.map);
+      if (mat.normalMap && !blossomOriginalNormals.has(mat)) blossomOriginalNormals.set(mat, mat.normalMap);
     }
   }
 
@@ -59,9 +65,15 @@ export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
           if (snowTintMaterials.has(mat)) snowTintMaterials.get(mat).copy(mat.color);
         }
         if (category === 'cherryBlossom') {
-          const nextMap = rule.mapMode === 'broadleaf' && broadleafCardMap ? broadleafCardMap : blossomOriginalMaps.get(mat) || null;
+          const useBroadleaf = rule.mapMode === 'broadleaf';
+          const nextMap = useBroadleaf && broadleafCardMap ? broadleafCardMap : blossomOriginalMaps.get(mat) || null;
+          const nextNor = useBroadleaf && broadleafCardNormal ? broadleafCardNormal : blossomOriginalNormals.get(mat) || null;
           if (nextMap && mat.map !== nextMap) {
             mat.map = nextMap;
+            mat.needsUpdate = true;
+          }
+          if (nextNor && mat.normalMap !== nextNor) {
+            mat.normalMap = nextNor;
             mat.needsUpdate = true;
           }
         }

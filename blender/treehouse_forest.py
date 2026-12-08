@@ -41,14 +41,77 @@ _SHRUB_ZONE_BOUNDS = {
 }
 
 
-def _finalize_tree_mesh(name: str, bm: bmesh.types.BMesh, mats_list: list, collection: str = "Forest", bark_uv_scale: float = 1.0) -> bpy.types.Object:
-    """Apply Box UV ONLY to bark faces (`material_index == 0`), preserve exact [0,1] UVs on foliage cards."""
+def _apply_spherical_foliage_normals(
+    mesh: bpy.types.Mesh,
+    foliage_mat_indices: set,
+    crown_z_bias: float = 0.22,
+    radial_blend: float = 0.90,
+) -> None:
+    """Transfer outward radial/spherical split normals onto foliage loops for soft 3D canopy volume."""
+    if not foliage_mat_indices or len(mesh.loops) == 0:
+        return
+    foliage_v_indices = set()
+    for poly in mesh.polygons:
+        if poly.material_index in foliage_mat_indices:
+            for li in range(poly.loop_start, poly.loop_start + poly.loop_total):
+                foliage_v_indices.add(mesh.loops[li].vertex_index)
+    if not foliage_v_indices:
+        return
+
+    coords = [mesh.vertices[vi].co for vi in foliage_v_indices]
+    min_c = Vector((min(c.x for c in coords), min(c.y for c in coords), min(c.z for c in coords)))
+    max_c = Vector((max(c.x for c in coords), max(c.y for c in coords), max(c.z for c in coords)))
+    span = max_c - min_c
+    center = (min_c + max_c) * 0.5
+    center.z -= span.z * crown_z_bias
+
+    loop_normals = [(0.0, 0.0, 1.0)] * len(mesh.loops)
+    for poly in mesh.polygons:
+        is_foliage = poly.material_index in foliage_mat_indices
+        for li in range(poly.loop_start, poly.loop_start + poly.loop_total):
+            v = mesh.vertices[mesh.loops[li].vertex_index]
+            if not is_foliage:
+                n = v.normal
+                loop_normals[li] = (n.x, n.y, n.z)
+                continue
+            rad = v.co - center
+            if rad.length < 1e-5:
+                rad = Vector((0.0, 0.0, 1.0))
+            else:
+                rad.normalize()
+            # Keep lower canopy normals softly lifted outward instead of pointing straight down
+            if rad.z < -0.15:
+                rad.z = -0.15 + (rad.z + 0.15) * 0.25
+                rad.normalize()
+            blended = rad * radial_blend + v.normal * (1.0 - radial_blend)
+            if blended.length < 1e-5:
+                blended = rad
+            else:
+                blended.normalize()
+            loop_normals[li] = (blended.x, blended.y, blended.z)
+    mesh.normals_split_custom_set(loop_normals)
+
+
+def _finalize_tree_mesh(
+    name: str,
+    bm: bmesh.types.BMesh,
+    mats_list: list,
+    collection: str = "Forest",
+    bark_uv_scale: float = 1.0,
+    spherical_foliage: bool = True,
+) -> bpy.types.Object:
+    """Apply Box UV ONLY to bark faces (`material_index == 0`), preserve exact [0,1] UVs & spherical normals on foliage."""
     mesh = bpy.data.meshes.new(name)
     for face in bm.faces:
         face.smooth = True
-    apply_box_uv(bm, uv_scale=bark_uv_scale, material_indices={0})
+    has_bark = len(mats_list) > 1 and not mats_list[0].get("is_foliage_card", False)
+    if has_bark:
+        apply_box_uv(bm, uv_scale=bark_uv_scale, material_indices={0})
     bm.to_mesh(mesh)
     bm.free()
+    if spherical_foliage:
+        foliage_indices = {idx for idx, m in enumerate(mats_list) if m is not None and m.get("is_foliage_card", False)}
+        _apply_spherical_foliage_normals(mesh, foliage_indices)
     obj = bpy.data.objects.new(name, mesh)
     for m in mats_list:
         obj.data.materials.append(m)
@@ -56,14 +119,27 @@ def _finalize_tree_mesh(name: str, bm: bmesh.types.BMesh, mats_list: list, colle
     return obj
 
 
-def _append_foliage_card_cluster(bm: bmesh.types.BMesh, center: Vector, scale: float, rng: random.Random, mat_idx: int = 1, n_cards: int = 4, flatness: float = 0.55):
+def _append_foliage_card_cluster(
+    bm: bmesh.types.BMesh,
+    center: Vector,
+    scale: float,
+    rng: random.Random,
+    mat_idx: int = 1,
+    n_cards: int = 4,
+    flatness: float = 0.55,
+    dome_mix: float = 0.0,
+):
     """Add naturally curved 3D crossed-arch botanical branch cards with exact [0,1]x[0,1] UVs."""
     uv_layer = bm.loops.layers.uv.verify()
     for ci in range(n_cards):
         w, h, bend = scale * rng.uniform(0.95, 1.38), scale * rng.uniform(0.92, 1.32), scale * rng.uniform(0.10, 0.24)
         az = (ci / max(1, n_cards)) * math.pi * 1.45 + rng.uniform(-0.45, 0.45)
-        tilt = rng.uniform(-0.42, 0.42) * flatness + (0.28 if ci % 2 == 0 else -0.18)
-        roll = rng.uniform(-0.35, 0.35)
+        if dome_mix > 0.0 and ci % 2 == 1:
+            tilt = rng.uniform(0.58, 1.18) * dome_mix + rng.uniform(-0.22, 0.22) * (1.0 - dome_mix)
+            roll = rng.uniform(-0.55, 0.55)
+        else:
+            tilt = rng.uniform(-0.42, 0.42) * flatness + (0.28 if ci % 2 == 0 else -0.18)
+            roll = rng.uniform(-0.35, 0.35)
         rot_m = Matrix.Rotation(az, 3, "Z") @ Matrix.Rotation(tilt, 3, "X") @ Matrix.Rotation(roll, 3, "Y")
         off = Vector((rng.uniform(-0.28, 0.28) * scale, rng.uniform(-0.28, 0.28) * scale, rng.uniform(-0.18, 0.22) * scale))
         grid = []
@@ -159,11 +235,11 @@ def _build_pine_tree(name: str, bark_mat, pine_mat, seed: int, height: float = 1
         mid_b = st_pos + Vector((math.cos(az) * blen * 0.55, math.sin(az) * blen * 0.55, droop * blen * 0.4 + 0.12))
         end_b = st_pos + Vector((math.cos(az) * blen, math.sin(az) * blen, droop * blen))
         append_lofted_tube(bm, [st_pos, mid_b, end_b], [0.095 * (1.0 - 0.45 * t), 0.055 * (1.0 - 0.4 * t), 0.025], segs=5, mat_idx=0, cap_tip=True)
-        card_sz = 1.48 * (1.0 - 0.32 * t)
-        _append_foliage_card_cluster(bm, end_b + Vector((0, 0, 0.06)), card_sz, rng, mat_idx=1, n_cards=4, flatness=0.22)
+        card_sz = 1.56 * (1.0 - 0.30 * t)
+        _append_foliage_card_cluster(bm, end_b + Vector((0, 0, 0.08)), card_sz, rng, mat_idx=1, n_cards=5, flatness=0.34, dome_mix=0.45)
         if blen > 1.8:
-            _append_foliage_card_cluster(bm, mid_b.lerp(end_b, 0.45) + Vector((0, 0, 0.08)), card_sz * 0.88, rng, mat_idx=1, n_cards=3, flatness=0.22)
-    _append_foliage_card_cluster(bm, ctrl_pts[-1] + Vector((0, 0, 0.15)), 1.25, rng, mat_idx=1, n_cards=4, flatness=0.25)
+            _append_foliage_card_cluster(bm, mid_b.lerp(end_b, 0.45) + Vector((0, 0, 0.10)), card_sz * 0.92, rng, mat_idx=1, n_cards=4, flatness=0.32, dome_mix=0.40)
+    _append_foliage_card_cluster(bm, ctrl_pts[-1] + Vector((0, 0, 0.18)), 1.38, rng, mat_idx=1, n_cards=5, flatness=0.34, dome_mix=0.45)
     return _finalize_tree_mesh(name, bm, [bark_mat, pine_mat], collection=collection, bark_uv_scale=0.95)
 
 
@@ -176,9 +252,9 @@ def _build_maple_tree(name: str, bark_mat, maple_mat, seed: int, height: float =
         p1 = fork + Vector((math.cos(az) * bl * 0.55, math.sin(az) * bl * 0.55, math.sin(elev) * bl * 0.55))
         p2 = fork + Vector((math.cos(az) * bl, math.sin(az) * bl, math.sin(elev) * bl))
         append_lofted_tube(bm, [fork, p1, p2], [0.065, 0.042, 0.022], segs=5, mat_idx=0, cap_tip=True)
-        _append_foliage_card_cluster(bm, p2 + Vector((0, 0, 0.10)), 1.32, rng, mat_idx=1, n_cards=4, flatness=0.28)
-        _append_foliage_card_cluster(bm, p1 + Vector((0, 0, 0.25)), 1.10, rng, mat_idx=1, n_cards=3, flatness=0.32)
-    _append_foliage_card_cluster(bm, Vector((0, 0, height * 0.88)), 1.25, rng, mat_idx=1, n_cards=4, flatness=0.30)
+        _append_foliage_card_cluster(bm, p2 + Vector((0, 0, 0.12)), 1.42, rng, mat_idx=1, n_cards=5, flatness=0.40, dome_mix=0.55)
+        _append_foliage_card_cluster(bm, p1 + Vector((0, 0, 0.26)), 1.18, rng, mat_idx=1, n_cards=4, flatness=0.42, dome_mix=0.50)
+    _append_foliage_card_cluster(bm, Vector((0, 0, height * 0.88)), 1.38, rng, mat_idx=1, n_cards=5, flatness=0.40, dome_mix=0.55)
     return _finalize_tree_mesh(name, bm, [bark_mat, maple_mat], collection=collection, bark_uv_scale=1.1)
 
 
@@ -374,11 +450,11 @@ def _build_courtyard_cherry_tree(mats: dict):
             d2 = Vector((math.cos(az2) * math.cos(elev2), math.sin(az2) * math.cos(elev2), math.sin(elev2)))
             p_sub = p_limb + d2 * rng.uniform(1.30, 1.85)
             append_lofted_tube(bm, [p_limb, p_sub], [0.058, 0.022], segs=5, mat_idx=0, cap_tip=True)
-            _append_foliage_card_cluster(bm, p_sub, 1.65, rng, mat_idx=(1 if (i + j) % 2 == 0 else 2), n_cards=4, flatness=0.52)
-        _append_foliage_card_cluster(bm, p_limb + Vector((0, 0, 0.28)), 1.82, rng, mat_idx=(1 if i % 2 == 0 else 2), n_cards=4, flatness=0.55)
-    for k in range(8):
-        ang_top, rad_top = (k / 8.0) * 2.0 * math.pi + 0.25, rng.uniform(0.42, 1.75)
-        _append_foliage_card_cluster(bm, Vector((math.cos(ang_top) * rad_top, math.sin(ang_top) * rad_top, rng.uniform(7.8, 10.6))), 1.78, rng, mat_idx=(1 if k % 2 == 0 else 2), n_cards=4, flatness=0.46)
+            _append_foliage_card_cluster(bm, p_sub, 1.78, rng, mat_idx=(1 if (i + j) % 2 == 0 else 2), n_cards=5, flatness=0.56, dome_mix=0.68)
+        _append_foliage_card_cluster(bm, p_limb + Vector((0, 0, 0.28)), 1.92, rng, mat_idx=(1 if i % 2 == 0 else 2), n_cards=5, flatness=0.58, dome_mix=0.65)
+    for k in range(10):
+        ang_top, rad_top = (k / 10.0) * 2.0 * math.pi + 0.25, rng.uniform(0.38, 2.05)
+        _append_foliage_card_cluster(bm, Vector((math.cos(ang_top) * rad_top, math.sin(ang_top) * rad_top, rng.uniform(7.2, 10.4))), 1.88, rng, mat_idx=(1 if k % 2 == 0 else 2), n_cards=5, flatness=0.52, dome_mix=0.62)
     cherry_obj = _finalize_tree_mesh("Courtyard_CherryTree", bm, [mats["bark_cherry"], mats["foliage_cherry"], mats["foliage_cherry_deep"]], collection="Courtyard_Bridge", bark_uv_scale=1.1)
     cherry_obj.location = Vector((CHERRY_TREE_POS[0], CHERRY_TREE_POS[1], 0.08))
 

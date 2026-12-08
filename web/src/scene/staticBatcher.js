@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+function getMeshLightmapAtlas(mesh) {
+  return mesh?.userData?.lightmap_atlas || mesh?.geometry?.userData?.lightmap_atlas || '';
+}
+
 /**
- * Merge static single-material meshes grouped by `(collection, material, isGlass)`
+ * Merge static single-material meshes grouped by `(collection, material, isGlass, lightmapAtlas)`
  * into GPU draw-call batches while updating collection visibility buckets and material map.
  */
 export function optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials }) {
@@ -14,7 +18,21 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
   let mergedBatchCount = 0;
   const mergedSourceGeometries = new Set();
 
-  mergeCandidates.forEach(({ colName, mat, isGlass, meshes }) => {
+  const splitBatches = [];
+  mergeCandidates.forEach((candidate) => {
+    const byAtlas = new Map();
+    for (let i = 0; i < candidate.meshes.length; i++) {
+      const m = candidate.meshes[i];
+      const atlas = candidate.lightmapAtlas !== undefined ? (getMeshLightmapAtlas(m) || candidate.lightmapAtlas) : getMeshLightmapAtlas(m);
+      if (!byAtlas.has(atlas)) byAtlas.set(atlas, []);
+      byAtlas.get(atlas).push(m);
+    }
+    byAtlas.forEach((meshes, lightmapAtlas) => {
+      splitBatches.push({ colName: candidate.colName, mat: candidate.mat, isGlass: candidate.isGlass, lightmapAtlas, meshes });
+    });
+  });
+
+  splitBatches.forEach(({ colName, mat, isGlass, lightmapAtlas, meshes }) => {
     if (meshes.length < 2) return;
     const batchHasUv1 = meshes.some((m) => Boolean(m.geometry?.attributes?.uv1));
     const normGeoms = [];
@@ -50,6 +68,7 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
     mergedMesh.name = `Merged_${colName}_${mergedBatchCount}`;
     mergedMesh.castShadow = !isGlass;
     mergedMesh.receiveShadow = !isGlass;
+    if (lightmapAtlas) mergedMesh.userData.lightmap_atlas = lightmapAtlas;
     mergedRoot.add(mergedMesh);
 
     const bucket = collectionBuckets.get(colName) || [];

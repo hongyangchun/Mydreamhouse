@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "uvChannel": 1,
+  "flipY": false,
+  "encoding": "srgb-max-luminance",
+  "samples": 64,
+  "atlases": {
+    "lm_arch_1f": {
+      "size": 1536,
+      "interior": true,
+      "day": {
+        "file": "lm_arch_1f_day.webp",
+        "maxLuminance": 1.5788,
+        "bytes": 133730
+      },
+      "twilight": {
+        "file": "lm_arch_1f_twilight.webp",
+        "maxLuminance": 1.1681,
+        "bytes": 126968
+      }
+    },
+    "lm_arch_2f": {
+      "size": 1536,
+      "interior": true,
+      "day": {
+        "file": "lm_arch_2f_day.webp",
+        "maxLuminance": 1.7208,
+        "bytes": 163046
+      },
+      "twilight": {
+        "file": "lm_arch_2f_twilight.webp",
+        "maxLuminance": 2.5918,
+        "bytes": 131738
+      }
+    },
+    "lm_interior_1f": {
+      "size": 1024,
+      "interior": true,
+      "day": {
+        "file": "lm_interior_1f_day.webp",
+        "maxLuminance": 1.7507,
+        "bytes": 89180
+      },
+      "twilight": {
+        "file": "lm_interior_1f_twilight.webp",
+        "maxLuminance": 2.592,
+        "bytes": 97966
+      }
+    },
+    "lm_courtyard": {
+      "size": 1024,
+      "interior": false,
+      "day": {
+        "file": "lm_courtyard_day.webp",
+        "maxLuminance": 1.7239,
+        "bytes": 147262
+      },
+      "twilight": {
+        "file": "lm_courtyard_twilight.webp",
+        "maxLuminance": 2.5959,
+        "bytes": 52358
+      }
+    }
+  }
+}

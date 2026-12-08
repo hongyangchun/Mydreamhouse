@@ -184,17 +184,40 @@ def make_foliage_mat(name: str, base_color: tuple, rough: float = 0.58, subsurf:
     return mat
 
 
-def make_foliage_card_mat(name: str, png_path: str, tint=None, roughness: float = 0.78):
-    mat, nt, bsdf = _new_mat(name, is_foliage_card=True)
+def make_foliage_card_mat(
+    name: str,
+    tex_pair,
+    tint=None,
+    roughness: float = 0.74,
+    normal_strength: float = 0.65,
+    foliage_kind: str = "broadleaf",
+):
+    mat, nt, bsdf = _new_mat(name, is_foliage_card=True, foliage_kind=foliage_kind)
     set_bsdf_input(bsdf, "Roughness", roughness)
     set_bsdf_input(bsdf, "Metallic", 0.0)
-    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.22)
-    img = _load_image(png_path, "sRGB")
+    set_bsdf_input(bsdf, ["Subsurface Weight", "Subsurface"], 0.22)
+    set_bsdf_input(bsdf, ["Specular IOR Level", "Specular"], 0.24)
+    diff_path = tex_pair["diff"] if isinstance(tex_pair, dict) else tex_pair
+    nor_path = tex_pair.get("nor") if isinstance(tex_pair, dict) else None
+
+    img = _load_image(diff_path, "sRGB")
     if img is not None:
         tex = nt.nodes.new("ShaderNodeTexImage")
         tex.image, tex.location = img, (-360, 120)
         _wire_tinted_image(nt, tex, bsdf.inputs["Base Color"], tint=tint, mix_loc=(-80, 180))
         nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+
+    if nor_path:
+        nor_img = _load_image(nor_path, "Non-Color")
+        if nor_img is not None:
+            tex_n = nt.nodes.new("ShaderNodeTexImage")
+            tex_n.image, tex_n.location = nor_img, (-360, -200)
+            nmap = nt.nodes.new("ShaderNodeNormalMap")
+            nmap.location = (-80, -200)
+            nmap.inputs["Strength"].default_value = normal_strength
+            nt.links.new(tex_n.outputs["Color"], nmap.inputs["Color"])
+            nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
     if hasattr(mat, "blend_method"):
         mat.blend_method = "CLIP"
     if hasattr(mat, "alpha_threshold"):
@@ -365,7 +388,9 @@ def build_materials() -> dict:
         mats[key] = make_foliage_mat(name, color, rough=rough, subsurf=subsurf)
     foliage_pngs = ensure_foliage_textures()
     for key, name, png_key, tint, rough in _FOLIAGE_CARD_SPECS:
-        mats[key] = make_foliage_card_mat(name, foliage_pngs[png_key], tint=tint, roughness=rough)
+        mats[key] = make_foliage_card_mat(
+            name, foliage_pngs[png_key], tint=tint, roughness=rough, foliage_kind=png_key
+        )
     for key, name, color, strength in _EMISSIVE_SPECS:
         mats[key] = make_emissive_mat(name, color=color, strength=strength)
     return mats

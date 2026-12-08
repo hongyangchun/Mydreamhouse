@@ -67,6 +67,7 @@ function applySceneVisibility() {
   });
   sceneHandle.setCollectionVisible(COLLECTIONS.secondFloor, visibility.secondFloor);
   sceneHandle.setCollectionVisible(COLLECTIONS.forest, visibility.forest);
+  materialEffects.setCutawayState(visibility);
   engine.refreshShadows();
 }
 
@@ -164,6 +165,7 @@ loadDreamHouseScene({
   .then((loaded) => {
     sceneHandle = loaded;
     livingWorld.setEntities({ boatRoot: loaded.boatRoot, flameMeshes: loaded.flameMeshes, waterfowlNodes: loaded.waterfowlNodes });
+    materialEffects.loadLightmaps();
     applyEstateStyle(DEFAULT_ESTATE_STYLE);
     applyCurrentAtmosphere();
     store.setLoading({ visible: false, progress: 100, label: '100%' });
