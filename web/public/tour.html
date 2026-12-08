@@ -227,7 +227,13 @@
       btn.className = 'chapter-btn';
       btn.type = 'button';
       btn.dataset.time = String(time);
-      btn.innerHTML = `<span class="chapter-time">${fmtTime(time)}</span><span class="chapter-title">${title}</span>`;
+      const timeEl = document.createElement('span');
+      timeEl.className = 'chapter-time';
+      timeEl.textContent = fmtTime(time);
+      const titleEl = document.createElement('span');
+      titleEl.className = 'chapter-title';
+      titleEl.textContent = title;
+      btn.append(timeEl, titleEl);
       btn.addEventListener('click', () => {
         const seekAndPlay = () => {
           video.currentTime = time;

@@ -13,7 +13,7 @@ import bmesh
 from mathutils import Vector, Matrix
 
 from config import FLOOR1_Z, FLOOR2_Z, WALL1_H, WALL2_H
-from floor_plan import level_floor_z, wall_thickness, walls
+from floor_plan import level_floor_z, wall_point_at, wall_thickness, walls
 from mesh_utils import append_bm_box, create_mesh_obj
 
 GROUND_LIGHT_POSITIONS = (
@@ -55,11 +55,12 @@ def _derive_level_windows(level: str) -> tuple:
         is_y = abs(w["to"][1] - y0) < 1e-6
         axis = "Y" if is_y else "X"
         fc = round((y0 if is_y else x0) + sign * (0.5 * wall_thickness(w) + 0.005), 6)
-        base = x0 if is_y else y0
         for op in w.get("openings", ()):
             if op["type"] != "window":
                 continue
-            u0, u1 = round(base + op["u0"], 6), round(base + op["u1"], 6)
+            p0, p1 = wall_point_at(w, op["u0"]), wall_point_at(w, op["u1"])
+            c0, c1 = (p0[0], p1[0]) if is_y else (p0[1], p1[1])
+            u0, u1 = round(min(c0, c1), 6), round(max(c0, c1), 6)
             sh_l, sh_r = _SHUTTER_EXCEPTIONS.get((axis, fc, u0, u1), (True, True))
             out.append((axis, fc, sign, u0, u1, round(zf + op["z0"], 6), round(zf + op["z1"], 6), sh_l, sh_r))
     return tuple(out)

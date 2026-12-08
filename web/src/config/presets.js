@@ -33,10 +33,10 @@ export const PRACTICAL_LIGHTS = [
 const [pavX, , pavZ] = LANDMARKS.pavilion;
 const [poolX, poolY, poolZ] = LANDMARKS.mirrorPoolCenter;
 
-const buildFlock = (base, rows) =>
+const buildFlock = ({ prefix, ...base }, rows) =>
   rows.map(([i, phase, offsetX, offsetZ, wakeRadius]) => ({
     ...base,
-    name: `${base.prefix}${i}`,
+    name: `${prefix}${i}`,
     phase,
     offsetX,
     offsetZ,
