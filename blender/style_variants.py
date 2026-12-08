@@ -6,78 +6,67 @@
 - Style_Concrete: Horizontal brushed-titanium reveal seams + cantilevered eyebrow canopies + cubic lawn lights
 
 Every 2F ornament mesh sits cleanly above z >= 4.00m so Web 1F Cutaway automatically hides it.
-All 4 collections are excluded from FPS walk colliders via shared/scene_spec.json.
+Window geometry is derived directly from `floor_plan` SSOT (`shared/scene_spec.json`).
 """
 import math
 import bmesh
 from mathutils import Vector, Matrix
 
 from config import FLOOR1_Z, FLOOR2_Z, WALL1_H, WALL2_H
+from floor_plan import level_floor_z, wall_thickness, walls
 from mesh_utils import append_bm_box, create_mesh_obj
 
 GROUND_LIGHT_POSITIONS = (
-    (-1.88, 3.80, 0.02), (1.88, 3.80, 0.02),
-    (-1.88, -4.20, 0.02), (1.88, -4.20, 0.02),
-    (-1.88, -13.70, 0.02), (1.88, -13.70, 0.02),
-    (-13.70, -6.80, 0.02), (-13.60, 14.50, 0.02),
-    (12.20, 16.90, 0.02), (9.20, 16.80, 0.02), (-16.60, -12.60, 0.02),
-    (-12.40, -12.75, 0.05), (-9.20, -12.75, 0.05),
-    (16.95, 0.45, 0.02), (15.65, 4.10, 0.02),
-    (15.65, 11.45, 0.02), (21.15, 11.45, 0.02),
-    (15.75, -4.10, 0.02), (20.15, 3.30, 0.02), (20.15, -0.70, 0.02),
-    (-14.10, 77.50, 0.02), (-19.70, 77.50, 0.02),
-    (2.75, -0.15, 0.02), (-2.30, -0.45, 0.02),
+    (-1.88, 3.80, 0.02), (1.88, 3.80, 0.02), (-1.88, -4.20, 0.02), (1.88, -4.20, 0.02),
+    (-1.88, -13.70, 0.02), (1.88, -13.70, 0.02), (-13.70, -6.80, 0.02), (-13.60, 14.50, 0.02),
+    (12.20, 16.90, 0.02), (9.20, 16.80, 0.02), (-16.60, -12.60, 0.02), (-12.40, -12.75, 0.05),
+    (-9.20, -12.75, 0.05), (16.95, 0.45, 0.02), (15.65, 4.10, 0.02), (15.65, 11.45, 0.02),
+    (21.15, 11.45, 0.02), (15.75, -4.10, 0.02), (20.15, 3.30, 0.02), (20.15, -0.70, 0.02),
+    (-14.10, 77.50, 0.02), (-19.70, 77.50, 0.02), (2.75, -0.15, 0.02), (-2.30, -0.45, 0.02),
 )
 
-# (face_axis, face_coord, outward_sign, u0, u1, z0, z1, shutter_l, shutter_r)
-WINDOWS_1F = (
-    # North wing south courtyard facade
-    ("Y", 6.865, -1, -7.15, -5.60, 0.41, 3.21, False, True),
-    ("Y", 6.865, -1, -5.00, -2.80, 0.41, 3.21, True, False),
-    ("Y", 6.865, -1, 0.00, 3.20, 0.41, 3.21, False, True),
-    ("Y", 6.865, -1, 4.10, 6.80, 0.76, 3.21, True, True),
-    # West & East wings courtyard inward faces
-    ("X", -7.265, 1, -1.70, 2.90, 0.41, 3.21, False, True),
-    ("X", 7.265, -1, -1.70, 6.60, 0.41, 3.21, False, True),
-    ("X", 7.265, -1, 7.40, 12.10, 0.41, 3.21, True, True),
-    # South wing gables
-    ("Y", -4.635, -1, -12.20, -9.20, 0.76, 3.21, True, False),
-    ("Y", -4.635, -1, 8.20, 12.20, 0.76, 3.21, True, True),
-    # West outer facade
-    ("X", -13.135, -1, -3.50, 1.30, 0.76, 3.21, True, True),
-    ("X", -13.135, -1, 2.70, 6.10, 1.36, 3.21, True, True),
-    ("X", -13.135, -1, 8.10, 9.70, 1.36, 3.21, True, True),
-    # East outer facade
-    ("X", 13.135, 1, -3.60, 0.20, 0.76, 3.21, True, True),
-    ("X", 13.135, 1, 1.60, 6.00, 0.76, 3.21, True, True),
-    ("X", 13.135, 1, 7.40, 8.60, 1.91, 3.21, True, True),
-    ("X", 13.135, 1, 9.60, 12.30, 0.76, 3.21, True, True),
-    ("X", 13.135, 1, 13.30, 14.10, 0.76, 3.21, True, False),
-    # North forest facade
-    ("Y", 14.635, 1, -11.80, -8.60, 0.76, 3.21, True, True),
-    ("Y", 14.635, 1, -6.60, -3.80, 0.76, 3.21, True, True),
-    ("Y", 14.635, 1, -2.40, 1.80, 0.76, 3.21, True, True),
-    ("Y", 14.635, 1, 2.60, 5.20, 0.76, 3.21, True, True),
-    ("Y", 14.635, 1, 6.20, 8.60, 0.76, 3.21, True, True),
-)
+_EXT_WALL_OUTWARD_SIGN = {
+    "Wall_NorthExt": 1, "Wall_NorthSouthFacing": -1,
+    "Wall_West_Outer": -1, "Wall_West_Inner": 1, "Wall_West_South": -1,
+    "Wall_East_Outer": 1, "Wall_East_Inner": -1, "Wall_East_South": -1,
+    "Wall2_South": -1, "Wall2_North": 1, "Wall2_West": -1, "Wall2_East_Suite": 1,
+}
 
-WINDOWS_2F = (
-    # 2F South terrace facade
-    ("Y", 7.085, -1, -9.20, -6.20, 4.45, 6.80, True, True),
-    ("Y", 7.085, -1, -4.90, -3.60, 4.10, 6.80, True, False),
-    ("Y", 7.085, -1, -1.20, -0.40, 4.10, 6.80, False, True),
-    ("Y", 7.085, -1, 4.00, 6.20, 4.10, 6.80, False, True),
-    ("Y", 7.085, -1, 9.80, 11.10, 4.45, 6.80, False, True),
-    # 2F North forest facade
-    ("Y", 14.615, 1, -9.20, -6.00, 4.45, 6.80, True, True),
-    ("Y", 14.615, 1, -4.80, -3.40, 4.45, 6.80, True, True),
-    ("Y", 14.615, 1, -1.80, -0.60, 4.45, 6.80, True, True),
-    ("Y", 14.615, 1, 0.80, 5.20, 4.45, 6.80, True, True),
-    ("Y", 14.615, 1, 6.20, 9.80, 4.45, 6.80, True, True),
-    # 2F West Onsen picture window & East Suite balcony panorama
-    ("X", -10.115, -1, 12.80, 14.00, 4.90, 6.80, False, False),
-    ("X", 11.715, 1, 8.00, 11.80, 4.45, 6.80, True, True),
-)
+# Windows where adjacent corners/doors obstruct one or both Tuscan louvered shutters (default: True, True)
+_SHUTTER_EXCEPTIONS = {
+    ("Y", 6.865, -7.15, -5.6): (False, True), ("Y", 6.865, -5.0, -2.8): (True, False),
+    ("Y", 6.865, 0.0, 3.2): (False, True), ("X", -7.265, -1.7, 2.9): (False, True),
+    ("X", 7.265, -1.7, 6.6): (False, True), ("Y", -4.635, -12.2, -9.2): (True, False),
+    ("X", 13.135, 13.3, 14.1): (True, False), ("Y", 7.085, -4.9, -3.6): (True, False),
+    ("Y", 7.085, -1.2, -0.4): (False, True), ("Y", 7.085, 4.0, 6.2): (False, True),
+    ("Y", 7.085, 9.8, 11.1): (False, True), ("X", -10.115, 12.8, 14.0): (False, False),
+}
+
+
+def _derive_level_windows(level: str) -> tuple:
+    """Derive exterior window face specs directly from `floor_plan` SSOT."""
+    zf = level_floor_z(level)
+    out = []
+    for w in walls(level, kind="ext"):
+        sign = _EXT_WALL_OUTWARD_SIGN.get(w["id"])
+        if sign is None:
+            continue
+        x0, y0 = w["from"]
+        is_y = abs(w["to"][1] - y0) < 1e-6
+        axis = "Y" if is_y else "X"
+        fc = round((y0 if is_y else x0) + sign * (0.5 * wall_thickness(w) + 0.005), 6)
+        base = x0 if is_y else y0
+        for op in w.get("openings", ()):
+            if op["type"] != "window":
+                continue
+            u0, u1 = round(base + op["u0"], 6), round(base + op["u1"], 6)
+            sh_l, sh_r = _SHUTTER_EXCEPTIONS.get((axis, fc, u0, u1), (True, True))
+            out.append((axis, fc, sign, u0, u1, round(zf + op["z0"], 6), round(zf + op["z1"], 6), sh_l, sh_r))
+    return tuple(out)
+
+
+WINDOWS_1F = _derive_level_windows("1F")
+WINDOWS_2F = _derive_level_windows("2F")
 
 # Solid wall bays free of doors/windows for facade battens, horizontal seams, and skirting
 SOLID_BAYS_1F = (
@@ -95,80 +84,60 @@ SOLID_BAYS_2F = (
     ("Y", 7.085, -1, -0.4, 1.0), ("Y", 7.085, -1, 6.2, 7.8),
     ("Y", 14.615, 1, -10.0, -9.2), ("Y", 14.615, 1, -6.0, -4.8),
     ("Y", 14.615, 1, -3.4, -1.8), ("Y", 14.615, 1, 5.2, 6.2),
-    ("X", -10.115, -1, 9.4, 11.3), ("X", 11.715, 1, 7.2, 8.0),
-    ("X", 11.715, 1, 11.8, 12.8),
+    ("X", -10.115, -1, 9.4, 11.3), ("X", 11.715, 1, 7.2, 8.0), ("X", 11.715, 1, 11.8, 12.8),
 )
 
 
 def _wall_box(bm: bmesh.types.BMesh, axis: str, fcoord: float, sign: float, u0: float, u1: float, z0: float, z1: float, off: float, depth: float):
     """Append an axis-aligned box anchored on a wall exterior face (outward offset `off`, depth `depth`)."""
-    uc, us = 0.5 * (u0 + u1), abs(u1 - u0)
-    zc, zs = 0.5 * (z0 + z1), abs(z1 - z0)
+    uc, us, zc, zs = 0.5 * (u0 + u1), abs(u1 - u0), 0.5 * (z0 + z1), abs(z1 - z0)
     nc = fcoord + sign * (off + 0.5 * depth)
-    if axis == "Y":
-        append_bm_box(bm, (uc, nc, zc), (us, depth, zs))
-    else:
-        append_bm_box(bm, (nc, uc, zc), (depth, us, zs))
+    append_bm_box(bm, (uc, nc, zc) if axis == "Y" else (nc, uc, zc), (us, depth, zs) if axis == "Y" else (depth, us, zs))
 
 
-def _append_hex_cone(bm: bmesh.types.BMesh, center: tuple, r1: float, r2: float, depth: float, segs: int = 6):
+def _append_cone(bm: bmesh.types.BMesh, center: tuple, r1: float, r2: float, depth: float, segs: int = 6):
     res = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r1, radius2=r2, depth=depth)
     bmesh.ops.translate(bm, vec=Vector(center), verts=res["verts"])
-
-
-def _append_cylinder(bm: bmesh.types.BMesh, center: tuple, radius: float, depth: float, segs: int = 8):
-    _append_hex_cone(bm, center, radius, radius, depth, segs=segs)
 
 
 def _build_jiangnan_style(mats: dict):
     """Style 1: Chinese stepped lattice transom windows, bluestone skirting & hexagonal stone lanterns."""
     col = "Style_Jiangnan"
-    for suffix, wins, skirt_z0, skirt_z1 in (
-        ("1F", WINDOWS_1F, FLOOR1_Z - 0.02, FLOOR1_Z + 0.28),
-        ("2F", WINDOWS_2F, None, None),
-    ):
-        bm_wood = bmesh.new()
-        bm_stone = bmesh.new()
+    for suffix, wins, has_skirt in (("1F", WINDOWS_1F, True), ("2F", WINDOWS_2F, False)):
+        bm_wood, bm_stone = bmesh.new(), bmesh.new()
         for axis, fc, sign, u0, u1, z0, z1, _, _ in wins:
-            # Perimeter moulding & lower stone sill
             _wall_box(bm_wood, axis, fc, sign, u0 - 0.05, u1 + 0.05, z1 - 0.04, z1 + 0.05, 0.0, 0.065)
             _wall_box(bm_wood, axis, fc, sign, u0 - 0.05, u0 + 0.04, z0, z1, 0.0, 0.065)
             _wall_box(bm_wood, axis, fc, sign, u1 - 0.04, u1 + 0.05, z0, z1, 0.0, 0.065)
             _wall_box(bm_stone, axis, fc, sign, u0 - 0.07, u1 + 0.07, z0 - 0.05, z0 + 0.01, 0.0, 0.085)
-            # Decorative upper fretwork transom strip (46cm deep)
-            tz0 = z1 - 0.46
+            tz0, span = z1 - 0.46, u1 - u0
             _wall_box(bm_wood, axis, fc, sign, u0 + 0.04, u1 - 0.04, tz0, tz0 + 0.035, 0.0, 0.042)
             _wall_box(bm_wood, axis, fc, sign, u0 + 0.04, u1 - 0.04, tz0 + 0.21, tz0 + 0.24, 0.0, 0.036)
-            span = u1 - u0
             n_cells = max(2, int(span / 0.46))
             for ci in range(n_cells + 1):
                 ux = u0 + span * (ci / n_cells)
                 _wall_box(bm_wood, axis, fc, sign, ux - 0.018, ux + 0.018, tz0, z1 - 0.04, 0.0, 0.04)
                 if ci < n_cells:
                     ux2 = u0 + span * ((ci + 1) / n_cells)
-                    um = 0.5 * (ux + ux2)
-                    half_c = 0.28 * (ux2 - ux)
+                    um, half_c = 0.5 * (ux + ux2), 0.28 * (ux2 - ux)
                     _wall_box(bm_wood, axis, fc, sign, um - half_c, um + half_c, tz0 + 0.09, tz0 + 0.12, 0.0, 0.034)
                     _wall_box(bm_wood, axis, fc, sign, um - half_c, um - half_c + 0.025, tz0 + 0.03, tz0 + 0.21, 0.0, 0.034)
                     _wall_box(bm_wood, axis, fc, sign, um + half_c - 0.025, um + half_c, tz0 + 0.03, tz0 + 0.21, 0.0, 0.034)
-        if skirt_z0 is not None:
+        if has_skirt:
             for axis, fc, sign, u0, u1 in SOLID_BAYS_1F:
-                _wall_box(bm_stone, axis, fc, sign, u0, u1, skirt_z0, skirt_z1, 0.0, 0.038)
+                _wall_box(bm_stone, axis, fc, sign, u0, u1, FLOOR1_Z - 0.02, FLOOR1_Z + 0.28, 0.0, 0.038)
         create_mesh_obj(f"StyleJN_Lattice_{suffix}", bm_wood, mat=mats["wood_walnut"], collection=col)
-        if len(bm_stone.verts) > 0:
-            create_mesh_obj(f"StyleJN_StoneTrim_{suffix}", bm_stone, mat=mats["bluestone"], collection=col)
-        else:
-            bm_stone.free()
+        create_mesh_obj(f"StyleJN_StoneTrim_{suffix}", bm_stone, mat=mats["bluestone"], collection=col)
 
     bm_l_stone, bm_l_glow = bmesh.new(), bmesh.new()
     for lx, ly, lz in GROUND_LIGHT_POSITIONS:
         append_bm_box(bm_l_stone, (lx, ly, lz + 0.08), (0.38, 0.38, 0.16))
-        _append_cylinder(bm_l_stone, (lx, ly, lz + 0.42), 0.085, 0.52, segs=8)
+        _append_cone(bm_l_stone, (lx, ly, lz + 0.42), 0.085, 0.085, 0.52, segs=8)
         append_bm_box(bm_l_glow, (lx, ly, lz + 0.78), (0.24, 0.24, 0.24))
         for cx in (-0.125, 0.125):
             for cy in (-0.125, 0.125):
                 append_bm_box(bm_l_stone, (lx + cx, ly + cy, lz + 0.78), (0.03, 0.03, 0.26))
-        _append_hex_cone(bm_l_stone, (lx, ly, lz + 1.02), 0.34, 0.05, 0.24, segs=6)
+        _append_cone(bm_l_stone, (lx, ly, lz + 1.02), 0.34, 0.05, 0.24, segs=6)
     create_mesh_obj("StyleJN_StoneLantern_Body", bm_l_stone, mat=mats["plinth_granite"], collection=col)
     create_mesh_obj("StyleJN_StoneLantern_Glow", bm_l_glow, mat=mats["warm_lantern"], collection=col)
 
@@ -182,12 +151,9 @@ def _build_nordic_style(mats: dict):
     ):
         bm_oak, bm_batten = bmesh.new(), bmesh.new()
         for axis, fc, sign, u0, u1, z0, z1, _, _ in wins:
-            # Deep projecting 4-sided warm Scandinavian oak box casing (14cm deep)
             t = 0.095
-            _wall_box(bm_oak, axis, fc, sign, u0 - t, u1 + t, z1, z1 + t, 0.0, 0.145)
-            _wall_box(bm_oak, axis, fc, sign, u0 - t, u1 + t, z0 - t, z0, 0.0, 0.145)
-            _wall_box(bm_oak, axis, fc, sign, u0 - t, u0, z0, z1, 0.0, 0.145)
-            _wall_box(bm_oak, axis, fc, sign, u1, u1 + t, z0, z1, 0.0, 0.145)
+            for bu0, bu1, bz0, bz1 in ((u0 - t, u1 + t, z1, z1 + t), (u0 - t, u1 + t, z0 - t, z0), (u0 - t, u0, z0, z1), (u1, u1 + t, z0, z1)):
+                _wall_box(bm_oak, axis, fc, sign, bu0, bu1, bz0, bz1, 0.0, 0.145)
             if (u1 - u0) >= 2.6:
                 um = 0.5 * (u0 + u1)
                 _wall_box(bm_oak, axis, fc, sign, um - 0.028, um + 0.028, z0, z1, 0.0, 0.115)
@@ -212,12 +178,9 @@ def _build_nordic_style(mats: dict):
 
 def _append_corner_quoins(bm: bmesh.types.BMesh, corners: tuple, z0: float, z1: float):
     """Stack alternating long/short travertine stone corner blocks (`墙角块石`)."""
-    bh = 0.34
-    z = z0 + 0.06
-    row = 0
+    bh, z, row = 0.34, z0 + 0.06, 0
     while z + bh <= z1:
-        is_long = (row % 2 == 0)
-        sx, sy = (0.44, 0.24) if is_long else (0.24, 0.44)
+        sx, sy = (0.44, 0.24) if row % 2 == 0 else (0.24, 0.44)
         for cx, cy in corners:
             append_bm_box(bm, (cx, cy, z + 0.5 * bh), (sx, sy, bh - 0.035))
         z += bh
@@ -237,26 +200,24 @@ def _build_tuscan_style(mats: dict):
         bm_stone, bm_shutter = bmesh.new(), bmesh.new()
         _append_corner_quoins(bm_stone, corners, z0_w, z1_w)
         if suffix == "2F":
-            # Horizontal Tuscan travertine belt course around 2F base
             _wall_box(bm_stone, "Y", 7.085, -1, -10.0, 11.6, FLOOR2_Z, FLOOR2_Z + 0.14, 0.0, 0.09)
             _wall_box(bm_stone, "Y", 14.615, 1, -10.0, 10.6, FLOOR2_Z, FLOOR2_Z + 0.14, 0.0, 0.09)
         for axis, fc, sign, u0, u1, z0, z1, sh_l, sh_r in wins:
             um = 0.5 * (u0 + u1)
-            # Stepped classical header lintel + central keystone + corbelled stone sill
-            _wall_box(bm_stone, axis, fc, sign, u0 - 0.10, u1 + 0.10, z1, z1 + 0.16, 0.0, 0.105)
-            _wall_box(bm_stone, axis, fc, sign, u0 + 0.12, u1 - 0.12, z1 + 0.16, z1 + 0.30, 0.0, 0.085)
-            _wall_box(bm_stone, axis, fc, sign, um - 0.11, um + 0.11, z1 - 0.03, z1 + 0.34, 0.0, 0.13)
-            _wall_box(bm_stone, axis, fc, sign, u0 - 0.10, u1 + 0.10, z0 - 0.09, z0, 0.0, 0.115)
-            _wall_box(bm_stone, axis, fc, sign, u0 - 0.02, u0 + 0.12, z0 - 0.22, z0 - 0.09, 0.0, 0.09)
-            _wall_box(bm_stone, axis, fc, sign, u1 - 0.12, u1 + 0.02, z0 - 0.22, z0 - 0.09, 0.0, 0.09)
-            # Olive wood louvered exterior shutters flanking unobstructed jambs
+            for bu0, bu1, bz0, bz1, dp in (
+                (u0 - 0.10, u1 + 0.10, z1, z1 + 0.16, 0.105),
+                (u0 + 0.12, u1 - 0.12, z1 + 0.16, z1 + 0.30, 0.085),
+                (um - 0.11, um + 0.11, z1 - 0.03, z1 + 0.34, 0.13),
+                (u0 - 0.10, u1 + 0.10, z0 - 0.09, z0, 0.115),
+                (u0 - 0.02, u0 + 0.12, z0 - 0.22, z0 - 0.09, 0.09),
+                (u1 - 0.12, u1 + 0.02, z0 - 0.22, z0 - 0.09, 0.09),
+            ):
+                _wall_box(bm_stone, axis, fc, sign, bu0, bu1, bz0, bz1, 0.0, dp)
             for flag, su0, su1 in ((sh_l, u0 - 0.44, u0 - 0.03), (sh_r, u1 + 0.03, u1 + 0.44)):
                 if not flag:
                     continue
-                _wall_box(bm_shutter, axis, fc, sign, su0, su0 + 0.05, z0, z1, 0.0, 0.055)
-                _wall_box(bm_shutter, axis, fc, sign, su1 - 0.05, su1, z0, z1, 0.0, 0.055)
-                _wall_box(bm_shutter, axis, fc, sign, su0, su1, z0, z0 + 0.06, 0.0, 0.055)
-                _wall_box(bm_shutter, axis, fc, sign, su0, su1, z1 - 0.06, z1, 0.0, 0.055)
+                for bu0, bu1, bz0, bz1 in ((su0, su0 + 0.05, z0, z1), (su1 - 0.05, su1, z0, z1), (su0, su1, z0, z0 + 0.06), (su0, su1, z1 - 0.06, z1)):
+                    _wall_box(bm_shutter, axis, fc, sign, bu0, bu1, bz0, bz1, 0.0, 0.055)
                 n_louv = max(6, int((z1 - z0) / 0.22))
                 for li in range(1, n_louv):
                     lz_b = z0 + (z1 - z0) * (li / n_louv)
@@ -267,14 +228,14 @@ def _build_tuscan_style(mats: dict):
     bm_iron, bm_brass, bm_glow = bmesh.new(), bmesh.new(), bmesh.new()
     for lx, ly, lz in GROUND_LIGHT_POSITIONS:
         append_bm_box(bm_iron, (lx, ly, lz + 0.08), (0.26, 0.26, 0.16))
-        _append_cylinder(bm_iron, (lx, ly, lz + 0.62), 0.045, 0.96, segs=8)
+        _append_cone(bm_iron, (lx, ly, lz + 0.62), 0.045, 0.045, 0.96, segs=8)
         append_bm_box(bm_brass, (lx, ly, lz + 1.06), (0.14, 0.14, 0.06))
         append_bm_box(bm_glow, (lx, ly, lz + 1.24), (0.20, 0.20, 0.28))
         for cx in (-0.11, 0.11):
             for cy in (-0.11, 0.11):
                 append_bm_box(bm_iron, (lx + cx, ly + cy, lz + 1.24), (0.024, 0.024, 0.30))
-        _append_hex_cone(bm_iron, (lx, ly, lz + 1.46), 0.22, 0.04, 0.18, segs=6)
-        _append_cylinder(bm_brass, (lx, ly, lz + 1.58), 0.025, 0.08, segs=8)
+        _append_cone(bm_iron, (lx, ly, lz + 1.46), 0.22, 0.04, 0.18, segs=6)
+        _append_cone(bm_brass, (lx, ly, lz + 1.58), 0.025, 0.025, 0.08, segs=8)
     create_mesh_obj("StyleTS_IronPost_Body", bm_iron, mat=mats["black_matte"], collection=col)
     create_mesh_obj("StyleTS_IronPost_Brass", bm_brass, mat=mats["brass_handle"], collection=col)
     create_mesh_obj("StyleTS_IronPost_Glow", bm_glow, mat=mats["warm_lantern"], collection=col)
@@ -289,11 +250,13 @@ def _build_concrete_style(mats: dict):
     ):
         bm_metal = bmesh.new()
         for axis, fc, sign, u0, u1, z0, z1, _, _ in wins:
-            # Projecting 38cm cantilevered metallic eyebrow rain canopy + razor-thin flush side/sill channels
-            _wall_box(bm_metal, axis, fc, sign, u0 - 0.06, u1 + 0.06, z1 + 0.01, z1 + 0.065, 0.0, 0.38)
-            _wall_box(bm_metal, axis, fc, sign, u0 - 0.04, u1 + 0.04, z0 - 0.03, z0 + 0.005, 0.0, 0.075)
-            _wall_box(bm_metal, axis, fc, sign, u0 - 0.035, u0, z0, z1 + 0.01, 0.0, 0.06)
-            _wall_box(bm_metal, axis, fc, sign, u1, u1 + 0.035, z0, z1 + 0.01, 0.0, 0.06)
+            for bu0, bu1, bz0, bz1, dp in (
+                (u0 - 0.06, u1 + 0.06, z1 + 0.01, z1 + 0.065, 0.38),
+                (u0 - 0.04, u1 + 0.04, z0 - 0.03, z0 + 0.005, 0.075),
+                (u0 - 0.035, u0, z0, z1 + 0.01, 0.06),
+                (u1, u1 + 0.035, z0, z1 + 0.01, 0.06),
+            ):
+                _wall_box(bm_metal, axis, fc, sign, bu0, bu1, bz0, bz1, 0.0, dp)
         for axis, fc, sign, u0, u1 in bays:
             for bz in band_zs:
                 _wall_box(bm_metal, axis, fc, sign, u0, u1, bz - 0.018, bz + 0.018, 0.0, 0.032)
@@ -301,13 +264,11 @@ def _build_concrete_style(mats: dict):
 
     bm_ti, bm_glow = bmesh.new(), bmesh.new()
     for lx, ly, lz in GROUND_LIGHT_POSITIONS:
-        # Hollow minimalist brushed-champagne architectural cube frame + floating LED core
         append_bm_box(bm_ti, (lx, ly, lz + 0.03), (0.24, 0.24, 0.06))
         append_bm_box(bm_ti, (lx, ly, lz + 0.43), (0.24, 0.24, 0.05))
         append_bm_box(bm_ti, (lx - 0.095, ly - 0.095, lz + 0.23), (0.045, 0.045, 0.36))
         append_bm_box(bm_ti, (lx + 0.095, ly + 0.095, lz + 0.23), (0.045, 0.045, 0.36))
         append_bm_box(bm_glow, (lx, ly, lz + 0.25), (0.14, 0.14, 0.26))
-        # Adjacent flush architectural linear LED ground bar
         append_bm_box(bm_glow, (lx + 0.36, ly, lz + 0.025), (0.42, 0.06, 0.03))
     create_mesh_obj("StyleCC_CubicLight_Body", bm_ti, mat=mats["champagne_metal"], collection=col)
     create_mesh_obj("StyleCC_CubicLight_Glow", bm_glow, mat=mats["warm_lantern"], collection=col)

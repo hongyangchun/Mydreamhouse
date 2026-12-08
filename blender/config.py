@@ -9,38 +9,21 @@ import bpy
 from mathutils import Vector
 
 from scene_spec import (  # noqa: F401
-    ART_LAKE_Z,
-    CHIMNEY_TOP_Z,
-    COLLECTION_NAMES,
-    COLLECTIONS,
-    EXT_WALL_T,
-    FLOOR1_Z,
-    FLOOR2_Z,
-    GROUND_Z,
-    INT_WALL_T,
-    MAIN_RIDGE_Z,
-    NAT_LAKE_Z,
-    PAVILION_POS,
-    PLINTH_H,
-    SECOND_FLOOR_MIN_Z,
-    SLAB2_T,
-    SLAB2_Z,
-    TOP2_Z,
-    TREEHOUSE_DECK_Z,
-    TREEHOUSE_POS,
-    WALL1_H,
-    WALL2_H,
-    hide_second_floor_objects_for_cutaway,
+    ART_LAKE_Z, CHIMNEY_TOP_Z, COLLECTION_NAMES, COLLECTIONS, EXT_WALL_T, FLOOR1_Z,
+    FLOOR2_Z, GROUND_Z, INT_WALL_T, MAIN_RIDGE_Z, NAT_LAKE_Z, PAVILION_POS, PLINTH_H,
+    SECOND_FLOOR_MIN_Z, SLAB2_T, SLAB2_Z, TOP2_Z, TREEHOUSE_DECK_Z, TREEHOUSE_POS,
+    WALL1_H, WALL2_H, hide_second_floor_objects_for_cutaway,
 )
+
+ROOF_VARIANT_KEYS = ("roofAman", "roofModern", "roofHybrid", "roofJiangnan")
+STYLE_VARIANT_KEYS = ("styleJiangnan", "styleNordic", "styleTuscan", "styleConcrete")
 
 
 def get_or_create_collection(name: str, parent=None) -> bpy.types.Collection:
     if name in bpy.data.collections:
-        col = bpy.data.collections[name]
-    else:
-        col = bpy.data.collections.new(name)
-        target_parent = parent if parent is not None else bpy.context.scene.collection
-        target_parent.children.link(col)
+        return bpy.data.collections[name]
+    col = bpy.data.collections.new(name)
+    (parent if parent is not None else bpy.context.scene.collection).children.link(col)
     return col
 
 
@@ -65,6 +48,24 @@ def set_collection_render_visible(name: str, visible: bool):
         col.hide_viewport = not visible
 
 
+def apply_render_collection_visibility(
+    active_roof: str = "roofJiangnan",
+    active_style: str = "styleJiangnan",
+    roof_vis: bool = True,
+    second_vis: bool = None,
+    colliders_vis: bool = None,
+):
+    """Apply canonical roof, style, 2F, and collider collection visibility for rendering."""
+    for key in ROOF_VARIANT_KEYS:
+        set_collection_render_visible(COLLECTIONS[key], roof_vis and key == active_roof)
+    for key in STYLE_VARIANT_KEYS:
+        set_collection_render_visible(COLLECTIONS[key], key == active_style)
+    if second_vis is not None:
+        set_collection_render_visible(COLLECTIONS["secondFloor"], second_vis)
+    if colliders_vis is not None:
+        set_collection_render_visible(COLLECTIONS["collidersWalkable"], colliders_vis)
+
+
 def get_object_world_min_z(obj: bpy.types.Object):
     """Compute world-space minimum Z of a mesh object's bounding box, or None for non-meshes."""
     if getattr(obj, "type", None) != "MESH" or not getattr(obj, "bound_box", None):
@@ -78,10 +79,7 @@ def apply_second_floor_cutaway_overrides(second_visible: bool) -> dict:
         return {}
     bpy.context.view_layer.update()
     return hide_second_floor_objects_for_cutaway(
-        bpy.data.collections,
-        get_object_world_min_z,
-        second_visible=False,
-        threshold_z=SECOND_FLOOR_MIN_Z,
+        bpy.data.collections, get_object_world_min_z, second_visible=False, threshold_z=SECOND_FLOOR_MIN_Z
     )
 
 
@@ -90,13 +88,8 @@ def clear_scene():
     init_collections()
 
 
-# ---------------------------------------------------------------------------
-# Blender 4.x / 5.x Safe Compatibility Helpers
-# ---------------------------------------------------------------------------
 def set_bsdf_input(bsdf: bpy.types.Node, names, value):
-    if isinstance(names, str):
-        names = [names]
-    for name in names:
+    for name in ([names] if isinstance(names, str) else names):
         if name in bsdf.inputs:
             try:
                 bsdf.inputs[name].default_value = value
@@ -109,7 +102,7 @@ def set_bsdf_input(bsdf: bpy.types.Node, names, value):
 def get_eevee_engine() -> str:
     prop = bpy.types.RenderSettings.bl_rna.properties.get("engine")
     if prop:
-        ids = [item.identifier for item in prop.enum_items]
+        ids = {item.identifier for item in prop.enum_items}
         for candidate in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
             if candidate in ids:
                 return candidate
@@ -119,27 +112,22 @@ def get_eevee_engine() -> str:
 def configure_cycles_metal(samples: int = 40, use_denoising: bool = True, adaptive_threshold: float = 0.035):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = samples
-    scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = adaptive_threshold
-    scene.cycles.use_denoising = use_denoising
-    scene.cycles.max_bounces = 6
-    scene.cycles.diffuse_bounces = 3
-    scene.cycles.glossy_bounces = 3
-    scene.cycles.transmission_bounces = 5
-    scene.cycles.transparent_max_bounces = 6
+    c = scene.cycles
+    c.samples = samples
+    c.use_adaptive_sampling = True
+    c.adaptive_threshold = adaptive_threshold
+    c.use_denoising = use_denoising
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces = 6, 3, 3
+    c.transmission_bounces, c.transparent_max_bounces = 5, 6
     if hasattr(scene.render, "use_persistent_data"):
         scene.render.use_persistent_data = True
-    elif hasattr(scene.cycles, "use_persistent_data"):
-        scene.cycles.use_persistent_data = True
-
-    # Apple M4 multi-core CPU + OIDN avoids Blender 5.3 Metal SSS kernel compilation stalls
-    scene.cycles.device = "CPU"
-
+    elif hasattr(c, "use_persistent_data"):
+        c.use_persistent_data = True
+    c.device = "CPU"  # Multi-core CPU + OIDN avoids Blender 5.3 Metal SSS kernel stalls
     if use_denoising:
         for denoiser in ("OPENIMAGEDENOISE", "OPTIX"):
             try:
-                scene.cycles.denoiser = denoiser
+                c.denoiser = denoiser
                 break
             except Exception:
                 pass
@@ -148,34 +136,28 @@ def configure_cycles_metal(samples: int = 40, use_denoising: bool = True, adapti
 def configure_eevee(samples: int = 16):
     scene = bpy.context.scene
     scene.render.engine = get_eevee_engine()
-    if hasattr(scene, "eevee"):
-        eevee = scene.eevee
-        if hasattr(eevee, "taa_render_samples"):
-            eevee.taa_render_samples = samples
-        if hasattr(eevee, "use_raytracing"):
-            eevee.use_raytracing = True
-        if hasattr(eevee, "use_gtao"):
-            eevee.use_gtao = True
-        if hasattr(eevee, "use_shadows"):
-            eevee.use_shadows = True
+    eevee = getattr(scene, "eevee", None)
+    if eevee:
+        for attr, val in (("taa_render_samples", samples), ("use_raytracing", True), ("use_gtao", True), ("use_shadows", True)):
+            if hasattr(eevee, attr):
+                setattr(eevee, attr, val)
 
 
 def set_color_management(exposure: float = 0.0, look: str = "Medium High Contrast"):
-    scene = bpy.context.scene
-    try:
-        scene.view_settings.view_transform = "AgX"
-    except Exception:
+    vs = bpy.context.scene.view_settings
+    for vt in ("AgX", "Filmic"):
         try:
-            scene.view_settings.view_transform = "Filmic"
+            vs.view_transform = vt
+            break
         except Exception:
             pass
     for candidate in (f"AgX - {look}", look, "None"):
         try:
-            scene.view_settings.look = candidate
+            vs.look = candidate
             break
         except Exception:
             pass
-    scene.view_settings.exposure = exposure
+    vs.exposure = exposure
 
 
 def set_smooth(obj: bpy.types.Object, auto_angle_deg: float = 35.0):
