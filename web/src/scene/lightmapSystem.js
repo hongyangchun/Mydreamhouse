@@ -3,9 +3,21 @@ import * as THREE from 'three';
 export const DEFAULT_LIGHTMAP_BASE_URL = '/textures/lightmaps/';
 export const DEFAULT_LIGHTMAP_MANIFEST_URL = `${DEFAULT_LIGHTMAP_BASE_URL}manifest.json`;
 
-export const CUTAWAY_ATTENUATION = Object.freeze({
-  full: 1.0,
-  open: 0.35,
+export const CUTAWAY_ATTENUATION = Object.freeze({ full: 1.0, open: 0.35 });
+
+/**
+ * Physical irradiance calibration matching Three.js `getIBLIrradiance()` (`PI * envMapColor`)
+ * and `BRDF_Lambert` (`RECIPROCAL_PI`): Cycles `DIFFUSE INDIRECT` bakes cosine-weighted
+ * radiance `E / PI`, so multiplying by `PI` restores exact physical irradiance parity.
+ */
+export const LIGHTMAP_PHYSICAL_CONFIG = Object.freeze({
+  irradiancePiScale: Math.PI,
+  interiorWeight: 0.72,
+  exteriorWeight: 0.42,
+  iblDampenFactor: 0.80,
+  dayBoost: Object.freeze({ morning: 1.15, afternoon: 1.22, sunset: 1.10, night: 0.85 }),
+  twilightBoost: Object.freeze({ morning: 1.15, afternoon: 1.15, sunset: 1.85, night: 2.05 }),
+  nightExtScale: Object.freeze({ morning: 1.0, afternoon: 1.0, sunset: 0.82, night: 0.48 }),
 });
 
 const TIME_OF_DAY_LIGHTMAP_MIX = Object.freeze({
@@ -17,23 +29,25 @@ const TIME_OF_DAY_LIGHTMAP_MIX = Object.freeze({
 
 const INTERIOR_ATLAS_DEFAULTS = new Set(['lm_arch_1f', 'lm_arch_2f', 'lm_interior_1f']);
 
-/**
- * Pure helper mapping time-of-day preset -> [0..1] blend between `day` (0) and `twilight` (1).
- */
 export function resolveLightmapMix(timeOfDay = 'afternoon') {
   return TIME_OF_DAY_LIGHTMAP_MIX[timeOfDay] ?? 0.0;
 }
 
-/**
- * Pure helper computing interior lightmap attenuation when Cutaway hides Roof or 2F.
- */
 export function resolveCutawayAttenuation({ roof = true, secondFloor = true } = {}) {
   return roof && secondFloor ? CUTAWAY_ATTENUATION.full : CUTAWAY_ATTENUATION.open;
 }
 
-/**
- * Resolve a mesh's lightmap atlas ID (only valid if the geometry carries `uv1` / `TEXCOORD_1`).
- */
+export function resolveLightmapIrradianceParams(timeOfDay = 'afternoon') {
+  const tod = TIME_OF_DAY_LIGHTMAP_MIX[timeOfDay] !== undefined ? timeOfDay : 'afternoon';
+  return {
+    mix: TIME_OF_DAY_LIGHTMAP_MIX[tod],
+    dayBoost: LIGHTMAP_PHYSICAL_CONFIG.dayBoost[tod],
+    twilightBoost: LIGHTMAP_PHYSICAL_CONFIG.twilightBoost[tod],
+    nightExtScale: LIGHTMAP_PHYSICAL_CONFIG.nightExtScale[tod],
+    irradiancePiScale: LIGHTMAP_PHYSICAL_CONFIG.irradiancePiScale,
+  };
+}
+
 export function resolveMeshLightmapAtlas(mesh) {
   if (!mesh?.geometry?.attributes?.uv1) return '';
   const atlas =
@@ -45,7 +59,7 @@ export function resolveMeshLightmapAtlas(mesh) {
 }
 
 export function buildLightmapCacheKey(atlasId, isInterior = true) {
-  return `lm-dual-v1:${atlasId}:${isInterior ? 1 : 0}`;
+  return `lm-dual-v2:${atlasId}:${isInterior ? 1 : 0}`;
 }
 
 export function configureLightmapTexture(tex) {
@@ -63,19 +77,17 @@ export function configureLightmapTexture(tex) {
 }
 
 function createPlaceholderTexture() {
-  const data = new Uint8Array([255, 255, 255, 255]);
-  const tex = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-  configureLightmapTexture(tex);
-  return tex;
+  const tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
+  return configureLightmapTexture(tex);
 }
 
 /**
  * Manage dual-preset (`day` + `twilight`) Cycles baked indirect GI lightmaps:
- * - Per-(baseMaterial, atlasId) material cloning so shared materials across atlases stay isolated
+ * - Per-(baseMaterial, atlasId) cloning so shared materials across atlases stay isolated
  * - Chained `onBeforeCompile` + `customProgramCacheKey` preserving macroNoise/wetStone/heightFog
+ * - `PI`-scaled physical irradiance parity with Three.js `getIBLIrradiance()` / `BRDF_Lambert`
  * - `flipY = false` + `SRGBColorSpace` + `uv1` (`channel = 1`) glTF TEXCOORD_1 compliance
- * - Smooth `uLmMix` time-of-day crossfade & Cutaway mode attenuation (`1.0 -> 0.35`)
- * - Graceful degradation if manifest or any WebP atlas fails to load
+ * - Smooth `uLmMix` time-of-day crossfade, Cutaway attenuation (`1.0 -> 0.35`), and safe fallback
  */
 export function createLightmapSystem({
   manifestUrl = DEFAULT_LIGHTMAP_MANIFEST_URL,
@@ -89,12 +101,18 @@ export function createLightmapSystem({
   const atlasMaterialCache = new Map();
   const boundMaterials = new Set();
 
+  const initial = resolveLightmapIrradianceParams('afternoon');
   const globalUniforms = {
-    uLmMix: { value: 0.0 },
+    uLmMix: { value: initial.mix },
     uLmCutawayScale: { value: CUTAWAY_ATTENUATION.full },
     uLmGlobalEnabled: { value: 1.0 },
-    uLmNightExtScale: { value: 1.0 },
-    uLmExposureBoost: { value: 1.35 },
+    uLmNightExtScale: { value: initial.nightExtScale },
+    uLmDayBoost: { value: initial.dayBoost },
+    uLmTwilightBoost: { value: initial.twilightBoost },
+    uLmPiScale: { value: LIGHTMAP_PHYSICAL_CONFIG.irradiancePiScale },
+    uLmInteriorWeight: { value: LIGHTMAP_PHYSICAL_CONFIG.interiorWeight },
+    uLmExteriorWeight: { value: LIGHTMAP_PHYSICAL_CONFIG.exteriorWeight },
+    uLmIblDampen: { value: LIGHTMAP_PHYSICAL_CONFIG.iblDampenFactor },
   };
 
   function getOrCreateAtlasState(atlasId) {
@@ -157,38 +175,34 @@ export function createLightmapSystem({
 
     material.onBeforeCompile = (shader, renderer) => {
       if (typeof prevCompile === 'function') prevCompile.call(material, shader, renderer);
-
       Object.assign(shader.uniforms, globalUniforms, state.uniforms);
 
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <lightmap_pars_fragment>',
           `#include <lightmap_pars_fragment>
-          uniform sampler2D uLmDayMap;
-          uniform sampler2D uLmTwilightMap;
-          uniform float uLmDayScale;
-          uniform float uLmTwilightScale;
-          uniform float uLmAtlasLoaded;
-          uniform float uLmIsInterior;
-          uniform float uLmMix;
-          uniform float uLmCutawayScale;
-          uniform float uLmGlobalEnabled;
-          uniform float uLmNightExtScale;
-          uniform float uLmExposureBoost;`
+          uniform sampler2D uLmDayMap; uniform sampler2D uLmTwilightMap;
+          uniform float uLmDayScale; uniform float uLmTwilightScale;
+          uniform float uLmAtlasLoaded; uniform float uLmIsInterior;
+          uniform float uLmMix; uniform float uLmCutawayScale; uniform float uLmGlobalEnabled;
+          uniform float uLmNightExtScale; uniform float uLmDayBoost; uniform float uLmTwilightBoost;
+          uniform float uLmPiScale; uniform float uLmInteriorWeight; uniform float uLmExteriorWeight;
+          uniform float uLmIblDampen;`
         )
         .replace(
           '#include <lights_fragment_maps>',
           `#include <lights_fragment_maps>
           #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse )
             if ( uLmAtlasLoaded > 0.5 && uLmGlobalEnabled > 0.5 ) {
-              vec3 _lmDay = texture2D( uLmDayMap, vLightMapUv ).rgb * uLmDayScale;
-              vec3 _lmTwi = texture2D( uLmTwilightMap, vLightMapUv ).rgb * uLmTwilightScale;
+              vec3 _lmDay = texture2D( uLmDayMap, vLightMapUv ).rgb * ( uLmDayScale * uLmDayBoost );
+              vec3 _lmTwi = texture2D( uLmTwilightMap, vLightMapUv ).rgb * ( uLmTwilightScale * uLmTwilightBoost );
               vec3 _lmGI = mix( _lmDay, _lmTwi, uLmMix );
               _lmGI *= mix( uLmNightExtScale, 1.0, uLmIsInterior );
+              vec3 _lmIrradiance = _lmGI * uLmPiScale;
               float _lmCut = mix( 1.0, uLmCutawayScale, uLmIsInterior );
-              float _lmW = mix( 0.44, 0.78, uLmIsInterior ) * _lmCut;
-              irradiance = irradiance * ( 1.0 - _lmW ) + _lmGI * ( _lmW * uLmExposureBoost );
-              iblIrradiance *= ( 1.0 - _lmW * 0.82 );
+              float _lmW = mix( uLmExteriorWeight, uLmInteriorWeight, uLmIsInterior ) * _lmCut;
+              irradiance = irradiance * ( 1.0 - _lmW ) + _lmIrradiance * _lmW;
+              iblIrradiance *= ( 1.0 - _lmW * uLmIblDampen );
             }
           #endif`
         );
@@ -266,18 +280,11 @@ export function createLightmapSystem({
   }
 
   function applyAtmosphere(atmoCfg = {}) {
-    const tod = atmoCfg.timeOfDay || 'afternoon';
-    globalUniforms.uLmMix.value = resolveLightmapMix(tod);
-    globalUniforms.uLmNightExtScale.value = tod === 'night' ? 0.35 : tod === 'sunset' ? 0.72 : 1.0;
-    globalUniforms.uLmExposureBoost.value = tod === 'night' ? 1.25 : 1.35;
-  }
-
-  function setCutawayState(visibility) {
-    globalUniforms.uLmCutawayScale.value = resolveCutawayAttenuation(visibility);
-  }
-
-  function setEnabled(enabled) {
-    globalUniforms.uLmGlobalEnabled.value = enabled ? 1.0 : 0.0;
+    const params = resolveLightmapIrradianceParams(atmoCfg.timeOfDay || 'afternoon');
+    globalUniforms.uLmMix.value = params.mix;
+    globalUniforms.uLmDayBoost.value = params.dayBoost;
+    globalUniforms.uLmTwilightBoost.value = params.twilightBoost;
+    globalUniforms.uLmNightExtScale.value = params.nightExtScale;
   }
 
   function dispose() {
@@ -297,8 +304,12 @@ export function createLightmapSystem({
     attachLightmapShader,
     loadAll,
     applyAtmosphere,
-    setCutawayState,
-    setEnabled,
+    setCutawayState: (visibility) => {
+      globalUniforms.uLmCutawayScale.value = resolveCutawayAttenuation(visibility);
+    },
+    setEnabled: (enabled) => {
+      globalUniforms.uLmGlobalEnabled.value = enabled ? 1.0 : 0.0;
+    },
     dispose,
   };
 }

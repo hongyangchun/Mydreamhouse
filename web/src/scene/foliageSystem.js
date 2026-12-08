@@ -1,42 +1,41 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
 
+const makeSpecies = (key, tokens, translucencyColor, translucencyStrength, wrapAmount, windAmp, windFreq) =>
+  Object.freeze({
+    key, tokens: Object.freeze(tokens), translucencyColor: Object.freeze(translucencyColor),
+    translucencyStrength, wrapAmount, windAmp, windFreq,
+  });
+
 export const FOLIAGE_SPECIES_PROFILES = Object.freeze({
-  cherry: Object.freeze({
-    key: 'cherry',
-    tokens: Object.freeze(['FoliageCherryBlossom', 'FoliageCherryDeep']),
-    translucencyColor: Object.freeze([1.0, 0.70, 0.78]),
-    translucencyStrength: 0.54, wrapAmount: 0.50, windAmp: 0.052, windFreq: 1.45,
+  cherry: makeSpecies('cherry', ['FoliageCherryBlossom', 'FoliageCherryDeep'], [0.98, 0.44, 0.60], 0.44, 0.46, 0.052, 1.45),
+  maple: makeSpecies('maple', ['FoliageMaple'], [1.0, 0.36, 0.14], 0.66, 0.54, 0.044, 1.55),
+  bamboo: makeSpecies('bamboo', ['FoliageBamboo'], [0.70, 0.96, 0.38], 0.58, 0.50, 0.072, 1.85),
+  pine: makeSpecies('pine', ['FoliagePine'], [0.46, 0.78, 0.34], 0.44, 0.46, 0.030, 1.25),
+  wisteria: makeSpecies('wisteria', ['FoliageWisteriaBlossom', 'FoliageWisteriaDeep'], [0.84, 0.62, 1.0], 0.60, 0.54, 0.068, 1.50),
+  broadleaf: makeSpecies('broadleaf', ['FoliageCamphor', 'FoliageZelkova', 'FoliageBirch', 'FoliageWisteriaLeaf'], [0.60, 0.88, 0.36], 0.52, 0.48, 0.042, 1.35),
+});
+
+export const SEASON_TRANSLUCENCY_COLORS = Object.freeze({
+  spring: Object.freeze({
+    cherry: Object.freeze([0.98, 0.44, 0.60]), maple: Object.freeze([1.0, 0.36, 0.14]),
+    bamboo: Object.freeze([0.70, 0.96, 0.38]), pine: Object.freeze([0.46, 0.78, 0.34]),
+    wisteria: Object.freeze([0.84, 0.62, 1.0]), broadleaf: Object.freeze([0.60, 0.88, 0.36]),
   }),
-  maple: Object.freeze({
-    key: 'maple',
-    tokens: Object.freeze(['FoliageMaple']),
-    translucencyColor: Object.freeze([1.0, 0.36, 0.14]),
-    translucencyStrength: 0.68, wrapAmount: 0.56, windAmp: 0.044, windFreq: 1.55,
+  summer: Object.freeze({
+    cherry: Object.freeze([0.56, 0.86, 0.34]), maple: Object.freeze([0.82, 0.30, 0.16]),
+    bamboo: Object.freeze([0.62, 0.90, 0.34]), pine: Object.freeze([0.42, 0.72, 0.30]),
+    wisteria: Object.freeze([0.58, 0.84, 0.34]), broadleaf: Object.freeze([0.54, 0.84, 0.32]),
   }),
-  bamboo: Object.freeze({
-    key: 'bamboo',
-    tokens: Object.freeze(['FoliageBamboo']),
-    translucencyColor: Object.freeze([0.70, 0.96, 0.38]),
-    translucencyStrength: 0.58, wrapAmount: 0.50, windAmp: 0.072, windFreq: 1.85,
+  autumn: Object.freeze({
+    cherry: Object.freeze([0.96, 0.54, 0.18]), maple: Object.freeze([1.0, 0.24, 0.08]),
+    bamboo: Object.freeze([0.76, 0.82, 0.36]), pine: Object.freeze([0.44, 0.68, 0.32]),
+    wisteria: Object.freeze([0.90, 0.68, 0.24]), broadleaf: Object.freeze([0.92, 0.62, 0.20]),
   }),
-  pine: Object.freeze({
-    key: 'pine',
-    tokens: Object.freeze(['FoliagePine']),
-    translucencyColor: Object.freeze([0.46, 0.78, 0.34]),
-    translucencyStrength: 0.44, wrapAmount: 0.46, windAmp: 0.030, windFreq: 1.25,
-  }),
-  wisteria: Object.freeze({
-    key: 'wisteria',
-    tokens: Object.freeze(['FoliageWisteriaBlossom', 'FoliageWisteriaDeep']),
-    translucencyColor: Object.freeze([0.84, 0.68, 1.0]),
-    translucencyStrength: 0.66, wrapAmount: 0.58, windAmp: 0.068, windFreq: 1.50,
-  }),
-  broadleaf: Object.freeze({
-    key: 'broadleaf',
-    tokens: Object.freeze(['FoliageCamphor', 'FoliageZelkova', 'FoliageBirch', 'FoliageWisteriaLeaf']),
-    translucencyColor: Object.freeze([0.60, 0.88, 0.36]),
-    translucencyStrength: 0.52, wrapAmount: 0.48, windAmp: 0.042, windFreq: 1.35,
+  winter: Object.freeze({
+    cherry: Object.freeze([0.78, 0.76, 0.72]), maple: Object.freeze([0.72, 0.68, 0.64]),
+    bamboo: Object.freeze([0.54, 0.68, 0.46]), pine: Object.freeze([0.42, 0.62, 0.44]),
+    wisteria: Object.freeze([0.76, 0.74, 0.70]), broadleaf: Object.freeze([0.64, 0.72, 0.58]),
   }),
 });
 
@@ -47,17 +46,26 @@ export function resolveFoliageProfile(materialName = '') {
   return FOLIAGE_SPECIES_PROFILES.broadleaf;
 }
 
+export function resolveSeasonalTranslucencyColor(speciesKey = 'broadleaf', season = 'spring') {
+  const palette = SEASON_TRANSLUCENCY_COLORS[season] || SEASON_TRANSLUCENCY_COLORS.spring;
+  return palette[speciesKey] || palette.broadleaf;
+}
+
 export function buildFoliageCacheKey(profile) {
-  return `foliage-sss-v1:${profile?.key || 'broadleaf'}`;
+  return `foliage-sss-v2:${profile?.key || 'broadleaf'}`;
 }
 
 export function createFoliageUniforms() {
+  const speciesTranslucency = Object.fromEntries(
+    Object.values(FOLIAGE_SPECIES_PROFILES).map((p) => [p.key, { value: new THREE.Color(...p.translucencyColor) }])
+  );
   return {
     uFoliageTime: { value: 0.0 },
     uFoliageWindStrength: { value: 1.0 },
     uFoliageSunDir: { value: new THREE.Vector3(-0.5, 0.75, 0.43).normalize() },
     uFoliageSunColor: { value: new THREE.Color('#fff5e2') },
     uFoliageSunIntensity: { value: 1.0 },
+    speciesTranslucency,
   };
 }
 
@@ -87,14 +95,20 @@ export function enhanceFoliageMaterial(material, sharedUniforms) {
     return base ? `${base}|${cacheKey}` : cacheKey;
   };
 
-  const transColor = new THREE.Color(...profile.translucencyColor);
+  const transUniform = sharedUniforms.speciesTranslucency?.[profile.key]
+    || { value: new THREE.Color(...profile.translucencyColor) };
   material.onBeforeCompile = (shader, renderer) => {
     if (typeof prevCompile === 'function') prevCompile.call(material, shader, renderer);
-    Object.assign(shader.uniforms, sharedUniforms, {
+    Object.assign(shader.uniforms, {
+      uFoliageTime: sharedUniforms.uFoliageTime,
+      uFoliageWindStrength: sharedUniforms.uFoliageWindStrength,
+      uFoliageSunDir: sharedUniforms.uFoliageSunDir,
+      uFoliageSunColor: sharedUniforms.uFoliageSunColor,
+      uFoliageSunIntensity: sharedUniforms.uFoliageSunIntensity,
       uWindAmp: { value: profile.windAmp },
       uWindFreq: { value: profile.windFreq },
       uWrapAmount: { value: profile.wrapAmount },
-      uTranslucencyColor: { value: transColor },
+      uTranslucencyColor: transUniform,
       uTranslucencyStrength: { value: profile.translucencyStrength },
     });
 
@@ -147,11 +161,13 @@ export function enhanceFoliageMaterial(material, sharedUniforms) {
         vec3 _fN = normalize( vFoliageWorldNormal );
         vec3 _fL = normalize( uFoliageSunDir );
         vec3 _fV = normalize( cameraPosition - vFoliageWorldPos );
-        float _fWrap = clamp( ( dot( _fN, _fL ) + uWrapAmount ) / ( 1.0 + uWrapAmount ), 0.0, 1.0 );
+        float _fNoL = dot( _fN, _fL );
+        float _fWrap = clamp( ( _fNoL + uWrapAmount ) / ( 1.0 + uWrapAmount ), 0.0, 1.0 );
         float _fBack = pow( clamp( dot( _fV, -normalize( _fL + _fN * 0.38 ) ), 0.0, 1.0 ), 2.6 );
-        float _fRim = 0.22 * _fWrap + 0.78 * _fBack;
-        reflectedLight.directDiffuse += diffuseColor.rgb * uTranslucencyColor * uFoliageSunColor * uFoliageSunIntensity * uTranslucencyStrength * _fRim * 0.55;
-        reflectedLight.indirectDiffuse += diffuseColor.rgb * uTranslucencyColor * ( 0.08 + 0.14 * _fWrap ) * uFoliageSunIntensity;`);
+        float _fShoulder = 1.0 - 0.42 * max( _fNoL, 0.0 );
+        float _fRim = ( 0.18 * _fWrap + 0.82 * _fBack ) * _fShoulder;
+        reflectedLight.directDiffuse += diffuseColor.rgb * uTranslucencyColor * uFoliageSunColor * uFoliageSunIntensity * uTranslucencyStrength * _fRim * 0.52;
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * uTranslucencyColor * ( 0.06 + 0.12 * _fWrap ) * _fShoulder * uFoliageSunIntensity;`);
   };
 
   material.needsUpdate = true;
@@ -185,31 +201,24 @@ function createShoreReedGeometry() {
   return geom;
 }
 
-/**
- * Lightweight instanced courtyard micro-detail scatter (2 GPU draw calls total):
- * fallen spring cherry petals + natural lakeside shoreline reed tufts.
- */
 export function createCourtyardScatter(scene) {
   const rand = seededRand(202604);
   const [cx, , cz] = LANDMARKS.courtyardCherry;
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
-  const petalCount = 260;
   const petalGeom = createPetalGeometry();
   const petalMat = new THREE.MeshStandardMaterial({
     name: 'CourtyardFallenPetalInstanced', color: '#ffffff', roughness: 0.65, metalness: 0.0, side: THREE.DoubleSide,
   });
-  const petalMesh = new THREE.InstancedMesh(petalGeom, petalMat, petalCount);
+  const petalMesh = new THREE.InstancedMesh(petalGeom, petalMat, 260);
   petalMesh.name = 'Courtyard_FallenPetals_Instanced';
   petalMesh.receiveShadow = true;
   const petalPalette = ['#ffd9e6', '#f7b6cc', '#fce6ee', '#f09db9'];
-  for (let i = 0; i < petalCount; i++) {
+  for (let i = 0; i < 260; i++) {
     const r = 0.65 + Math.pow(rand(), 0.72) * 5.6;
     const ang = rand() * Math.PI * 2.0;
-    const px = THREE.MathUtils.clamp(cx + Math.cos(ang) * r, -6.6, 6.9);
-    const pz = THREE.MathUtils.clamp(cz + Math.sin(ang) * r, -4.6, 8.8);
-    dummy.position.set(px, 0.028 + rand() * 0.012, pz);
+    dummy.position.set(THREE.MathUtils.clamp(cx + Math.cos(ang) * r, -6.6, 6.9), 0.028 + rand() * 0.012, THREE.MathUtils.clamp(cz + Math.sin(ang) * r, -4.6, 8.8));
     dummy.rotation.set(rand() * 0.25 - 0.12, rand() * Math.PI * 2.0, rand() * 0.25 - 0.12);
     const sc = 0.72 + rand() * 0.85;
     dummy.scale.set(sc, sc, sc * (0.85 + rand() * 0.35));
@@ -221,17 +230,16 @@ export function createCourtyardScatter(scene) {
   if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
   scene.add(petalMesh);
 
-  const reedCount = 140;
   const reedGeom = createShoreReedGeometry();
   const reedMat = new THREE.MeshStandardMaterial({
     name: 'LakesideReedInstanced', color: '#ffffff', roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide,
   });
-  const reedMesh = new THREE.InstancedMesh(reedGeom, reedMat, reedCount);
+  const reedMesh = new THREE.InstancedMesh(reedGeom, reedMat, 140);
   reedMesh.name = 'Lakeside_Reeds_Instanced';
   reedMesh.receiveShadow = true;
   const reedPalette = ['#4b6e30', '#5c7f3a', '#3f5f28', '#738945'];
-  for (let i = 0; i < reedCount; i++) {
-    const rx = -18.5 + (i / reedCount) * 37.0 + (rand() - 0.5) * 0.6;
+  for (let i = 0; i < 140; i++) {
+    const rx = -18.5 + (i / 140) * 37.0 + (rand() - 0.5) * 0.6;
     if (Math.abs(rx) < 2.2) {
       dummy.scale.set(0, 0, 0);
     } else {
@@ -271,12 +279,21 @@ export function createFoliageSystem({ scene, sunLight }) {
   const uniforms = createFoliageUniforms();
   const scatter = scene ? createCourtyardScatter(scene) : null;
 
+  function applySeasonTranslucency(season = 'spring') {
+    for (const [speciesKey, uniform] of Object.entries(uniforms.speciesTranslucency)) {
+      const [r, g, b] = resolveSeasonalTranslucencyColor(speciesKey, season);
+      uniform.value.setRGB(r, g, b);
+    }
+  }
+
   return {
     uniforms,
     scatter,
     registerFoliageMaterial: (material) => enhanceFoliageMaterial(material, uniforms),
+    applySeasonTranslucency,
     applyAtmosphere(atmoCfg) {
       if (!atmoCfg) return;
+      if (atmoCfg.season) applySeasonTranslucency(atmoCfg.season);
       if (sunLight?.position) uniforms.uFoliageSunDir.value.copy(sunLight.position).normalize();
       if (atmoCfg.sunColor) uniforms.uFoliageSunColor.value.set(atmoCfg.sunColor);
       uniforms.uFoliageSunIntensity.value = Math.min(1.4, Math.max(0.18, (atmoCfg.sunIntensity ?? 2.0) / 2.2));

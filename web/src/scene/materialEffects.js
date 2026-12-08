@@ -65,8 +65,12 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   const glassMaterialCache = new Map();
   const wetStoneMaterialCache = new Map();
   const paletteApplier = createPaletteApplier({ snowTintMaterials, rainWetMaterials, fastWaterMaterials });
-  const seasonalBotany = createSeasonalBotany({ originalMaterials, snowTintMaterials });
   const foliageSystem = createFoliageSystem({ scene, sunLight });
+  const seasonalBotany = createSeasonalBotany({
+    originalMaterials,
+    snowTintMaterials,
+    onSeasonChange: foliageSystem.applySeasonTranslucency,
+  });
   const lightmapSystem = createLightmapSystem({ textureLoader });
 
   const clayMaterial = new THREE.MeshStandardMaterial({ color: '#88857f', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });

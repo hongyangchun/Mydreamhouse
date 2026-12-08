@@ -29,7 +29,7 @@ export function classifyBotanyMaterial(matName = '') {
  * Dynamically synchronizes tree blossoms, foliage colors, lotus/wisteria blooming states,
  * and winter bare-branch deciduous visibility across static/batched meshes.
  */
-export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
+export function createSeasonalBotany({ originalMaterials, snowTintMaterials, onSeasonChange = null }) {
   const matsByCategory = new Map();
   const blossomOriginalMaps = new Map();
   const blossomOriginalNormals = new Map();
@@ -84,6 +84,7 @@ export function createSeasonalBotany({ originalMaterials, snowTintMaterials }) {
       const rule = cfg[classifyBotanyMaterial(info.mat?.name || '')];
       if (rule && typeof rule.visible === 'boolean') mesh.visible = rule.visible;
     });
+    if (typeof onSeasonChange === 'function') onSeasonChange(seasonKey);
   }
 
   return { registerBotanyMaterial, applySeason };
