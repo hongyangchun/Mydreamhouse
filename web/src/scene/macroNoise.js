@@ -138,7 +138,7 @@ float macroFbm(vec2 p) {
     p = rot * p * 2.07 + vec2(13.7, 7.3);
     amp *= 0.48;
   }
-  return v;
+  return v / 0.9407;
 }
 `;
 

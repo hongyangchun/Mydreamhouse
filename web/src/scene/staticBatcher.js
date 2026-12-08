@@ -16,6 +16,7 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
 
   mergeCandidates.forEach(({ colName, mat, isGlass, meshes }) => {
     if (meshes.length < 2) return;
+    const batchHasUv1 = meshes.some((m) => Boolean(m.geometry?.attributes?.uv1));
     const normGeoms = [];
     for (let i = 0; i < meshes.length; i++) {
       const m = meshes[i];
@@ -29,8 +30,12 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
         const count = g.attributes.position.count;
         g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
       }
+      if (batchHasUv1 && !g.attributes.uv1) {
+        const count = g.attributes.position.count;
+        g.setAttribute('uv1', new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
+      }
       Object.keys(g.attributes).forEach((attrName) => {
-        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv') {
+        if (attrName !== 'position' && attrName !== 'normal' && attrName !== 'uv' && attrName !== 'uv1') {
           g.deleteAttribute(attrName);
         }
       });

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Water } from 'three/examples/jsm/objects/Water.js';
-import { HEIGHT_FOG_UNIFORMS } from './macroNoise.js';
 
 export const WATER_CONFIG = Object.freeze({
   naturalReflectionSize: 1024,
-  naturalDistortionScale: 1.85,
-  naturalWaveSize: 2.1,
+  naturalDistortionScale: 0.75,
+  naturalWaveSize: 3.8,
   naturalFresnelF0: 0.028,
+  naturalReflectionUvMin: 0.004,
+  naturalReflectionUvMax: 0.996,
 });
 
 export const OPTICAL_WATER_PRESETS = Object.freeze({
@@ -17,11 +18,11 @@ export const OPTICAL_WATER_PRESETS = Object.freeze({
     absorption: Object.freeze([0.62, 0.24, 0.28]),
     depthScale: 1.35,
     causticStrength: 0.22,
-    edgeFoamStrength: 0.22,
+    edgeFoamStrength: 0.20,
     edgeWidth: 0.36,
     rippleScale: 0.72,
-    normalScale: 0.20,
-    minOpacity: 0.78,
+    normalScale: 0.24,
+    minOpacity: 0.76,
     flowX: 0.045,
     flowY: 0.032,
   }),
@@ -35,23 +36,23 @@ export const OPTICAL_WATER_PRESETS = Object.freeze({
     edgeFoamStrength: 0.14,
     edgeWidth: 0.16,
     rippleScale: 0.95,
-    normalScale: 0.085,
+    normalScale: 0.09,
     minOpacity: 0.90,
     flowX: 0.022,
     flowY: 0.016,
   }),
   onsen: Object.freeze({
     key: 'onsen',
-    shallowColor: 0x26625e,
-    deepColor: 0x0c3136,
-    absorption: Object.freeze([0.52, 0.22, 0.24]),
-    depthScale: 1.25,
-    causticStrength: 0.30,
-    edgeFoamStrength: 0.16,
-    edgeWidth: 0.11,
-    rippleScale: 2.1,
-    normalScale: 0.26,
-    minOpacity: 0.72,
+    shallowColor: 0x123e3c,
+    deepColor: 0x061d22,
+    absorption: Object.freeze([0.55, 0.24, 0.26]),
+    depthScale: 1.15,
+    causticStrength: 0.16,
+    edgeFoamStrength: 0.08,
+    edgeWidth: 0.10,
+    rippleScale: 2.2,
+    normalScale: 0.42,
+    minOpacity: 0.40,
     flowX: 0.12,
     flowY: -0.09,
   }),
@@ -61,12 +62,12 @@ export const OPTICAL_WATER_PRESETS = Object.freeze({
     deepColor: 0x0e444b,
     absorption: Object.freeze([0.52, 0.22, 0.25]),
     depthScale: 1.15,
-    causticStrength: 0.28,
-    edgeFoamStrength: 0.28,
+    causticStrength: 0.24,
+    edgeFoamStrength: 0.22,
     edgeWidth: 0.10,
     rippleScale: 2.2,
-    normalScale: 0.15,
-    minOpacity: 0.80,
+    normalScale: 0.20,
+    minOpacity: 0.76,
     flowX: 0.16,
     flowY: -0.12,
   }),
@@ -107,7 +108,8 @@ float wVoronoiCaustic(vec2 p, float t) {
 
 /**
  * Create upgraded 1024x1024 planar-reflection South Lake Water mesh with
- * physical Fresnel (F0 = 0.028) and crisp sun specular glint.
+ * physical Fresnel (F0 = 0.028), capped foreground distortion, clamped
+ * reflection UVs (zero bridge streaking), and a once-per-frame N8AO guard.
  */
 export function createNaturalLakeWater({ size, center, waterNormalTex, sunLight }) {
   const water = new Water(new THREE.PlaneGeometry(size.x, size.z), {
@@ -125,18 +127,37 @@ export function createNaturalLakeWater({ size, center, waterNormalTex, sunLight 
     water.material.uniforms.size.value = WATER_CONFIG.naturalWaveSize;
   }
   if (water.material?.fragmentShader) {
+    const uvMin = WATER_CONFIG.naturalReflectionUvMin;
+    const uvMax = WATER_CONFIG.naturalReflectionUvMax;
     water.material.fragmentShader = water.material.fragmentShader
       .replace(
         'sunLight( surfaceNormal, eyeDirection, 100.0, 2.0, 0.5, diffuseLight, specularLight );',
         'sunLight( surfaceNormal, eyeDirection, 220.0, 2.6, 0.35, diffuseLight, specularLight );'
+      )
+      .replace(
+        'vec2 distortion = surfaceNormal.xz * ( 0.001 + 1.0 / distance ) * distortionScale;',
+        'vec2 distortion = surfaceNormal.xz * ( 0.001 + min( 1.0 / max( distance, 1.0 ), 0.08 ) ) * distortionScale;'
+      )
+      .replace(
+        'vec3 reflectionSample = vec3( texture2D( mirrorSampler, mirrorCoord.xy / mirrorCoord.w + distortion ) );',
+        `vec2 reflUv = clamp( mirrorCoord.xy / mirrorCoord.w + distortion, vec2( ${uvMin} ), vec2( ${uvMax} ) );\n\t\t\t\t\tvec3 reflectionSample = vec3( texture2D( mirrorSampler, reflUv ) );`
       )
       .replace('float rf0 = 0.3;', `float rf0 = ${WATER_CONFIG.naturalFresnelF0};`)
       .replace(
         '( vec3( 0.1 ) + reflectionSample * 0.9 + reflectionSample * specularLight )',
         '( reflectionSample * 0.96 + specularLight * 0.65 )'
       );
+    water.material.customProgramCacheKey = () => 'natural-lake-water-v2';
     water.material.needsUpdate = true;
   }
+
+  // N8AOPass renders cannotReceiveAO meshes a second time into transparencyRenderTargetDWFalse
+  // with renderer.autoClearDepth = false and opaque scene meshes hidden; skip reflection re-render there.
+  const baseOnBeforeRender = water.onBeforeRender;
+  water.onBeforeRender = function guardedNaturalWaterReflection(renderer, scene, camera, geometry, material, group) {
+    if (renderer?.autoClearDepth === false) return;
+    baseOnBeforeRender.call(this, renderer, scene, camera, geometry, material, group);
+  };
 
   water.rotation.x = -Math.PI / 2;
   water.position.copy(center);
@@ -181,13 +202,13 @@ export function createOpticalWaterMaterial({ meshName, size, center, waterNormal
   const mat = new THREE.MeshPhysicalMaterial({
     name: `OpticalWater_${preset.key}`,
     color: fixedColor ?? defaultColor,
-    roughness: isMirrorPool ? 0.03 : 0.06,
+    roughness: isMirrorPool ? 0.03 : 0.05,
     metalness: 0.0,
     ior: 1.333,
     specularIntensity: 1.0,
-    clearcoat: isMirrorPool ? 0.9 : 0.45,
-    clearcoatRoughness: isMirrorPool ? 0.03 : 0.08,
-    envMapIntensity: isMirrorPool ? 2.1 : 1.35,
+    clearcoat: isMirrorPool ? 0.85 : 0.0,
+    clearcoatRoughness: 0.04,
+    envMapIntensity: isMirrorPool ? 2.1 : 1.8,
     normalMap: normCopy,
     normalScale: new THREE.Vector2(preset.normalScale, preset.normalScale),
     transparent: true,
@@ -195,12 +216,12 @@ export function createOpticalWaterMaterial({ meshName, size, center, waterNormal
     side: THREE.DoubleSide,
   });
 
-  const cacheKey = `optical-water-v1:${preset.key}`;
+  const cacheKey = `optical-water-v2:${preset.key}`;
   mat.customProgramCacheKey = () => cacheKey;
   mat.userData = { ...mat.userData, opticalWaterPreset: preset.key, uniforms };
 
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, HEIGHT_FOG_UNIFORMS);
+    Object.assign(shader.uniforms, uniforms);
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -266,7 +287,7 @@ export function createOpticalWaterMaterial({ meshName, size, center, waterNormal
         float _wCaustic = (_wCausticA * 0.6 + _wCausticB * 0.4) * uCausticStrength * (1.0 - _wFresnel) * exp(-_wDepth * 0.45);
         float _wMeniscus = (1.0 - smoothstep(0.0, max(uEdgeWidth, 0.06), _wEdgeMeters)) * uEdgeFoamStrength;
         diffuseColor.rgb = _wBodyColor + uSunColor * _wCaustic + vec3(0.76, 0.84, 0.85) * _wMeniscus * 0.45;
-        diffuseColor.a = clamp(mix(uMinOpacity, 0.96, _wFresnel) + _wMeniscus * 0.14, 0.65, 0.98);`
+        diffuseColor.a = clamp(mix(uMinOpacity, 0.96, _wFresnel) + _wMeniscus * 0.10, 0.35, 0.98);`
       );
   };
 

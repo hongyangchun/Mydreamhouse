@@ -123,6 +123,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     mesh.material = entry.mat;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
+    mesh.userData.cannotReceiveAO = true;
     fastWaterMaterials.push(entry);
     originalMaterials.set(mesh, { mat: entry.mat, isGlass: false, isWater: true });
   }

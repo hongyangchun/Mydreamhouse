@@ -57,7 +57,15 @@ export function applyWetStoneCoping(mesh, wetMaterialCache) {
     shader.uniforms.uWetRough = { value: rule.rough };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vWetWorldY;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWetWorldY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec4 _wetWp = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          _wetWp = instanceMatrix * _wetWp;
+        #endif
+        vWetWorldY = ( modelMatrix * _wetWp ).y;`
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',

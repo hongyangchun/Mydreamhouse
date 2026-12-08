@@ -15,16 +15,17 @@ export const SHADOW_RIG_CONFIG = Object.freeze({
   normalBias: 0.025,
   radius: 2.0,
   accentShadowMapSize: 512,
-  accentShadowCount: 2,
+  accentShadowCount: 1,
+  hemiGroundColor: '#767268',
 });
 
 /**
  * Manage dynamic HDRI sky maps, upgraded 4096px tightened directional sun shadow rig,
- * practical warm lights (with soft shadows on the hearth & living accent),
+ * practical warm lights (with soft shadows on the living room hearth fire),
  * and delegate atmospheric particles to `atmosphereParticles`.
  */
 export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
-  const hemiLight = new THREE.HemisphereLight('#d6eaff', '#5d6b52', 0.65);
+  const hemiLight = new THREE.HemisphereLight('#d6eaff', SHADOW_RIG_CONFIG.hemiGroundColor, 0.65);
   scene.add(hemiLight);
 
   const maxTexSize = renderer?.capabilities?.maxTextureSize || SHADOW_RIG_CONFIG.targetSunMapSize;

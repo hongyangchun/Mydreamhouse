@@ -10,7 +10,7 @@ import { N8AOPass } from 'n8ao';
 export const POST_PROCESSING_CONFIG = Object.freeze({
   toneMapping: THREE.AgXToneMapping,
   outputColorSpace: THREE.SRGBColorSpace,
-  defaultExposure: 1.05,
+  defaultExposure: 1.16,
   maxMsaaSamples: 4,
   bloom: Object.freeze({
     threshold: 0.98,
@@ -18,19 +18,19 @@ export const POST_PROCESSING_CONFIG = Object.freeze({
     radius: 0.46,
   }),
   grading: Object.freeze({
-    vignetteIntensity: 0.17,
-    vignetteSoftness: 0.62,
-    highlightTint: Object.freeze([1.02, 1.004, 0.978]),
-    shadowTint: Object.freeze([0.974, 0.99, 1.02]),
-    contrast: 1.025,
-    saturation: 1.045,
+    vignetteIntensity: 0.15,
+    vignetteSoftness: 0.64,
+    highlightTint: Object.freeze([1.018, 1.005, 0.984]),
+    shadowTint: Object.freeze([0.99, 0.992, 1.005]),
+    contrast: 1.02,
+    saturation: 1.04,
     ditherStrength: 1.0 / 255.0,
   }),
   n8ao: Object.freeze({
-    aoRadius: 1.45,
+    aoRadius: 1.15,
     distanceFalloff: 0.85,
-    intensity: 2.75,
-    color: 0x10141c,
+    intensity: 1.75,
+    color: 0x181614,
     qualityMode: 'Medium',
     halfRes: false,
     gammaCorrection: false,
@@ -48,12 +48,70 @@ export function resolveMsaaSamples(capabilities, maxSamples = POST_PROCESSING_CO
 }
 
 /**
- * Determine whether the WebGL context can supply depth textures required by N8AO.
+ * N8AOPass shaders unconditionally use GLSL3 (texelFetch), so WebGL2 is required.
  */
-export function supportsDepthTexture(renderer) {
-  if (!renderer?.capabilities) return false;
-  if (renderer.capabilities.isWebGL2) return true;
-  return Boolean(renderer.extensions?.get?.('WEBGL_depth_texture'));
+export function supportsN8AO(renderer) {
+  return Boolean(renderer?.capabilities?.isWebGL2);
+}
+
+/**
+ * Explicitly dispose all internal GPU resources owned by an N8AOPass instance,
+ * since N8AOPass inherits Pass.prototype.dispose() (a no-op).
+ */
+export function disposeN8AOPass(pass) {
+  if (!pass) return;
+  const targets = [
+    pass.beautyRenderTarget,
+    pass.writeTargetInternal,
+    pass.readTargetInternal,
+    pass.outputTargetInternal,
+    pass.accumulationRenderTarget,
+    pass.transparencyRenderTargetDWFalse,
+    pass.transparencyRenderTargetDWTrue,
+    pass.depthDownsampleTarget,
+  ];
+  for (const rt of targets) {
+    if (!rt) continue;
+    rt.depthTexture?.dispose?.();
+    rt.dispose?.();
+  }
+
+  if (pass.depthMipAtlas) {
+    pass.depthMipAtlas.target?.dispose?.();
+    pass.depthMipAtlas.quad?.material?.dispose?.();
+    pass.depthMipAtlas.quad?._mesh?.geometry?.dispose?.();
+    pass.depthMipAtlas.quad?.dispose?.();
+    pass.depthMipAtlas.dispose?.();
+  }
+
+  pass.bluenoise?.dispose?.();
+
+  const quads = [
+    pass.accumulationQuad,
+    pass.depthDownsampleQuad,
+    pass.depthCopyPass,
+    pass.effectShaderQuad,
+    pass.poissonBlurQuad,
+    pass.effectCompositerQuad,
+    pass.copyQuad,
+  ];
+  for (const q of quads) {
+    if (!q) continue;
+    q.material?.dispose?.();
+    q._mesh?.material?.dispose?.();
+    q._mesh?.geometry?.dispose?.();
+    q.dispose?.();
+  }
+
+  const mats = [
+    pass.standardDenoiseMaterial,
+    pass.neuralDenoiseMaterial,
+    pass.standardCompositerMaterial,
+    pass.neuralCompositerMaterial,
+  ];
+  for (const mat of mats) mat?.dispose?.();
+
+  pass.dispose?.();
 }
 
 /**
@@ -102,20 +160,17 @@ export const FILMIC_GRADE_SHADER = {
       float splitWeight = smoothstep(0.04, 0.75, luma);
       col *= mix(uShadowTint, uHighlightTint, splitWeight);
 
-      // Gentle midtone contrast + saturation polish preserving HDR headroom for AgX
       float pivot = 0.18;
       vec3 midBoost = max(vec3(0.0), (col - pivot) * uContrast + pivot);
       col = mix(midBoost, col, smoothstep(0.95, 2.2, luma));
       float postLuma = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = max(vec3(0.0), mix(vec3(postLuma), col, uSaturation));
 
-      // Subtle photographic lens vignette
       vec2 centered = (vUv - 0.5) * vec2(1.18, 1.0);
       float dist = length(centered);
       float vig = smoothstep(uVignetteSoftness, uVignetteSoftness + 0.55, dist);
       col *= 1.0 - vig * uVignetteIntensity;
 
-      // Microscopic triangular dither to prevent sky/water gradient banding
       float n1 = ignDither(gl_FragCoord.xy);
       float n2 = ignDither(gl_FragCoord.xy + vec2(17.0, 31.0));
       col = max(vec3(0.0), col + (n1 - n2) * uDitherStrength);
@@ -128,11 +183,11 @@ export const FILMIC_GRADE_SHADER = {
 /**
  * Create the HDR EffectComposer pipeline:
  * - WebGL2 multisampled HalfFloat render target (graceful fallback if maxSamples === 0)
- * - N8AOPass contact ambient occlusion (with automatic RenderPass fallback)
- * - SMAAPass edge anti-aliasing when depth-buffered N8AO is active
+ * - N8AOPass contact ambient occlusion on WebGL2 (with automatic RenderPass fallback)
  * - High-threshold UnrealBloomPass (emissives & sun glints only)
  * - Filmic split-tone / vignette / anti-banding ShaderPass
- * - OutputPass (AgX tone mapping + sRGB encoding) at the end of the chain
+ * - OutputPass (AgX tone mapping + sRGB encoding)
+ * - SMAAPass strictly after OutputPass when depth-buffered N8AO is active (operates in sRGB [0,1])
  */
 export function createPostProcessingPipeline({
   renderer,
@@ -161,7 +216,7 @@ export function createPostProcessingPipeline({
   let smaaPass = null;
   const renderPass = new RenderPass(scene, camera);
 
-  if (enableAO && supportsDepthTexture(renderer)) {
+  if (enableAO && supportsN8AO(renderer)) {
     try {
       n8aoPass = new N8AOPass(scene, camera, width, height);
       const aoCfg = POST_PROCESSING_CONFIG.n8ao;
@@ -174,13 +229,9 @@ export function createPostProcessingPipeline({
       n8aoPass.configuration.gammaCorrection = aoCfg.gammaCorrection;
       n8aoPass.configuration.transparencyAware = aoCfg.transparencyAware;
       composer.addPass(n8aoPass);
-
-      smaaPass = new SMAAPass(rtWidth, rtHeight);
-      composer.addPass(smaaPass);
     } catch (err) {
       console.warn('[PostProcessing] N8AO unavailable, falling back to MSAA RenderPass:', err);
       n8aoPass = null;
-      smaaPass = null;
       composer.addPass(renderPass);
     }
   } else {
@@ -197,6 +248,11 @@ export function createPostProcessingPipeline({
   const outputPass = new OutputPass();
   composer.addPass(outputPass);
 
+  if (n8aoPass) {
+    smaaPass = new SMAAPass(rtWidth, rtHeight);
+    composer.addPass(smaaPass);
+  }
+
   function setSize(nextWidth, nextHeight) {
     const dpr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
     composer.setPixelRatio(dpr);
@@ -211,7 +267,7 @@ export function createPostProcessingPipeline({
   }
 
   function dispose() {
-    n8aoPass?.dispose?.();
+    disposeN8AOPass(n8aoPass);
     smaaPass?.dispose?.();
     bloomPass.dispose();
     filmicGradePass.dispose?.();
