@@ -218,7 +218,7 @@ export function createPostProcessingPipeline({
 
   if (enableAO && supportsN8AO(renderer)) {
     try {
-      n8aoPass = new N8AOPass(scene, camera, width, height);
+      n8aoPass = new N8AOPass(scene, camera, rtWidth, rtHeight);
       const aoCfg = POST_PROCESSING_CONFIG.n8ao;
       n8aoPass.setQualityMode(aoCfg.qualityMode);
       n8aoPass.configuration.aoRadius = aoCfg.aoRadius;

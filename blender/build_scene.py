@@ -31,6 +31,7 @@ from courtyard_bridge import build_courtyard_and_bridge  # noqa: E402
 from style_variants import build_style_variants  # noqa: E402
 from treehouse_forest import build_treehouse_and_forest  # noqa: E402
 from lighting_cameras import apply_lighting_preset, build_cameras  # noqa: E402
+from bake_lightmaps import bake_all_lightmaps, pack_lightmap_uvs  # noqa: E402
 
 _YUP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 _EXPORT_IMAGE_QUALITY = 85
@@ -194,6 +195,14 @@ def build_in_memory():
 
 
 def main():
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    do_bake = "--bake-lightmaps" in argv
+    bake_samples = 48
+    if "--bake-samples" in argv:
+        idx = argv.index("--bake-samples")
+        if idx + 1 < len(argv):
+            bake_samples = max(8, int(argv[idx + 1]))
+
     _, col_colliders = build_in_memory()
     contract_before = capture_contract_transforms()
 
@@ -210,16 +219,20 @@ def main():
     print(f"Saved Blender scene: {BLEND_FILE}")
 
     # Mutate in-memory copy only for WebGL export (saved .blend keeps full-res textures & modifiers)
-    prepare_materials_for_gltf()
     for o in [o for o in bpy.data.objects if o.name.startswith("Src_") and o.location.z < -20.0]:
         bpy.data.objects.remove(o, do_unlink=True)
+    modifier_free = bake_modifiers_keep_instances()
+    lm_buckets = pack_lightmap_uvs(tag_objects=True)
+    if do_bake:
+        bake_all_lightmaps(samples=bake_samples, buckets=lm_buckets)
+
+    prepare_materials_for_gltf()
     if col_colliders:
         col_colliders.hide_render = False
         col_colliders.hide_viewport = False
     for rkey in (*ROOF_VARIANT_KEYS, *STYLE_VARIANT_KEYS):
         set_collection_render_visible(COLLECTIONS[rkey], True)
 
-    modifier_free = bake_modifiers_keep_instances()
     resized = downscale_export_images()
 
     os.makedirs(os.path.dirname(GLB_FILE), exist_ok=True)

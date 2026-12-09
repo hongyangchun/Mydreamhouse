@@ -127,8 +127,9 @@ export function loadDreamHouseScene({
       Boolean(findAncestor(mesh, (o) => o.name === NODE_NAMES.lakeBoatRoot || o.name.startsWith(NODE_NAMES.waterfowlPrefix)));
     const mat = mesh.material;
     if (mat && !Array.isArray(mat) && !isFlame && !isDynamic && mesh.geometry?.attributes?.position) {
-      const key = `${colName}::${mat.uuid}::${isGlass ? 1 : 0}`;
-      if (!mergeCandidates.has(key)) mergeCandidates.set(key, { colName, mat, isGlass, meshes: [] });
+      const lightmapAtlas = mesh.userData?.lightmap_atlas || mesh.geometry?.userData?.lightmap_atlas || '';
+      const key = `${colName}::${mat.uuid}::${isGlass ? 1 : 0}::${lightmapAtlas}`;
+      if (!mergeCandidates.has(key)) mergeCandidates.set(key, { colName, mat, isGlass, lightmapAtlas, meshes: [] });
       mergeCandidates.get(key).meshes.push(mesh);
     }
   }

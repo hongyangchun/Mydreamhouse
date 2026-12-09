@@ -3,6 +3,8 @@ import { NODE_NAMES } from '../config/sceneContract.js';
 import { createPaletteApplier } from './paletteApplier.js';
 import { createSeasonalBotany } from './seasonalBotany.js';
 import { applySurfaceEnhancements } from './macroNoise.js';
+import { createFoliageSystem } from './foliageSystem.js';
+import { createLightmapSystem } from './lightmapSystem.js';
 import {
   applyWetStoneCoping,
   createNaturalLakeWater,
@@ -63,7 +65,13 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   const glassMaterialCache = new Map();
   const wetStoneMaterialCache = new Map();
   const paletteApplier = createPaletteApplier({ snowTintMaterials, rainWetMaterials, fastWaterMaterials });
-  const seasonalBotany = createSeasonalBotany({ originalMaterials, snowTintMaterials });
+  const foliageSystem = createFoliageSystem({ scene, sunLight });
+  const seasonalBotany = createSeasonalBotany({
+    originalMaterials,
+    snowTintMaterials,
+    onSeasonChange: foliageSystem.applySeasonTranslucency,
+  });
+  const lightmapSystem = createLightmapSystem({ textureLoader });
 
   const clayMaterial = new THREE.MeshStandardMaterial({ color: '#88857f', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
   const foliageClayCache = new Map();
@@ -147,10 +155,16 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     if (isGlass && mat) {
       mesh.material = upgradePhysicalGlass(mat, glassMaterialCache);
     } else if (isFoliageCard && mat) {
-      Object.assign(mat, { alphaTest: 0.42, transparent: false, depthWrite: true, side: THREE.DoubleSide, roughness: 0.80, metalness: 0.0 });
+      Object.assign(mat, { alphaTest: 0.42, transparent: false, depthWrite: true, side: THREE.DoubleSide, roughness: 0.76, metalness: 0.0 });
       if (!snowTintMaterials.has(mat)) snowTintMaterials.set(mat, mat.color.clone());
       applySurfaceEnhancements(mat, { enableHeightFog: true });
+      foliageSystem.registerFoliageMaterial(mat);
     } else if (mat) {
+      const isEmissive = Boolean(mat.emissive && mat.emissive.getHex() !== 0);
+      const atlasId = !isEmissive ? lightmapSystem.resolveMeshLightmapAtlas(mesh) : '';
+      if (atlasId) {
+        mesh.material = lightmapSystem.getAtlasMaterial(mat, atlasId);
+      }
       const isWetCoping = applyWetStoneCoping(mesh, wetStoneMaterialCache);
       const activeMat = mesh.material;
       if (activeMat.emissive && activeMat.emissive.getHex() !== 0) emissiveMaterials.push(activeMat);
@@ -161,6 +175,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
         rainWetMaterials.set(activeMat, activeMat.roughness);
       }
       applySurfaceEnhancements(activeMat, { enableHeightFog: true });
+      if (atlasId) lightmapSystem.attachLightmapShader(activeMat, atlasId);
     }
 
     paletteApplier.registerPaletteMaterial(mesh, mesh.material, isGlass);
@@ -181,6 +196,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   }
 
   function setClayMode(enabled, activeAtmo) {
+    lightmapSystem.setEnabled(!enabled);
     originalMaterials.forEach((info, mesh) => {
       if (info.isGlass || info.isWater) return;
       const isFoliageCard = Boolean(info.isFoliageCard || info.mat?.name?.includes('Foliage'));
@@ -192,6 +208,9 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   function applyAtmosphereMaterials(atmoCfg, clayMode) {
     if (!atmoCfg) return;
     if (atmoCfg.season) seasonalBotany.applySeason(atmoCfg.season);
+    foliageSystem.applyAtmosphere(atmoCfg);
+    lightmapSystem.applyAtmosphere(atmoCfg);
+    lightmapSystem.setEnabled(!clayMode);
     applySnowTint(Boolean(atmoCfg.isSnow), clayMode);
 
     const isRain = Boolean(atmoCfg.isRain) && !clayMode;
@@ -222,6 +241,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   }
 
   function updateWater(dt, prefersReducedMotion) {
+    foliageSystem.update(dt, prefersReducedMotion);
     if (prefersReducedMotion) return;
     for (let i = 0; i < threeWaterObjects.length; i++) {
       const time = threeWaterObjects[i].material?.uniforms?.time;
@@ -242,5 +262,16 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     }
   }
 
-  return { originalMaterials, registerMeshMaterial, setClayMode, applyAtmosphereMaterials, applyColorPalette, updateWater };
+  return {
+    originalMaterials,
+    foliageSystem,
+    lightmapSystem,
+    registerMeshMaterial,
+    setClayMode,
+    setCutawayState: lightmapSystem.setCutawayState,
+    loadLightmaps: lightmapSystem.loadAll,
+    applyAtmosphereMaterials,
+    applyColorPalette,
+    updateWater,
+  };
 }
