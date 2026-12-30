@@ -1,4 +1,4 @@
-import { LANDMARKS } from './sceneContract.js';
+import { LANDMARKS, PRACTICAL_LIGHT_SPECS } from './sceneContract.js';
 
 export const NAV_MODES = ['orbit', 'walk'];
 export const ORBIT_TOOLS = ['rotate', 'pan'];
@@ -24,14 +24,7 @@ export const BOOKMARKS = {
   boat:      { label: '泛舟观鹅', pos: [0.0, 2.15, 38.0],   target: [0.0, 1.5, 8.0],     roof: true,  sec: true,  cruise: true, thumb: '/thumbs/boat.webp' },
 };
 
-export const PRACTICAL_LIGHTS = [
-  { pos: LANDMARKS.livingFireplace, baseIntensity: 13.0, distance: 15, color: '#ff7d29', fireFlicker: true },
-  { pos: [-2.2, 2.65, -9.5], baseIntensity: 8.5, distance: 24, color: '#ffba66', fireFlicker: false },
-  { pos: [-2.4, 6.4, -10.6], baseIntensity: 8.5, distance: 22, color: '#ffba66', fireFlicker: false },
-  { pos: [2.5, 6.4, -9.4], baseIntensity: 7.5, distance: 22, color: '#ffba66', fireFlicker: false },
-  { pos: [LANDMARKS.pavilion[0], 2.5, LANDMARKS.pavilion[2]], baseIntensity: 10.0, distance: 22, color: '#ffba66', fireFlicker: false },
-  { pos: [14.5, 4.4, -15.5], baseIntensity: 9.0, distance: 26, color: '#ffba66', fireFlicker: false },
-];
+export const PRACTICAL_LIGHTS = PRACTICAL_LIGHT_SPECS;
 
 const [pavX, , pavZ] = LANDMARKS.pavilion;
 const [poolX, poolY, poolZ] = LANDMARKS.mirrorPoolCenter;

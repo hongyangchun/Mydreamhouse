@@ -444,7 +444,7 @@ def _denoise_and_dilate_irradiance(irrad: "np.ndarray", valid: "np.ndarray", pas
     if not np.any(valid):
         return irrad.astype(np.float32)
 
-    cap = max(2.2, float(np.percentile(irrad[valid], 99.3)) * 1.25)
+    cap = max(0.8, float(np.percentile(irrad[valid], 99.3)) * 1.35)
     work = np.minimum(irrad, cap).astype(np.float32)
     h, w, _ = work.shape
 
@@ -464,7 +464,7 @@ def _denoise_and_dilate_irradiance(irrad: "np.ndarray", valid: "np.ndarray", pas
     med = work.copy()
     if np.any(has_valid_nb):
         med[has_valid_nb] = np.nanmedian(neigh_clean[:, has_valid_nb, :], axis=0)
-    spike = valid & (work.max(axis=2) > med.max(axis=2) * 1.28 + 0.08)
+    spike = valid & (work.max(axis=2) > med.max(axis=2) * 1.35 + 0.03)
     work[spike] = med[spike]
 
     # 3-pass a-trous multi-scale edge-preserving bilateral filter (smooths low-freq GI mottling while preserving corners)
@@ -526,7 +526,7 @@ def _save_hdr_lightmap_webp(bake_img, out_path: str, quality: int = 88) -> float
     valid = (rgba[..., 3] > 0.5) & (irrad.max(axis=2) > 1e-5)
     clean = _denoise_and_dilate_irradiance(irrad, valid, passes=14)
     p998 = float(np.percentile(clean[valid], 99.85)) if np.any(valid) else 1.0
-    max_lum = float(max(1.0, min(8.0, round(p998 * 1.18, 4))))
+    max_lum = float(max(0.25, min(8.0, round(p998 * 1.18, 4))))
     encoded = np.ones((h, w, 4), dtype=np.float32)
     encoded[..., :3] = _linear_to_srgb(clean / max_lum)
 
@@ -564,18 +564,31 @@ def _save_hdr_lightmap_webp(bake_img, out_path: str, quality: int = 88) -> float
     return max_lum
 
 
-def _build_bake_proxy(atlas_id: str, objs: list, neutral_mat):
-    """Merge all meshes in an atlas into one world-space temporary object so Cycles bakes in 1 GPU call."""
+def _build_bake_proxy(atlas_id: str, objs: list, fallback_mat):
+    """Merge all meshes in an atlas into one world-space temporary object preserving real PBR materials & UV0/UV2."""
     import bmesh
     import bpy
 
     bm = bmesh.new()
-    uv_dst = bm.loops.layers.uv.new(UV2_LAYER_NAME)
+    uv0_dst = bm.loops.layers.uv.new("UVMap")
+    uv2_dst = bm.loops.layers.uv.new(UV2_LAYER_NAME)
+    proxy_mats = []
+    mat_to_idx = {}
+
+    def _slot_idx(mat):
+        m = mat if (mat is not None and mat.use_nodes) else fallback_mat
+        if m.name not in mat_to_idx:
+            mat_to_idx[m.name] = len(proxy_mats)
+            proxy_mats.append(m)
+        return mat_to_idx[m.name]
+
     for obj in objs:
         mesh = obj.data
         uv2 = mesh.uv_layers.get(UV2_LAYER_NAME)
         if uv2 is None:
             continue
+        uv0 = mesh.uv_layers[0] if len(mesh.uv_layers) > 0 else None
+        slot_remap = [_slot_idx(m) for m in mesh.materials] if len(mesh.materials) > 0 else [_slot_idx(fallback_mat)]
         mw = obj.matrix_world
         v_map = [bm.verts.new(mw @ v.co) for v in mesh.vertices]
         for poly in mesh.polygons:
@@ -585,18 +598,24 @@ def _build_bake_proxy(atlas_id: str, objs: list, neutral_mat):
             except ValueError:
                 continue
             f.smooth = poly.use_smooth
+            mi = poly.material_index
+            f.material_index = slot_remap[mi] if mi < len(slot_remap) else slot_remap[0]
             for loop, li in zip(f.loops, range(poly.loop_start, poly.loop_start + poly.loop_total)):
-                loop[uv_dst].uv = uv2.data[li].uv
+                if uv0 is not None:
+                    loop[uv0_dst].uv = uv0.data[li].uv
+                loop[uv2_dst].uv = uv2.data[li].uv
 
     proxy_mesh = bpy.data.meshes.new(f"__BakeProxyMesh_{atlas_id}")
     bm.to_mesh(proxy_mesh)
     bm.free()
-    proxy_mesh.materials.append(neutral_mat)
+    for m in proxy_mats:
+        proxy_mesh.materials.append(m)
+    # UVMap (slot 0) drives PBR texture sampling (`active_render`), UVMap_Light (slot 1) is the bake target (`active`).
+    proxy_mesh.uv_layers["UVMap"].active_render = True
     proxy_mesh.uv_layers[UV2_LAYER_NAME].active = True
-    proxy_mesh.uv_layers[UV2_LAYER_NAME].active_render = True
     proxy_obj = bpy.data.objects.new(f"__BakeProxy_{atlas_id}", proxy_mesh)
     bpy.context.scene.collection.objects.link(proxy_obj)
-    return proxy_obj, proxy_mesh
+    return proxy_obj, proxy_mesh, proxy_mats
 
 
 def _enable_cycles_metal_gpu() -> str:
@@ -625,32 +644,55 @@ def _enable_cycles_metal_gpu() -> str:
 
 
 def _swap_materials_for_bake(bake_img):
-    """Override non-emissive opaque meshes to neutral 0.78 albedo and glass to transparent for Cycles GI."""
+    """Preserve real PBR albedos for Cycles GI; only swap glass to transparent so indirect rays enter cleanly."""
     import bpy
 
-    neutral = _make_neutral_bake_mat(bake_img)
+    fallback = _make_neutral_bake_mat(bake_img)
     glass = _make_bake_glass_mat()
     saved = {}
     for obj in bpy.data.objects:
         if obj.type != "MESH" or obj.data is None or obj.data.name in saved:
             continue
         mesh = obj.data
-        saved[mesh.name] = list(mesh.materials)
-        if len(mesh.materials) == 0:
-            mesh.materials.append(neutral)
+        mats = list(mesh.materials)
+        has_glass = any(m is not None and (m.get("is_glass", False) or "Glass" in m.name) for m in mats)
+        if not has_glass:
             continue
-        for idx, mat in enumerate(mesh.materials):
-            if mat is None:
-                mesh.materials[idx] = neutral
-            elif mat.get("is_glass", False) or "Glass" in mat.name:
+        saved[mesh.name] = mats
+        for idx, mat in enumerate(mats):
+            if mat is not None and (mat.get("is_glass", False) or "Glass" in mat.name):
                 mesh.materials[idx] = glass
-            elif mat.get("is_water", False):
-                continue
-            elif any(tok in mat.name for tok in ("Lantern", "CoveGlow", "Flame", "Ember")):
-                continue
-            else:
-                mesh.materials[idx] = neutral
-    return saved, neutral, glass
+    return saved, fallback, glass
+
+
+def _attach_bake_target_nodes(materials: list, bake_img) -> list:
+    """Temporarily add an active unconnected Image Texture bake target node to every real material on the proxy."""
+    attached = []
+    seen = set()
+    for mat in materials:
+        if mat is None or not mat.use_nodes or mat.name in seen:
+            continue
+        seen.add(mat.name)
+        nt = mat.node_tree
+        prev_active = nt.nodes.active
+        prev_selected = [n for n in nt.nodes if n.select]
+        for n in prev_selected:
+            n.select = False
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bake_img
+        tex.select = True
+        nt.nodes.active = tex
+        attached.append((nt, tex, prev_active, prev_selected))
+    return attached
+
+
+def _detach_bake_target_nodes(attached: list):
+    """Remove temporary bake target nodes and restore prior active/selected states."""
+    for nt, tex, prev_active, prev_selected in attached:
+        nt.nodes.remove(tex)
+        for n in prev_selected:
+            n.select = True
+        nt.nodes.active = prev_active
 
 
 def _restore_bake_materials(saved: dict, temp_mats: tuple):
@@ -683,7 +725,7 @@ def bake_all_lightmaps(
     presets: tuple = LIGHTMAP_PRESETS,
     buckets: dict | None = None,
 ) -> dict:
-    """Bake Cycles Metal GPU indirect-only GI lightmaps for all 4 atlases across `day` & `twilight`."""
+    """Bake Cycles Metal GPU real-albedo indirect-only GI lightmaps for all 4 atlases across `day` & `twilight`."""
     import bpy
     from config import apply_render_collection_visibility, configure_cycles_metal
 
@@ -707,7 +749,7 @@ def bake_all_lightmaps(
     scene.render.bake.margin = 4
     if hasattr(scene.render.bake, "margin_type"):
         scene.render.bake.margin_type = "EXTEND"
-    print(f"[Lightmap Bake] Cycles device={device_mode}, samples={samples}, OIDN={scene.cycles.use_denoising}")
+    print(f"[Lightmap Bake] Cycles device={device_mode}, samples={samples}, real_albedo=True, forest_visible=True, OIDN={scene.cycles.use_denoising}")
 
     if buckets is None:
         buckets = pack_lightmap_uvs(tag_objects=True)
@@ -718,13 +760,14 @@ def bake_all_lightmaps(
         "flipY": False,
         "encoding": "srgb-max-luminance",
         "samples": samples,
+        "albedoMode": "real-pbr",
         "atlases": {aid: {"size": spec["size"], "interior": spec["interior"]} for aid, spec in ATLAS_SPECS.items()},
     }
 
     col_forest = bpy.data.collections.get(COLLECTIONS["forest"])
     prev_forest_hide = col_forest.hide_render if col_forest else False
     if col_forest:
-        col_forest.hide_render = True
+        col_forest.hide_render = False
 
     try:
         for preset in presets:
@@ -735,8 +778,9 @@ def bake_all_lightmaps(
                 size = ATLAS_SPECS[atlas_id]["size"]
                 bake_img = bpy.data.images.new(f"__Bake_{atlas_id}_{preset}", width=size, height=size, alpha=True, float_buffer=True)
                 bake_img.generated_color = (0.0, 0.0, 0.0, 0.0)
-                saved, neutral, glass = _swap_materials_for_bake(bake_img)
-                proxy_obj, proxy_mesh = _build_bake_proxy(atlas_id, objs, neutral)
+                saved, fallback, glass = _swap_materials_for_bake(bake_img)
+                proxy_obj, proxy_mesh, proxy_mats = _build_bake_proxy(atlas_id, objs, fallback)
+                attached_nodes = _attach_bake_target_nodes(proxy_mats, bake_img)
                 prev_hide = {obj: (obj.hide_viewport, obj.hide_render) for obj in objs}
                 try:
                     for obj in objs:
@@ -745,7 +789,7 @@ def bake_all_lightmaps(
                     bpy.ops.object.select_all(action="DESELECT")
                     proxy_obj.select_set(True)
                     bpy.context.view_layer.objects.active = proxy_obj
-                    print(f"[Lightmap Bake] Baking {atlas_id} ({preset}, {size}px, {samples} spp, {len(objs)} meshes -> 1 proxy)...")
+                    print(f"[Lightmap Bake] Baking {atlas_id} ({preset}, {size}px, {samples} spp, {len(objs)} meshes, {len(proxy_mats)} real mats -> 1 proxy)...")
                     bpy.ops.object.bake(
                         type="DIFFUSE",
                         pass_filter={"INDIRECT"},
@@ -759,12 +803,13 @@ def bake_all_lightmaps(
                     manifest["atlases"][atlas_id][preset] = {"file": fname, "maxLuminance": max_lum, "bytes": fbytes}
                     print(f"  -> Saved {fname} ({fbytes / 1024:.1f} KB, maxLuminance={max_lum:.3f})")
                 finally:
+                    _detach_bake_target_nodes(attached_nodes)
                     for obj, (hv, hr) in prev_hide.items():
                         obj.hide_viewport = hv
                         obj.hide_render = hr
                     bpy.data.objects.remove(proxy_obj, do_unlink=True)
                     bpy.data.meshes.remove(proxy_mesh)
-                    _restore_bake_materials(saved, (neutral, glass))
+                    _restore_bake_materials(saved, (fallback, glass))
                     bpy.data.images.remove(bake_img)
     finally:
         if col_forest:

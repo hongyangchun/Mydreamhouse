@@ -3,20 +3,21 @@
   "uvChannel": 1,
   "flipY": false,
   "encoding": "srgb-max-luminance",
-  "samples": 64,
+  "samples": 48,
+  "albedoMode": "real-pbr",
   "atlases": {
     "lm_arch_1f": {
       "size": 1536,
       "interior": true,
       "day": {
         "file": "lm_arch_1f_day.webp",
-        "maxLuminance": 1.5788,
-        "bytes": 133730
+        "maxLuminance": 0.5208,
+        "bytes": 112842
       },
       "twilight": {
         "file": "lm_arch_1f_twilight.webp",
-        "maxLuminance": 1.1681,
-        "bytes": 126968
+        "maxLuminance": 1.065,
+        "bytes": 135384
       }
     },
     "lm_arch_2f": {
@@ -24,13 +25,13 @@
       "interior": true,
       "day": {
         "file": "lm_arch_2f_day.webp",
-        "maxLuminance": 1.7208,
-        "bytes": 163046
+        "maxLuminance": 0.6893,
+        "bytes": 131724
       },
       "twilight": {
         "file": "lm_arch_2f_twilight.webp",
-        "maxLuminance": 2.5918,
-        "bytes": 131738
+        "maxLuminance": 1.064,
+        "bytes": 133450
       }
     },
     "lm_interior_1f": {
@@ -38,13 +39,13 @@
       "interior": true,
       "day": {
         "file": "lm_interior_1f_day.webp",
-        "maxLuminance": 1.7507,
-        "bytes": 89180
+        "maxLuminance": 0.4877,
+        "bytes": 74096
       },
       "twilight": {
         "file": "lm_interior_1f_twilight.webp",
-        "maxLuminance": 2.592,
-        "bytes": 97966
+        "maxLuminance": 2.5003,
+        "bytes": 105154
       }
     },
     "lm_courtyard": {
@@ -52,13 +53,13 @@
       "interior": false,
       "day": {
         "file": "lm_courtyard_day.webp",
-        "maxLuminance": 1.7239,
-        "bytes": 147262
+        "maxLuminance": 1.0327,
+        "bytes": 88822
       },
       "twilight": {
         "file": "lm_courtyard_twilight.webp",
-        "maxLuminance": 2.5959,
-        "bytes": 52358
+        "maxLuminance": 0.9388,
+        "bytes": 52434
       }
     }
   }

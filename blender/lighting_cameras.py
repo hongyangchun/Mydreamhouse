@@ -8,12 +8,31 @@ import bpy
 from mathutils import Vector
 
 from config import link_obj, set_color_management
-from scene_spec import HDRI_DIR, PAVILION_POS, TREEHOUSE_POS, CHERRY_TREE_POS, ONSEN_2F_POS
+from scene_spec import (
+    CHERRY_TREE_POS,
+    HDRI_DIR,
+    LIGHTING_SPEC,
+    ONSEN_2F_POS,
+    PAVILION_POS,
+    TREEHOUSE_POS,
+    sun_vector_to_blender_angles,
+)
 
+
+def _sun_angles(preset: str) -> tuple[float, float]:
+    return sun_vector_to_blender_angles(LIGHTING_SPEC["sunDirections"][preset])
+
+
+def _hdri_rot(preset: str) -> float:
+    return float(LIGHTING_SPEC["hdriRotationDeg"].get(preset, 0.0))
+
+
+# Sunfall S3: sun elevation/azimuth and HDRI rotation now come from shared/scene_spec.json SSOT
+# (afternoon SW 227.3 deg / 47.04 deg, morning ENE 63.4 deg / 26.71 deg, sunset WSW 252.3 deg / 13.40 deg).
 _LIGHTING_PRESETS = {
-    "afternoon": (1.15, 45.0, 44.0, 216.0, 3.8, (1.0, 0.96, 0.89), 0.25, 2.0, -0.20, "Medium High Contrast"),
-    "morning":   (1.05, 110.0, 20.0, 115.0, 2.6, (1.0, 0.90, 0.78), 0.65, 3.8, -0.10, "Medium Contrast"),
-    "sunset":    (0.90, 210.0, 10.5, 248.0, 3.2, (1.0, 0.65, 0.32), 2.10, 9.0, -0.05, "Medium High Contrast"),
+    "afternoon": (1.15, _hdri_rot("afternoon"), *_sun_angles("afternoon"), 3.8, (1.0, 0.96, 0.89), 0.25, 2.0, -0.20, "Medium High Contrast"),
+    "morning":   (1.05, _hdri_rot("morning"),   *_sun_angles("morning"),   2.6, (1.0, 0.90, 0.78), 0.65, 3.8, -0.10, "Medium Contrast"),
+    "sunset":    (0.90, _hdri_rot("sunset"),    *_sun_angles("sunset"),    3.2, (1.0, 0.65, 0.32), 2.10, 9.0, -0.05, "Medium High Contrast"),
 }
 
 _PRACTICAL_LIGHTS = (

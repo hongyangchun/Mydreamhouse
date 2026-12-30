@@ -52,6 +52,7 @@ _COLS = SCENE_SPEC["collections"]
 _LANDMARKS = SCENE_SPEC["landmarks"]
 _ART_LAKE = SCENE_SPEC["waterGeometry"]["artificialLake"]
 _NAT_SHORE = SCENE_SPEC["waterGeometry"]["naturalShore"]
+LIGHTING_SPEC = SCENE_SPEC["lighting"]
 GLTF_CONTRACT = SCENE_SPEC["gltfContract"]
 
 _elev = lambda k: float(_ELEV[k])
@@ -150,6 +151,22 @@ def art_lake_point(ang_rad: float, rx: float, ry: float) -> tuple[float, float]:
 
 def blender_to_three(x: float, y: float, z: float) -> tuple[float, float, float]:
     return (x, z, -y)
+
+
+def sun_vector_to_blender_angles(vec) -> tuple[float, float]:
+    """Convert a Blender Z-up vector pointing toward the sun into `(elevation_deg, rot_z_azimuth_deg)`.
+
+    Matches Blender `SUN` `rotation_euler = (radians(90 - elev), 0, radians(rot_z))` whose
+    local `-Z` travel ray maps to `toward_sun = (sin(rot_z)*cos(elev), -cos(rot_z)*cos(elev), sin(elev))`.
+    """
+    bx, by, bz = float(vec[0]), float(vec[1]), float(vec[2])
+    r = math.sqrt(bx * bx + by * by + bz * bz)
+    if r <= 1e-9:
+        return (45.0, 0.0)
+    ux, uy, uz = bx / r, by / r, bz / r
+    elev_deg = math.degrees(math.asin(max(-1.0, min(1.0, uz))))
+    rot_z_deg = math.degrees(math.atan2(ux, -uy)) % 360.0
+    return (elev_deg, rot_z_deg)
 
 
 def resolve_asset_path(raw_path: str) -> str:

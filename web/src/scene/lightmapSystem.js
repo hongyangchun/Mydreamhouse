@@ -26,12 +26,14 @@ export const LIGHTMAP_PHYSICAL_CONFIG = Object.freeze({
   // sky PMREM (getIBLRadiance). Indoors that reflection should show the (dim) room, not the sky;
   // `material.envMapIntensity` is ignored for scene.environment materials, so scale it in-shader.
   specularIblScale: Object.freeze({ interior: 0.25, exterior: 0.60 }),
-  // Cycles GI indoors is warmed by the oak floors / walnut / hearth; the bake uses neutral-white
-  // albedo, so re-inject that bounce colour on interior atlases (Blender baseline r/b ≈ 1.87).
-  interiorBounceTint: Object.freeze([1.0, 0.90, 0.78]),
-  dayBoost: Object.freeze({ morning: 0.25, afternoon: 0.18, sunset: 0.28, night: 0.50 }),
-  twilightBoost: Object.freeze({ morning: 0.40, afternoon: 0.40, sunset: 0.45, night: 0.80 }),
-  nightExtScale: Object.freeze({ morning: 1.0, afternoon: 1.0, sunset: 0.82, night: 0.48 }),
+  // Sunfall S3: real-albedo Cycles rebake naturally captures oak/walnut/hearth warm bounce color,
+  // retiring the Phase-2A neutral-bake orange tint patch ([1.0, 0.90, 0.78] -> neutral [1, 1, 1]).
+  interiorBounceTint: Object.freeze([1.0, 1.0, 1.0]),
+  // Sunfall S3 + R6: Cycles DIFFUSE INDIRECT outputs E/pi (verified 1.005:1 against DiffInd pass),
+  // so irradiancePiScale=PI + real-albedo rebake brings physical dayBoost back to ~0.82-1.0.
+  dayBoost: Object.freeze({ morning: 0.82, afternoon: 0.82, sunset: 0.75, night: 0.70 }),
+  twilightBoost: Object.freeze({ morning: 0.70, afternoon: 0.70, sunset: 0.72, night: 0.62 }),
+  nightExtScale: Object.freeze({ morning: 1.0, afternoon: 1.0, sunset: 0.80, night: 0.48 }),
 });
 
 const TIME_OF_DAY_LIGHTMAP_MIX = Object.freeze({

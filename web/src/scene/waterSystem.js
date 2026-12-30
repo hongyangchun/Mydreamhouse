@@ -43,18 +43,19 @@ export const OPTICAL_WATER_PRESETS = Object.freeze({
   }),
   onsen: Object.freeze({
     key: 'onsen',
-    shallowColor: 0x123e3c,
-    deepColor: 0x061d22,
-    absorption: Object.freeze([0.55, 0.24, 0.26]),
-    depthScale: 1.15,
-    causticStrength: 0.16,
-    edgeFoamStrength: 0.08,
+    shallowColor: 0x1d5f5b,
+    deepColor: 0x0a3235,
+    absorption: Object.freeze([0.66, 0.20, 0.24]),
+    depthScale: 1.25,
+    causticStrength: 0.08,
+    edgeFoamStrength: 0.04,
     edgeWidth: 0.10,
-    rippleScale: 2.2,
-    normalScale: 0.42,
-    minOpacity: 0.40,
-    flowX: 0.12,
-    flowY: -0.09,
+    rippleScale: 1.45,
+    normalScale: 0.14,
+    minOpacity: 0.82,
+    skyReflectScale: 0.22,
+    flowX: 0.08,
+    flowY: -0.06,
   }),
   bambooFountain: Object.freeze({
     key: 'bambooFountain',
@@ -196,6 +197,7 @@ export function createOpticalWaterMaterial({ meshName, size, center, waterNormal
     uRippleScale: { value: preset.rippleScale },
     uFlowVel: { value: new THREE.Vector2(preset.flowX, preset.flowY) },
     uMinOpacity: { value: preset.minOpacity },
+    uSkyReflectScale: { value: preset.skyReflectScale ?? 1.0 },
     uSunColor: { value: new THREE.Color(0xfff5e2) },
   };
 
@@ -255,8 +257,19 @@ export function createOpticalWaterMaterial({ meshName, size, center, waterNormal
         uniform float uRippleScale;
         uniform vec2 uFlowVel;
         uniform float uMinOpacity;
+        uniform float uSkyReflectScale;
         uniform vec3 uSunColor;
         ${OPTICAL_WATER_HELPERS_GLSL}`
+      )
+      .replace(
+        '#include <lights_fragment_maps>',
+        `#include <lights_fragment_maps>
+        #if defined( RE_IndirectSpecular )
+          radiance *= uSkyReflectScale;
+        #endif
+        #if defined( RE_IndirectDiffuse )
+          iblIrradiance *= mix(1.0, uSkyReflectScale, 0.45);
+        #endif`
       )
       .replace(
         '#include <normal_fragment_maps>',

@@ -24,11 +24,25 @@ class TestSharedSceneSpec(unittest.TestCase):
             "elevations",
             "collections",
             "landmarks",
+            "lighting",
             "waterGeometry",
             "gltfContract",
             "floorPlan",
         ):
             self.assertIn(key, self.spec)
+
+    def test_lighting_ssot_sun_angles_and_practical_lights(self):
+        lighting = self.spec["lighting"]
+        for tod in ("morning", "afternoon", "sunset", "night"):
+            self.assertIn(tod, lighting["sunDirections"])
+            self.assertEqual(len(lighting["sunDirections"][tod]), 3)
+        elev, rot_z = scene_spec.sun_vector_to_blender_angles(lighting["sunDirections"]["afternoon"])
+        # Afternoon SW sun (~227 deg compass, ~47 deg elevation -> rot_z ~312.7 deg)
+        self.assertAlmostEqual(elev, 47.04, places=1)
+        self.assertAlmostEqual(rot_z, 312.71, places=1)
+        ids = {p["id"] for p in lighting["webPracticalLights"]}
+        for req in ("livingFireplace", "diningPendant", "studyCeiling", "onsen2F", "treehouseDesk"):
+            self.assertIn(req, ids)
 
     def test_elevation_arithmetic_consistency(self):
         el = self.spec["elevations"]

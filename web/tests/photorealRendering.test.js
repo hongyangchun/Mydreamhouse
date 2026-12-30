@@ -227,13 +227,14 @@ test('waterSystem clamps Water_Natural reflection UVs, guards N8AO double render
   natWater.onBeforeRender(fakeRenderer, new THREE.Scene(), cam);
   assert.equal(reflectionRenderCalls, 1, 'must render reflection once during beauty pass');
 
-  // Optical water presets & Onsen translucency
+  // Optical water presets & Onsen S8 calibration (jade-teal body + covered-roof sky reflection damping)
   assert.equal(resolveOpticalWaterPreset('Water_Artificial'), OPTICAL_WATER_PRESETS.artificial);
   assert.equal(resolveOpticalWaterPreset('Courtyard_MirrorPool_Water'), OPTICAL_WATER_PRESETS.mirrorPool);
   assert.equal(resolveOpticalWaterPreset('Onsen2F_Water'), OPTICAL_WATER_PRESETS.onsen);
   assert.equal(resolveOpticalWaterPreset('Study_BambooFountain_Water'), OPTICAL_WATER_PRESETS.bambooFountain);
-  assert.ok(OPTICAL_WATER_PRESETS.onsen.minOpacity <= 0.45);
-  assert.ok(OPTICAL_WATER_PRESETS.onsen.normalScale >= 0.35);
+  assert.ok(OPTICAL_WATER_PRESETS.onsen.minOpacity >= 0.65 && OPTICAL_WATER_PRESETS.onsen.minOpacity <= 0.85);
+  assert.ok(OPTICAL_WATER_PRESETS.onsen.normalScale >= 0.10 && OPTICAL_WATER_PRESETS.onsen.normalScale <= 0.25);
+  assert.ok(OPTICAL_WATER_PRESETS.onsen.skyReflectScale > 0.1 && OPTICAL_WATER_PRESETS.onsen.skyReflectScale <= 0.5);
 
   const entry = createOpticalWaterMaterial({
     meshName: 'Onsen2F_Water',
