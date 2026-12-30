@@ -5,6 +5,10 @@ import { createSeasonalBotany } from './seasonalBotany.js';
 import { applySurfaceEnhancements } from './macroNoise.js';
 import { createFoliageSystem } from './foliageSystem.js';
 import { createLightmapSystem } from './lightmapSystem.js';
+import { createHearthSystem } from './hearthFlames.js';
+import { decorateLivingMesh, decorateLivingScene } from './interiorDetail.js';
+import { isFabricMaterial } from './softFurnishing.js';
+import { applyFabricTriplanarNormal } from './fabricTriplanar.js';
 import {
   applyWetStoneCoping,
   createNaturalLakeWater,
@@ -74,6 +78,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     onSeasonChange: foliageSystem.applySeasonTranslucency,
   });
   const lightmapSystem = createLightmapSystem({ textureLoader });
+  const hearth = createHearthSystem();
 
   const clayMaterial = new THREE.MeshStandardMaterial({ color: '#88857f', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
   const foliageClayCache = new Map();
@@ -141,6 +146,12 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   function registerMeshMaterial(mesh) {
     const mat = mesh.material;
     const matName = mat?.name || '';
+    if (mat?.isShaderMaterial && mat.userData?.isFlame) {
+      // Sunfall S7 flames: additive shader, no shadows either way (they used to cast hard cone shadows).
+      mesh.castShadow = mesh.receiveShadow = false;
+      originalMaterials.set(mesh, { mat, isGlass: false, isWater: false, isFoliageCard: false });
+      return { isGlass: false, isWater: false };
+    }
     const isGlass = matName.includes('Glass') || Boolean(mat?.transparent && mat.opacity < 0.55);
     const isFoliageCard = matName.includes('Foliage');
     const isWater =
@@ -178,6 +189,8 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
       }
       applySurfaceEnhancements(activeMat, { enableHeightFog: true });
       if (atlasId) lightmapSystem.attachLightmapShader(activeMat, atlasId);
+      // After the atlas clone (Material.copy drops onBeforeCompile): seamless weave on curved cushions.
+      if (isFabricMaterial(activeMat)) applyFabricTriplanarNormal(activeMat);
     }
 
     paletteApplier.registerPaletteMaterial(mesh, mesh.material, isGlass);
@@ -225,6 +238,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
       mat.emissiveIntensity = name.includes('Fireplace') ? atmoCfg.fireEmissive
         : name.includes('EVCharger') ? 2.4 : atmoCfg.lampEmissive;
     });
+    hearth.applyFireIntensity(atmoCfg.fireEmissive);
 
     tmpSunDir.copy(sunLight.position).normalize();
     threeWaterObjects.forEach((w) => {
@@ -244,6 +258,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
 
   function updateWater(dt, prefersReducedMotion) {
     foliageSystem.update(dt, prefersReducedMotion);
+    hearth.update(dt, prefersReducedMotion);
     if (prefersReducedMotion) return;
     for (let i = 0; i < threeWaterObjects.length; i++) {
       const time = threeWaterObjects[i].material?.uniforms?.time;
@@ -264,11 +279,19 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     }
   }
 
+  /** Sunfall 2B: contact shadows + living-room props, called by sceneLoader before static batching. */
+  function decorateScene(ctx) {
+    return decorateLivingScene(ctx);
+  }
+
   return {
     originalMaterials,
     foliageSystem,
     lightmapSystem,
+    hearth,
     registerMeshMaterial,
+    decorateMesh: (mesh) => decorateLivingMesh(mesh, hearth),
+    decorateScene,
     setClayMode,
     setCutawayState: lightmapSystem.setCutawayState,
     loadLightmaps: lightmapSystem.loadAll,

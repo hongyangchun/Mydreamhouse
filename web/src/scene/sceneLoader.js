@@ -15,7 +15,7 @@ const HIGH_POLY_NON_COLLIDER_TOKENS = [
   'Boulder', 'Shore_Rock', 'ArtLake_Rock', 'Garden_Island_Rock', 'EastZen_Rock', 'EastZen_Moss', 'Cherry_Moss', 'MirrorRock',
   'Teapot', 'TeaCup', 'Book', 'Pillow', 'Cushion', 'Vase', 'Cup', 'Bottle', 'Bowl',
   'Faucet', 'Towel', 'Candle', 'Pendant', 'Chandelier', 'Sconce', 'Bulb',
-  'RainBasin', 'Spout', 'Foam', 'RakeWave',
+  'RainBasin', 'Spout', 'Foam', 'RakeWave', 'Prop_Leaf',
 ];
 const HIGH_POLY_COLLIDER_KEEP_TOKENS = ['Bookshelf'];
 
@@ -93,6 +93,7 @@ export function loadDreamHouseScene({
   const flameMeshes = [];
   const waterfowlNodes = new Map();
   let boatRoot = null;
+  let decorationReport = null;
 
   const addColliderMesh = (mesh) => {
     mesh.updateMatrixWorld(true);
@@ -109,6 +110,8 @@ export function loadDreamHouseScene({
       return;
     }
 
+    // Sunfall 2B: swap cushion geometry / hearth materials before material + lightmap registration.
+    materialEffects.decorateMesh?.(mesh);
     const { isGlass, isWater } = materialEffects.registerMeshMaterial(mesh);
     if (isWater) return;
 
@@ -154,8 +157,11 @@ export function loadDreamHouseScene({
           if (child.userData?.[USER_DATA_KEYS.interactiveDoor]) doorSystem.registerDoor(child);
           if (child.isMesh) registerMesh(child);
         });
+        if (materialEffects.decorateScene) {
+          decorationReport = materialEffects.decorateScene({ root, registerMesh, registerToBucket });
+        }
         optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials: materialEffects.originalMaterials });
-        resolve({ root, colliderGroup, collectionBuckets, waterfowlNodes, boatRoot, flameMeshes, setCollectionVisible });
+        resolve({ root, colliderGroup, collectionBuckets, waterfowlNodes, boatRoot, flameMeshes, setCollectionVisible, decorationReport });
       },
       (xhr) => {
         if (xhr.total > 0 && onProgress) onProgress(Math.min(99, Math.round((xhr.loaded / xhr.total) * 100)));

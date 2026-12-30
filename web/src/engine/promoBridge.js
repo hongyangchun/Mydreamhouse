@@ -43,6 +43,14 @@ export function installPromoBridge({
       store.setClayMode(enabled);
       materialEffects.setClayMode(enabled, getActiveAtmosphere());
     },
+    // Diagnostic overrides for same-pose A/B captures (N8AO intensity, display-look contrast, vignette, lightmaps).
+    setPostDiag: (diag = {}) => {
+      const post = engine.post || {};
+      if (typeof diag.aoIntensity === 'number' && post.n8aoPass) post.n8aoPass.configuration.intensity = diag.aoIntensity;
+      if (typeof diag.lookContrast === 'number' && post.displayLookPass) post.displayLookPass.uniforms.uContrast.value = diag.lookContrast;
+      if (typeof diag.vignette === 'number' && post.filmicGradePass) post.filmicGradePass.uniforms.uVignetteIntensity.value = diag.vignette;
+      if (typeof diag.lightmaps === 'boolean') materialEffects.lightmapSystem.setEnabled(diag.lightmaps);
+    },
     setDoor: (doorName, isOpen, instant = false) => {
       if (doorSystem.setDoorState(doorName, isOpen, instant) && instant) {
         engine.refreshShadows();
@@ -70,5 +78,6 @@ export function installPromoBridge({
       engine.render();
     },
     renderOnly: () => engine.render(),
+    getDecorationReport: () => getSceneHandle()?.decorationReport || null,
   };
 }

@@ -34,6 +34,8 @@ const MUTATE = arg('--mutate', '');
 /** Optional overrides for regression checks outside the baseline matrix: `--time-of-day night`, `--cutaway 1f|2f|full`. */
 const TOD_OVERRIDE = arg('--time-of-day', '');
 const CUTAWAY_OVERRIDE = arg('--cutaway', '');
+/** Optional post-processing diagnostics (JSON) applied once after readiness, e.g. `--diag '{"aoIntensity":0}'`. */
+const DIAG = arg('--diag', '');
 
 /** Blender Z-up [x, y, z] -> Three.js Y-up [x, z, -y] (same as sceneContract.blenderToThree). */
 const blenderToThree = ([x, y, z]) => [x, z, -y];
@@ -147,6 +149,21 @@ async function main() {
       if (mutated.exceptionDetails) throw new Error(`--mutate failed: ${mutated.exceptionDetails.text} ${mutated.exceptionDetails.exception?.description || ''}`);
       report.mutate = MUTATE;
       console.log('[WEB-BASELINE] applied --mutate override');
+    }
+
+    if (DIAG) {
+      const applied = await cdp.send('Runtime.evaluate', { expression: `window.__PROMO__.setPostDiag(${DIAG})`, returnByValue: true });
+      if (applied.exceptionDetails) throw new Error(`--diag failed: ${applied.exceptionDetails.text}`);
+      report.diag = JSON.parse(DIAG);
+      console.log('[WEB-BASELINE] applied --diag override', DIAG);
+    }
+    const decoration = await cdp.send('Runtime.evaluate', {
+      expression: 'JSON.stringify(window.__PROMO__.getDecorationReport ? window.__PROMO__.getDecorationReport() : null)',
+      returnByValue: true,
+    });
+    if (decoration.result?.value && decoration.result.value !== 'null') {
+      report.decoration = JSON.parse(decoration.result.value);
+      console.log('[WEB-BASELINE] decoration:', JSON.stringify(report.decoration));
     }
 
     // Pre-warm every HDRI + atmosphere used so the first capture never shows a flat background.

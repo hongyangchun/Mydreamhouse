@@ -32,9 +32,10 @@ export const POST_PROCESSING_CONFIG = Object.freeze({
   // (numbers probed via PyOpenColorIO, see displayLook.js). three.js ships only the AgX base sigmoid.
   look: DISPLAY_LOOK_CONFIG,
   n8ao: Object.freeze({
-    aoRadius: 1.15,
+    // Tuned for baked Cycles GI interiors: tight contact creases without double-darkening wide corners.
+    aoRadius: 0.95,
     distanceFalloff: 0.85,
-    intensity: 1.75,
+    intensity: 1.30,
     color: 0x181614,
     qualityMode: 'Medium',
     halfRes: false,

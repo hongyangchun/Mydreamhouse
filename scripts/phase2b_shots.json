@@ -1,0 +1,91 @@
+{
+  "_comment": "Sunfall 2B 客厅试点机位：前 5 个与 baseline_shots.json 完全相同（同机位前后对照），后 4 个为近景（靠垫布料、壁炉火焰、桌面/椅腿触地、东侧沙发）。坐标一律 Blender Z-up [x, y, z]，网页端由 (x, z, -y) 推导。",
+  "resolution": [1920, 1080],
+  "season": "spring",
+  "weather": "clear",
+  "style": "jiangnan",
+  "cutaway": "full",
+  "shots": [
+    {
+      "id": "living_hearth",
+      "label": "1F 客厅壁炉",
+      "pos": [1.9, 10.3, 1.85],
+      "tgt": [-5.0, 10.15, 1.3],
+      "vfov": 50,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "lakeside_dining",
+      "label": "临湖餐厅",
+      "pos": [-8.9, 0.3, 1.78],
+      "tgt": [-11.6, -2.4, 1.15],
+      "vfov": 50,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "onsen_2f",
+      "label": "二层私汤",
+      "pos": [-11.25, 11.3, 5.5],
+      "tgt": [-11.6, 13.4, 4.75],
+      "vfov": 52,
+      "timeOfDay": "morning",
+      "doors": { "Door_Living_Slider": true, "Door_Onsen_2F": true }
+    },
+    {
+      "id": "courtyard_dusk",
+      "label": "庭院暮色",
+      "pos": [-3.8, -5.2, 1.85],
+      "tgt": [0.6, 3.8, 3.8],
+      "vfov": 50,
+      "timeOfDay": "sunset",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "treehouse_study",
+      "label": "树屋书房",
+      "pos": [11.0, 20.3, 5.35],
+      "tgt": [9.9, 21.9, 4.85],
+      "vfov": 52,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true, "Door_Skybridge_2F": true }
+    },
+    {
+      "id": "lv_cushion_closeup",
+      "label": "近景 · 沙发靠垫与布料",
+      "pos": [-0.9, 9.55, 1.5],
+      "tgt": [-1.6, 11.55, 1.02],
+      "vfov": 40,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "lv_flame_closeup",
+      "label": "近景 · 壁炉火焰",
+      "pos": [-3.55, 10.15, 1.25],
+      "tgt": [-5.0, 10.15, 0.95],
+      "vfov": 40,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "lv_contact_closeup",
+      "label": "近景 · 茶几/座椅触地阴影",
+      "pos": [-1.1, 8.75, 1.05],
+      "tgt": [-2.05, 10.45, 0.45],
+      "vfov": 46,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "lv_sofa_east_closeup",
+      "label": "近景 · 东侧沙发与地面",
+      "pos": [0.75, 9.85, 1.45],
+      "tgt": [-0.35, 10.65, 0.9],
+      "vfov": 46,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    }
+  ]
+}

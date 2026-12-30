@@ -37,9 +37,9 @@ export const DISPLAY_LOOK_SHADER = {
       vec4 texel = texture2D(tDiffuse, vUv);
       vec3 col = max(texel.rgb, vec3(0.0));
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      // Soft S-curve: full extra slope through the mids, relaxing to the base curve near black
-      // and white so shadows never crush and highlights never clip (matches the OCIO look shape).
-      float weight = smoothstep(0.0, 0.10, luma) * (1.0 - smoothstep(0.90, 1.0, luma));
+      // Soft S-curve: full extra slope through the mids, relaxing gently below 0.24 so dark
+      // shadows never get pulled below the clip floor by linear-pivot subtraction (Phase 2B clip_lo fix).
+      float weight = smoothstep(0.03, 0.24, luma) * (1.0 - smoothstep(0.84, 0.98, luma));
       float slope = 1.0 + (uContrast - 1.0) * weight;
       float shaped = clamp(uPivot + (luma - uPivot) * slope, 0.0, 1.0);
       col = luma > 1e-4 ? col * (shaped / luma) : vec3(shaped);
