@@ -1,0 +1,55 @@
+{
+  "_comment": "Sunfall 观感基线机位（第一阶段）。坐标一律 Blender Z-up [x, y, z]；网页端 Three.js Y-up 由 (x, z, -y) 推导，不要手填。vfov 为 Three.js 语义的垂直视场角（度），Blender 端用 sensor_fit=VERTICAL 对齐。",
+  "resolution": [1920, 1080],
+  "season": "spring",
+  "weather": "clear",
+  "style": "jiangnan",
+  "cutaway": "full",
+  "shots": [
+    {
+      "id": "living_hearth",
+      "label": "1F 客厅壁炉",
+      "pos": [1.9, 10.3, 1.85],
+      "tgt": [-5.0, 10.15, 1.3],
+      "vfov": 50,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "lakeside_dining",
+      "label": "临湖餐厅",
+      "pos": [-8.9, 0.3, 1.78],
+      "tgt": [-11.6, -2.4, 1.15],
+      "vfov": 50,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "onsen_2f",
+      "label": "二层私汤",
+      "pos": [-11.25, 11.3, 5.5],
+      "tgt": [-11.6, 13.4, 4.75],
+      "vfov": 52,
+      "timeOfDay": "morning",
+      "doors": { "Door_Living_Slider": true, "Door_Onsen_2F": true }
+    },
+    {
+      "id": "courtyard_dusk",
+      "label": "庭院暮色",
+      "pos": [-3.8, -5.2, 1.85],
+      "tgt": [0.6, 3.8, 3.8],
+      "vfov": 50,
+      "timeOfDay": "sunset",
+      "doors": { "Door_Living_Slider": true }
+    },
+    {
+      "id": "treehouse_study",
+      "label": "树屋书房",
+      "pos": [11.0, 20.3, 5.35],
+      "tgt": [9.9, 21.9, 4.85],
+      "vfov": 52,
+      "timeOfDay": "afternoon",
+      "doors": { "Door_Living_Slider": true, "Door_Skybridge_2F": true }
+    }
+  ]
+}
