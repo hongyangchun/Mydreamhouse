@@ -132,3 +132,48 @@ export function roomCameraPose(room) {
   const h = Math.min(40, Math.max(7, Math.max(bbox.width, bbox.height) * 1.9));
   return { pos: [target[0] + 0.3, target[1] + h, target[2] + 0.3], target };
 }
+
+/** Inverse of `blenderToThree`: Three.js Y-up `[tx, ty, tz]` -> Blender Z-up `[bx, by, bz]`. */
+export const threeToBlender = ([tx, ty, tz]) => [tx, -tz, ty];
+
+/** Ray-casting point-in-polygon check in 2D Blender XY coordinates. */
+export function pointInPolygon(x, y, poly) {
+  if (!Array.isArray(poly) || poly.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    const intersects = (yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-12) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+const FLOOR2_DETECT_Z = resolveScalar(PLAN_LEVELS['2F'].floorZ) - 0.5;
+
+/**
+ * Project a Three.js camera world position + forward direction onto a 1F/2F floorplan SVG.
+ * Returns `{ level, detectedLevel, svgX, svgY, headingDeg, inBounds, roomId, roomName }`.
+ */
+export function projectCameraToPlan(posThree, dirThree = [0, 0, -1], level = null) {
+  const [bx, by, bz] = threeToBlender(posThree);
+  const detectedLevel = bz >= FLOOR2_DETECT_Z ? '2F' : '1F';
+  const targetLevel = level && level in PLAN_LEVELS ? level : detectedLevel;
+  const bounds = planBounds(targetLevel);
+  const svgX = (bx - bounds.minX) * SVG_SCALE;
+  const svgY = (bounds.maxY - by) * SVG_SCALE;
+  const inBounds = bx >= bounds.minX && bx <= bounds.maxX && by >= bounds.minY && by <= bounds.maxY;
+  // Three.js (dx, dz) maps directly to SVG (+dx, +dz) since by = -tz and svgY = (maxY - by) * S.
+  const headingDeg = (Math.atan2(dirThree[2] || 0, dirThree[0] || 0) * 180) / Math.PI;
+  const hitRoom = roomsForLevel(targetLevel).find((r) => pointInPolygon(bx, by, r.poly)) || null;
+  return {
+    level: targetLevel,
+    detectedLevel,
+    svgX,
+    svgY,
+    headingDeg,
+    inBounds,
+    roomId: hitRoom?.id || null,
+    roomName: hitRoom?.name || null,
+  };
+}

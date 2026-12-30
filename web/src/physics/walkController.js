@@ -3,11 +3,16 @@ import { Octree } from 'three/examples/jsm/math/Octree.js';
 import { Capsule } from 'three/examples/jsm/math/Capsule.js';
 import { PLAYER_CONFIG } from '../config/presets.js';
 
+const AUTO_WALK_ARRIVE_RADIUS = 0.35;
+const AUTO_WALK_STUCK_SECONDS = 0.85;
+const AUTO_WALK_MIN_PROGRESS = 0.12;
+const AUTO_WALK_SPEED_SCALE = 0.78;
+
 /**
- * First-person walk physics controller backed by Three.js Octree + Capsule collider
- * and interactive door prompt evaluation.
+ * First-person walk physics controller backed by Three.js Octree + Capsule collider,
+ * click-to-walk auto-steering with collision sliding & stuck detection, and door prompts.
  */
-export function createWalkController({ camera, doorSystem, onStatus }) {
+export function createWalkController({ camera, doorSystem, onStatus, onWalkTargetChange }) {
   const { radius, height, gravity, stepsPerFrame } = PLAYER_CONFIG;
   const worldOctree = new Octree();
   let octreeReady = false;
@@ -21,6 +26,13 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
   let playerOnFloor = false;
   let walkBobTime = 0;
 
+  // Click-to-walk state (no per-frame allocations)
+  const autoTarget = new THREE.Vector3();
+  let hasAutoTarget = false;
+  let bestTargetDist = Infinity;
+  let stuckTimer = 0;
+  let lastBlockedDoor = null;
+
   // Pre-allocated scratch vectors/boxes to avoid GC churn inside sub-stepped physics loop
   const forward = new THREE.Vector3();
   const side = new THREE.Vector3();
@@ -33,16 +45,12 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
   const nodeSize = new THREE.Vector3();
 
   /**
-   * three's Octree.split() recurses to level 16 whenever a node holds > 8 triangles, copying each triangle into
-   * EVERY child box it touches. Beveled-box corner fans (9-14 triangles sharing one vertex) can never be
-   * separated by an axis-aligned split, so levels 10-16 re-copy ~100k such clusters into 8 children each:
-   * millions of nodes, a multi-second build and GBs of RAM. A node smaller than the player capsule gains
-   * nothing for capsule queries, so splitting stops at MIN_OCTREE_NODE_SIZE. Scoped to the synchronous build.
+   * Bounded Octree.split() prevents exponential blow-up on beveled-box corner fans.
    */
-  const MIN_OCTREE_NODE_SIZE = 0.2; // ~60% of the capsule radius: queries stay ~2-30µs, build ~0.5s
+  const MIN_OCTREE_NODE_SIZE = 0.2;
 
   function buildOctree(colliderGroup) {
-    if (octreeReady || !colliderGroup) return octreeReady; // idempotent: never rebuild once ready
+    if (octreeReady || !colliderGroup) return octreeReady;
     const baseSplit = Octree.prototype.split;
     Octree.prototype.split = function (level) {
       this.box.getSize(nodeSize);
@@ -62,7 +70,35 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
     return octreeReady || buildOctree(colliderGroup);
   }
 
+  function clearAutoTarget(reason = null, message = null) {
+    if (!hasAutoTarget) return false;
+    hasAutoTarget = false;
+    bestTargetDist = Infinity;
+    stuckTimer = 0;
+    lastBlockedDoor = null;
+    onWalkTargetChange?.(null, reason);
+    if (message && onStatus) onStatus(message);
+    return true;
+  }
+
+  function setWalkTarget(point) {
+    if (!Array.isArray(point) || point.length < 3) return false;
+    autoTarget.set(point[0], point[1], point[2]);
+    const dist = Math.hypot(autoTarget.x - playerCollider.start.x, autoTarget.z - playerCollider.start.z);
+    if (dist <= AUTO_WALK_ARRIVE_RADIUS) {
+      clearAutoTarget('arrived');
+      return false;
+    }
+    hasAutoTarget = true;
+    bestTargetDist = dist;
+    stuckTimer = 0;
+    lastBlockedDoor = null;
+    onWalkTargetChange?.([autoTarget.x, autoTarget.y, autoTarget.z], 'active');
+    return true;
+  }
+
   function placePlayerAt(pos, lookTarget) {
+    clearAutoTarget('teleport');
     const [x, feetY, z] = pos;
     playerCollider.start.set(x, feetY + radius, z);
     playerCollider.end.set(x, feetY + height - radius, z);
@@ -94,18 +130,11 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
       }
     }
 
-    pBoxMin.set(
-      playerCollider.start.x - radius,
-      playerCollider.start.y - radius,
-      playerCollider.start.z - radius
-    );
-    pBoxMax.set(
-      playerCollider.end.x + radius,
-      playerCollider.end.y + radius,
-      playerCollider.end.z + radius
-    );
+    pBoxMin.set(playerCollider.start.x - radius, playerCollider.start.y - radius, playerCollider.start.z - radius);
+    pBoxMax.set(playerCollider.end.x + radius, playerCollider.end.y + radius, playerCollider.end.z + radius);
     pBox.set(pBoxMin, pBoxMax);
-    doorSystem.resolvePlayerBoxCollisions(pBox, playerCollider);
+    const doorHit = doorSystem.resolvePlayerBoxCollisions(pBox, playerCollider);
+    if (doorHit) lastBlockedDoor = doorHit;
 
     if (playerCollider.start.y < PLAYER_CONFIG.deepWaterThresholdY) {
       placePlayerAt(PLAYER_CONFIG.respawnPos, PLAYER_CONFIG.respawnLookTarget);
@@ -120,18 +149,44 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
     if (forward.lengthSq() > 1e-6) forward.normalize();
     side.crossVectors(forward, camera.up).normalize();
 
-    const moveSpeed = (moveKeys.shift ? 26.0 : 15.5) * (playerOnFloor ? 1.0 : 0.38);
-    inputDir.set(0, 0, 0);
-    if (moveKeys.w) inputDir.add(forward);
-    if (moveKeys.s) inputDir.sub(forward);
-    if (moveKeys.d) inputDir.add(side);
-    if (moveKeys.a) inputDir.sub(side);
-    if (moveKeys.analog) {
-      inputDir.addScaledVector(forward, moveKeys.analog.y);
-      inputDir.addScaledVector(side, moveKeys.analog.x);
+    const hasManualInput = Boolean(
+      moveKeys.w || moveKeys.s || moveKeys.a || moveKeys.d || moveKeys.space ||
+      (moveKeys.analog && (Math.abs(moveKeys.analog.x) > 0 || Math.abs(moveKeys.analog.y) > 0))
+    );
+    if (hasManualInput && hasAutoTarget) {
+      clearAutoTarget('manual');
     }
-    const inputMag = Math.min(1, inputDir.length());
-    if (inputDir.lengthSq() > 0) inputDir.normalize();
+
+    inputDir.set(0, 0, 0);
+    let inputMag = 0;
+    let speedScale = 1.0;
+
+    if (hasManualInput) {
+      if (moveKeys.w) inputDir.add(forward);
+      if (moveKeys.s) inputDir.sub(forward);
+      if (moveKeys.d) inputDir.add(side);
+      if (moveKeys.a) inputDir.sub(side);
+      if (moveKeys.analog) {
+        inputDir.addScaledVector(forward, moveKeys.analog.y);
+        inputDir.addScaledVector(side, moveKeys.analog.x);
+      }
+      inputMag = Math.min(1, inputDir.length());
+      if (inputDir.lengthSq() > 0) inputDir.normalize();
+    } else if (hasAutoTarget) {
+      const dx = autoTarget.x - playerCollider.start.x;
+      const dz = autoTarget.z - playerCollider.start.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= AUTO_WALK_ARRIVE_RADIUS) {
+        clearAutoTarget('arrived', '已到达目标位置');
+      } else {
+        inputDir.set(dx / dist, 0, dz / dist);
+        inputMag = Math.min(1, dist / 0.85);
+        speedScale = AUTO_WALK_SPEED_SCALE;
+      }
+    }
+
+    const moveSpeed = (moveKeys.shift ? 26.0 : 15.5) * speedScale * (playerOnFloor ? 1.0 : 0.38);
+    lastBlockedDoor = null;
 
     for (let s = 0; s < stepsPerFrame; s++) {
       playerVelocity.addScaledVector(inputDir, moveSpeed * inputMag * stepDt);
@@ -159,6 +214,24 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
       resolveCollisions();
     }
 
+    if (hasAutoTarget) {
+      const postDist = Math.hypot(autoTarget.x - playerCollider.start.x, autoTarget.z - playerCollider.start.z);
+      if (postDist <= AUTO_WALK_ARRIVE_RADIUS) {
+        clearAutoTarget('arrived', '已到达目标位置');
+      } else if (postDist < bestTargetDist - AUTO_WALK_MIN_PROGRESS) {
+        bestTargetDist = postDist;
+        stuckTimer = 0;
+      } else {
+        stuckTimer += dt;
+        if (stuckTimer >= AUTO_WALK_STUCK_SECONDS) {
+          const msg = lastBlockedDoor
+            ? `前方「${lastBlockedDoor.label || '门'}」未打开，已停止自动行走（按 E 或点击开门）`
+            : '前方被障碍物或墙角阻挡，已停止自动行走';
+          clearAutoTarget(lastBlockedDoor ? 'blocked-door' : 'blocked', msg);
+        }
+      }
+    }
+
     const horizSpeed = Math.hypot(playerVelocity.x, playerVelocity.z);
     let bobOffset = 0;
     if (playerOnFloor && horizSpeed > 0.6 && !prefersReducedMotion) {
@@ -184,6 +257,10 @@ export function createWalkController({ camera, doorSystem, onStatus }) {
     buildOctree,
     ensureOctree,
     isOctreeReady: () => octreeReady,
+    getFeetY: () => playerCollider.start.y - radius,
+    setWalkTarget,
+    cancelWalkTarget: (reason = 'cancelled') => clearAutoTarget(reason),
+    getWalkTarget: () => (hasAutoTarget ? [autoTarget.x, autoTarget.y, autoTarget.z] : null),
     placePlayerAt,
     resetToSpawn,
     update,

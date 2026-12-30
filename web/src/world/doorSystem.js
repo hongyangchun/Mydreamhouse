@@ -114,6 +114,7 @@ export function createDoorSystem() {
   }
 
   function resolvePlayerBoxCollisions(playerBox, playerCollider) {
+    let hitDoor = null;
     for (let i = 0; i < interactiveDoors.length; i++) {
       const { entry: d, state } = interactiveDoors[i];
       if (state.progress > 0.45 || !isDoorVisible(d) || !playerBox.intersectsBox(d.box)) continue;
@@ -121,7 +122,9 @@ export function createDoorSystem() {
       tmpPush.set(playerCollider.start.x - tmpCenter.x, 0, playerCollider.start.z - tmpCenter.z);
       if (tmpPush.lengthSq() < 1e-5) tmpPush.set(0, 0, 1);
       playerCollider.translate(tmpPush.normalize().multiplyScalar(0.08));
+      hitDoor = d;
     }
+    return hitDoor;
   }
 
   function setDoorState(doorName, isOpen, instant = false) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { POST_PROCESSING_CONFIG, createPostProcessingPipeline } from './postProcessing.js';
+import { BOOKMARKS, DEFAULT_BOOKMARK } from '../config/presets.js';
 
 /**
  * Encapsulate Three.js renderer, scene, camera, post-processing bloom composer,
@@ -20,8 +21,9 @@ export function createRendererContext(canvas) {
   scene.background = new THREE.Color('#b9d4ea');
   scene.fog = new THREE.FogExp2('#c4d8e6', 0.0022);
 
+  const initialBm = BOOKMARKS[DEFAULT_BOOKMARK] || BOOKMARKS.aerial;
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1200);
-  camera.position.set(-19.5, 18.5, 25.5);
+  camera.position.set(...initialBm.pos);
 
   const post = createPostProcessingPipeline({
     renderer,
@@ -38,7 +40,8 @@ export function createRendererContext(canvas) {
     panSpeed: 1.15, zoomToCursor: true, maxPolarAngle: Math.PI * 0.62,
     minDistance: 0.6, maxDistance: 260.0, autoRotate: false, autoRotateSpeed: 0.85,
   });
-  orbit.target.set(0, 2.4, -4.5);
+  orbit.target.set(...initialBm.target);
+  orbit.update();
 
   function setOrbitTool(tool) {
     const isPan = tool === 'pan';

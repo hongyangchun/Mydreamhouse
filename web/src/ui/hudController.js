@@ -1,8 +1,9 @@
-import { BOOKMARKS, CUTAWAY_STAGES } from '../config/presets.js';
+import { BOOKMARKS, CUTAWAY_STAGES, DEFAULT_BOOKMARK } from '../config/presets.js';
 import { SEASONS, TIMES_OF_DAY, WEATHERS } from '../config/atmosphereConfig.js';
 import { ESTATE_STYLES } from '../config/colorPalettes.js';
 import { createWalkInput } from './walkInput.js';
-import { createPlanView } from './planView.js';
+import { buildLoadingPlanSvgMarkup, createPlanView } from './planView.js';
+import { createGestureHint } from './gestureHint.js';
 
 const KEY_FLAGS = {
   w: 'w', arrowup: 'w', s: 's', arrowdown: 's', a: 'a', arrowleft: 'a', d: 'd', arrowright: 'd', q: 'q', e: 'e', shift: 'shift',
@@ -20,7 +21,7 @@ const syncToggle = (btn, active) => {
  * through `viewerStore` state subscriptions and injected action callbacks.
  */
 export function createHudController({
-  store, canvas, isPointerLocked, unlockPointer, requestPointerLock,
+  store, canvas, isPromoMode = false, isPointerLocked, unlockPointer, requestPointerLock,
   onWalkLookDelta, onWalkPrimaryClick, onInteractKey,
   onSeasonChange, onWeatherChange, onTimeOfDayChange,
   onBookmarkSelect, onPlanLevelChange, onRoomSelect,
@@ -32,6 +33,9 @@ export function createHudController({
   const qsa = (sel) => Array.from(document.querySelectorAll(sel));
 
   const loadingOverlay = byId('loading-overlay'), loadProgress = byId('load-progress'), loadPercent = byId('load-percent');
+  const loadingPlanMount = byId('loading-plan-mount');
+  if (loadingPlanMount) loadingPlanMount.innerHTML = buildLoadingPlanSvgMarkup('1F');
+
   const hudDock = byId('hud-dock'), walkHint = byId('walk-hint'), fpsCrosshair = byId('fps-crosshair');
   const statusAnnounce = byId('status-announce'), doorPrompt = byId('door-prompt'), doorPromptText = byId('door-prompt-text');
   const btnCutawayCycle = byId('btn-cutaway-cycle'), btnAutoOrbit = byId('btn-auto-orbit');
@@ -39,6 +43,7 @@ export function createHudController({
   const swRoof = byId('sw-roof'), swSecond = byId('sw-second'), swForest = byId('sw-forest'), swClay = byId('sw-clay');
   const blueprintDialog = byId('blueprint-dialog'), popViews = byId('pop-views'), walkJoystick = byId('walk-joystick');
   const audioBtns = qsa('.js-toggle-audio');
+  const fullscreenBtns = qsa('.js-toggle-fullscreen');
   const popovers = qsa('.dock-popover');
 
   const dataGroups = [
@@ -73,7 +78,14 @@ export function createHudController({
   const planView = createPlanView({
     store,
     mount: byId('plan-view'),
+    statusEl: byId('plan-location-badge'),
     onSelectRoom: (roomId) => { onRoomSelect?.(roomId); popViews?.hidePopover?.(); },
+  });
+
+  const gestureHint = createGestureHint({
+    el: byId('gesture-hint'),
+    dismissBtn: byId('btn-dismiss-hint'),
+    suppressed: isPromoMode,
   });
 
   let toastTimer = null;
@@ -91,6 +103,26 @@ export function createHudController({
     popovers.forEach((pop) => { try { pop.hidePopover?.(); } catch {} });
   }
 
+  function syncFullscreenButtons() {
+    const active = Boolean(document.fullscreenElement);
+    fullscreenBtns.forEach((btn) => {
+      btn.textContent = active ? '⤡' : '⛶';
+      btn.title = active ? '退出全屏' : '全屏浏览';
+      syncToggle(btn, active);
+    });
+  }
+
+  function toggleFullscreen() {
+    const rootEl = document.documentElement;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch?.(() => {});
+    } else if (rootEl.requestFullscreen) {
+      rootEl.requestFullscreen().catch(() => store.setStatus('当前浏览器不允许全屏'));
+    } else {
+      store.setStatus('当前浏览器不支持全屏模式');
+    }
+  }
+
   const unsubscribe = store.subscribe((state) => {
     const isWalk = state.navMode === 'walk';
     for (const { btns, dataKey, readState } of dataGroups) {
@@ -101,7 +133,7 @@ export function createHudController({
     syncToggle(btnCutawayCycle, state.cutawayStage !== 'full');
     syncToggle(btnAutoOrbit, state.autoOrbit);
     if (lblCutaway) lblCutaway.textContent = CUTAWAY_STAGES[state.cutawayStage]?.label || '完整';
-    if (lblBookmark) lblBookmark.textContent = BOOKMARKS[state.bookmark]?.label || '鸟瞰全景';
+    if (lblBookmark) lblBookmark.textContent = BOOKMARKS[state.bookmark]?.label || BOOKMARKS[DEFAULT_BOOKMARK].label;
     if (lblMood) {
       lblMood.textContent = `${SEASONS[state.season]?.label || '春'}·${TIMES_OF_DAY[state.timeOfDay]?.label || '午后'}·${WEATHERS[state.weather]?.shortLabel || '晴'}`;
     }
@@ -128,6 +160,7 @@ export function createHudController({
     if (loadingOverlay) loadingOverlay.hidden = !state.loading.visible;
     if (loadProgress) loadProgress.value = state.loading.progress;
     if (loadPercent) loadPercent.textContent = state.loading.label;
+    gestureHint.setReady(!state.loading.visible);
 
     if (!state.loading.visible && state.statusMessage !== lastToastMsg) showToast(state.statusMessage);
     lastToastMsg = state.statusMessage;
@@ -155,19 +188,27 @@ export function createHudController({
 
   popovers.forEach((pop) => {
     const trigger = document.querySelector(`[popovertarget="${pop.id}"]`);
-    if (trigger) pop.addEventListener('toggle', (e) => trigger.classList.toggle('is-popover-open', e.newState === 'open'));
+    if (trigger) {
+      pop.addEventListener('toggle', (e) => {
+        const open = e.newState === 'open';
+        trigger.classList.toggle('is-popover-open', open);
+        if (open && pop === popViews) planView.refreshPose();
+      });
+    }
   });
 
   canvas.addEventListener('dblclick', handleCanvasDblClick);
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
   window.addEventListener('blur', resetMoveKeys);
+  document.addEventListener('fullscreenchange', syncFullscreenButtons);
 
   byId('brand-reset-btn')?.addEventListener('click', () => onBookmarkSelect('aerial'));
   btnCutawayCycle?.addEventListener('click', () => onCutawayCycle());
   byId('btn-exit-walk')?.addEventListener('click', () => onNavModeChange('orbit'));
   btnAutoOrbit?.addEventListener('click', () => onAutoOrbitToggle());
   audioBtns.forEach((btn) => btn.addEventListener('click', () => onAudioToggle(!store.getState().audioEnabled)));
+  fullscreenBtns.forEach((btn) => btn.addEventListener('click', toggleFullscreen));
 
   [
     [swRoof, () => onLayerToggle('roof', swRoof.checked)],
@@ -192,12 +233,20 @@ export function createHudController({
     unsubscribe();
     walkInput.dispose();
     planView.dispose();
+    gestureHint.dispose();
     if (toastTimer) clearTimeout(toastTimer);
     canvas.removeEventListener('dblclick', handleCanvasDblClick);
     window.removeEventListener('keydown', handleKeyDown);
     window.removeEventListener('keyup', handleKeyUp);
     window.removeEventListener('blur', resetMoveKeys);
+    document.removeEventListener('fullscreenchange', syncFullscreenButtons);
   }
 
-  return { getMoveKeys: () => moveKeys, setWalkPrompt, dispose };
+  return {
+    getMoveKeys: () => moveKeys,
+    setWalkPrompt,
+    updatePlanCameraPose: planView.updateCameraPose,
+    notifyUserMoved: gestureHint.notifyMoved,
+    dispose,
+  };
 }

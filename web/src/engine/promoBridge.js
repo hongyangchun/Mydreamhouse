@@ -19,7 +19,7 @@ export function installPromoBridge({
 }) {
   engine.orbit.enableDamping = false;
   engine.orbit.enabled = false;
-  for (const id of ['hud-dock', 'brand-reset-btn', 'status-announce', 'door-prompt', 'fps-crosshair']) {
+  for (const id of ['hud-dock', 'brand-reset-btn', 'status-announce', 'door-prompt', 'fps-crosshair', 'gesture-hint']) {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   }

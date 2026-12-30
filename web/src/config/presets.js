@@ -9,16 +9,19 @@ export const CUTAWAY_STAGES = {
   '1f': { label: '一层', roof: false, secondFloor: false },
 };
 
-// 8 Curated Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
+export const DEFAULT_BOOKMARK = 'hearth';
+
+// 9 Curated Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
 export const BOOKMARKS = {
-  aerial:    { label: '鸟瞰全景', pos: [21.5, 21.5, 27.5],  target: [-1.5, 2.6, -3.5],  roof: true,  sec: true },
-  cutaway2f: { label: '二层剖切', pos: [-1.5, 49.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: true },
-  cutaway1f: { label: '一层户型', pos: [-1.5, 48.0, 1.5],   target: [-1.5, 1.0, 1.0],   roof: false, sec: false },
-  living:    { label: '客厅樱庭', pos: [-3.8, 1.85, 5.2],   target: [0.6, 3.8, -3.8],   roof: true,  sec: true },
-  wisteria:  { label: '紫藤茶亭', pos: [17.2, 2.05, 1.0],   target: [22.8, 1.85, -1.35], roof: true, sec: true },
-  pavilion:  { label: '飞檐红亭', pos: [-13.8, 3.8, 17.8],  target: [-22.0, 2.2, 6.8],  roof: true,  sec: true },
-  treehouse: { label: '树屋吊桥', pos: [17.8, 6.4, -15.2],  target: [10.4, 5.1, -19.0], roof: true,  sec: true },
-  boat:      { label: '泛舟观鹅', pos: [0.0, 2.15, 38.0],   target: [0.0, 1.5, 8.0],    roof: true,  sec: true, cruise: true },
+  hearth:    { label: '客厅壁炉', pos: [1.9, 1.85, -10.3],  target: [-5.0, 1.3, -10.15], roof: true,  sec: true,  thumb: '/thumbs/hearth.webp' },
+  aerial:    { label: '鸟瞰全景', pos: [21.5, 21.5, 27.5],  target: [-1.5, 2.6, -3.5],   roof: true,  sec: true,  thumb: '/thumbs/aerial.webp' },
+  cutaway2f: { label: '二层剖切', pos: [-1.5, 49.0, 1.5],   target: [-1.5, 1.0, 1.0],    roof: false, sec: true,  thumb: '/thumbs/cutaway2f.webp' },
+  cutaway1f: { label: '一层户型', pos: [-1.5, 48.0, 1.5],   target: [-1.5, 1.0, 1.0],    roof: false, sec: false, thumb: '/thumbs/cutaway1f.webp' },
+  living:    { label: '客厅樱庭', pos: [-3.8, 1.85, 5.2],   target: [0.6, 3.8, -3.8],    roof: true,  sec: true,  thumb: '/thumbs/living.webp' },
+  wisteria:  { label: '紫藤茶亭', pos: [17.2, 2.05, 1.0],   target: [22.8, 1.85, -1.35], roof: true,  sec: true,  thumb: '/thumbs/wisteria.webp' },
+  pavilion:  { label: '飞檐红亭', pos: [-13.8, 3.8, 17.8],  target: [-22.0, 2.2, 6.8],   roof: true,  sec: true,  thumb: '/thumbs/pavilion.webp' },
+  treehouse: { label: '树屋吊桥', pos: [17.8, 6.4, -15.2],  target: [10.4, 5.1, -19.0],  roof: true,  sec: true,  thumb: '/thumbs/treehouse.webp' },
+  boat:      { label: '泛舟观鹅', pos: [0.0, 2.15, 38.0],   target: [0.0, 1.5, 8.0],     roof: true,  sec: true,  cruise: true, thumb: '/thumbs/boat.webp' },
 };
 
 export const PRACTICAL_LIGHTS = [

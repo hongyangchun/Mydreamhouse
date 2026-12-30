@@ -64,12 +64,12 @@ export function createWalkInput({
         lookStartY = lookLastY = e.clientY;
         walkDragMoved = false;
       },
-      click() {
+      click(e) {
         if (store.getState().navMode !== 'walk') return;
         if (walkDragMoved) { walkDragMoved = false; return; }
-        onWalkPrimaryClick();
-        if (!isCoarse && !isPointerLocked()) {
-          requestPointerLock(() => store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · E 开关门'));
+        const handled = onWalkPrimaryClick(e?.clientX, e?.clientY);
+        if (!handled && !isCoarse && !isPointerLocked()) {
+          requestPointerLock(() => store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · 点击地面前往 · E 开关门'));
         }
       },
     }),

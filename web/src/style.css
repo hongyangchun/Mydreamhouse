@@ -69,6 +69,7 @@ html, body, #viewer-root {
 .hud-dock[hidden],
 .walk-hint[hidden],
 .walk-joystick[hidden],
+.gesture-hint[hidden],
 .status-toast[hidden] {
   display: none;
 }
@@ -124,27 +125,69 @@ html, body, #viewer-root {
 }
 
 .loading-card {
-  width: min(380px, 88vw);
-  padding: 24px;
+  width: min(440px, 90vw);
+  padding: 22px 24px 18px;
   border-radius: var(--radius-md);
   text-align: center;
 }
 
+.loading-plan-mount {
+  width: min(360px, 100%);
+  margin: 0 auto 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 13, 17, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.loading-plan-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.load-draw {
+  fill: none;
+  stroke-linecap: round;
+  animation: plan-line-draw 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0s) forwards;
+}
+
+.load-wall--ext { stroke: rgba(244, 242, 236, 0.9); }
+.load-wall--int { stroke: rgba(189, 186, 177, 0.72); }
+.load-window { stroke: #7ad7ff; stroke-width: 2.2; }
+.load-door { stroke: rgba(255, 210, 125, 0.78); stroke-width: 1.1; }
+.load-door-leaf { stroke: #ffd27d; stroke-width: 1.4; }
+
+@keyframes plan-line-draw {
+  from { stroke-dashoffset: var(--dash, 60); }
+  to { stroke-dashoffset: 0; }
+}
+
 .loading-title {
-  margin: 0 0 14px;
-  font-size: 1rem;
+  margin: 0 0 10px;
+  font-size: 0.92rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.loading-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .loading-card progress {
-  width: 100%;
-  height: 8px;
+  flex: 1;
+  height: 5px;
   accent-color: var(--accent-color);
 }
 
 .loading-sub {
-  margin: 10px 0 0;
-  font-size: 0.85rem;
+  margin: 0;
+  min-width: 34px;
+  text-align: right;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -203,6 +246,57 @@ html, body, #viewer-root {
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
+}
+
+/* One-time Gesture Onboarding Hint */
+.gesture-hint {
+  position: fixed;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-hud);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-glass-strong);
+  border: 1px solid rgba(217, 130, 54, 0.55);
+  color: var(--text-active);
+  font-size: 0.76rem;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+}
+
+.gesture-hint kbd {
+  display: inline-block;
+  margin: 0 1px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.7rem;
+}
+
+.gesture-hint-close {
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.gesture-hint-close:hover { background: rgba(255, 255, 255, 0.22); }
+
+html.is-touch .gesture-hint-desktop,
+html:not(.is-touch) .gesture-hint-touch {
+  display: none;
 }
 
 /* Bottom Spatial Control Dock & Walk Pill */
@@ -382,7 +476,7 @@ html, body, #viewer-root {
   }
 }
 
-.pop-views { width: min(380px, calc(100vw - 24px)); }
+.pop-views { width: min(436px, calc(100vw - 24px)); max-height: min(80vh, 740px); }
 .pop-moods { width: min(308px, calc(100vw - 24px)); }
 .pop-arch { width: min(316px, calc(100vw - 24px)); }
 
@@ -464,6 +558,35 @@ html, body, #viewer-root {
   stroke-width: 2.1;
 }
 
+.plan-room.is-current {
+  fill: rgba(255, 180, 84, 0.22);
+  stroke: var(--focus-color);
+  stroke-width: 2;
+}
+
+.plan-location-badge {
+  margin: 2px 0 0;
+  font-size: 0.69rem;
+  color: var(--focus-color);
+}
+
+.plan-marker { pointer-events: none; }
+.plan-marker-cone { fill: rgba(255, 180, 84, 0.28); }
+.plan-marker-dot {
+  fill: #ffb454;
+  stroke: #12161a;
+  stroke-width: 1.6;
+}
+.plan-marker-pulse {
+  fill: rgba(255, 180, 84, 0.32);
+  animation: plan-pulse 1.8s ease-out infinite;
+}
+
+@keyframes plan-pulse {
+  0% { r: 5px; opacity: 0.75; }
+  100% { r: 12px; opacity: 0; }
+}
+
 .plan-room:focus-visible {
   outline: none;
   stroke: var(--focus-color);
@@ -542,17 +665,49 @@ html, body, #viewer-root {
 }
 
 .pop-card {
-  gap: 3px;
-  padding: 9px 10px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.place-card {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+
+.place-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  background: #1a2024;
+  transition: transform 0.24s ease;
+}
+
+.cutaway-cards .place-thumb { aspect-ratio: 21 / 9; }
+
+.place-card:hover .place-thumb { transform: scale(1.04); }
+
+.place-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
 }
 
 .pop-card-title {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
 .pop-card-sub {
-  font-size: 0.69rem;
+  font-size: 0.66rem;
   color: var(--text-muted);
   line-height: 1.25;
 }
@@ -563,14 +718,32 @@ html, body, #viewer-root {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 7px;
 }
 
 .bm-btn {
   width: 100%;
-  min-block-size: 34px;
-  padding: 6px 4px;
-  font-size: 0.76rem;
+  min-block-size: 0;
+  padding: 0;
+  font-size: 0.74rem;
+}
+
+.place-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 6px 4px;
+  background: linear-gradient(to top, rgba(8, 12, 16, 0.88), rgba(8, 12, 16, 0));
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+.place-card.is-active {
+  box-shadow: 0 0 0 1.5px var(--accent-color);
 }
 
 .atmo-row {
@@ -801,4 +974,7 @@ html.is-touch .walk-hint {
   }
 
   .dock-popover { transition-duration: 0.08s; }
+  .load-draw { animation: none; stroke-dashoffset: 0; }
+  .plan-marker-pulse { animation: none; }
+  .place-card:hover .place-thumb { transform: none; }
 }

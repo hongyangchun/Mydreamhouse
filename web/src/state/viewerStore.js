@@ -1,4 +1,4 @@
-import { BOOKMARKS, CUTAWAY_STAGES, NAV_MODES, ORBIT_TOOLS } from '../config/presets.js';
+import { BOOKMARKS, CUTAWAY_STAGES, DEFAULT_BOOKMARK, NAV_MODES, ORBIT_TOOLS } from '../config/presets.js';
 import { DEFAULT_ATMOSPHERE, SEASONS, TIMES_OF_DAY, WEATHERS, composeAtmosphere } from '../config/atmosphereConfig.js';
 import { DEFAULT_ESTATE_STYLE, ESTATE_STYLES } from '../config/colorPalettes.js';
 import { PLAN_LEVELS } from '../config/floorPlan.js';
@@ -17,7 +17,7 @@ export function createViewerStore(initialOverrides = {}) {
     orbitTool: 'rotate',
     ...DEFAULT_ATMOSPHERE,
     estateStyle: DEFAULT_ESTATE_STYLE,
-    bookmark: 'aerial',
+    bookmark: DEFAULT_BOOKMARK,
     planLevel: '1F',
     selectedRoomId: null,
     visibility: { roof: true, secondFloor: true, forest: true },

@@ -13,12 +13,15 @@
   <main id="viewer-root">
     <canvas id="scene-canvas" aria-label="Dream House 写实三维交互建筑场景画布"></canvas>
 
-    <!-- Loading Overlay -->
+    <!-- Loading Overlay: Architectural Line-Drawing Floorplan + Real Load Progress -->
     <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
       <div class="loading-card">
-        <p class="loading-title">正在载入山水幽居 v10 实景模型与建筑施工总图…</p>
-        <progress id="load-progress" max="100" value="0" aria-label="模型加载进度"></progress>
-        <p id="load-percent" class="loading-sub">0%</p>
+        <div id="loading-plan-mount" class="loading-plan-mount" aria-hidden="true"></div>
+        <p class="loading-title">山水幽居 · 实景空间载入中</p>
+        <div class="loading-progress-row">
+          <progress id="load-progress" max="100" value="0" aria-label="模型加载进度"></progress>
+          <span id="load-percent" class="loading-sub">0%</span>
+        </div>
       </div>
     </div>
 
@@ -36,6 +39,13 @@
 
     <!-- Auto-fading Transient Status Toast -->
     <p id="status-announce" class="status-toast" role="status" aria-live="polite" hidden></p>
+
+    <!-- One-Time Gesture Onboarding Hint (Auto-dismisses on first real movement, persisted in localStorage) -->
+    <div id="gesture-hint" class="gesture-hint" role="note" aria-label="操作提示" hidden>
+      <span class="gesture-hint-desktop">拖动旋转视角 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · 漫步模式点击地面前往</span>
+      <span class="gesture-hint-touch">单指拖动旋转 · 双指缩放 · 漫步模式点地面前往</span>
+      <button id="btn-dismiss-hint" type="button" class="gesture-hint-close" aria-label="关闭操作提示">×</button>
+    </div>
 
     <!-- Unified Bottom Spatial Control Dock -->
     <nav id="hud-dock" class="hud-dock" aria-label="空间主控制坞">
@@ -55,7 +65,7 @@
           剖切 · <span id="lbl-cutaway">完整</span>
         </button>
         <button id="btn-pop-views" type="button" class="dock-btn dock-trigger" popovertarget="pop-views">
-          视角 · <span id="lbl-bookmark">鸟瞰全景</span> <span class="chev" aria-hidden="true">▾</span>
+          视角 · <span id="lbl-bookmark">客厅壁炉</span> <span class="chev" aria-hidden="true">▾</span>
         </button>
         <button id="btn-pop-moods" type="button" class="dock-btn dock-trigger" popovertarget="pop-moods">
           天时 · <span id="lbl-mood">春·午后·晴</span> <span class="chev" aria-hidden="true">▾</span>
@@ -65,17 +75,21 @@
         </button>
       </div>
       <span class="dock-sep" aria-hidden="true"></span>
-      <div class="dock-group" role="group" aria-label="图纸与声景">
+      <div class="dock-group" role="group" aria-label="图纸、声景与全屏">
         <button type="button" class="dock-btn js-open-blueprint">施工图</button>
         <button type="button" class="dock-btn dock-icon-btn js-toggle-audio" aria-pressed="false" aria-label="切换空间环境音效" title="空间环境音效">🔇</button>
+        <button type="button" class="dock-btn dock-icon-btn js-toggle-fullscreen" aria-pressed="false" aria-label="切换全屏浏览" title="全屏浏览">⛶</button>
       </div>
     </nav>
 
-    <!-- Tethered Popover 1: Views & Floorplan Cutaways -->
+    <!-- Tethered Popover 1: Views, Live Floorplan & Place Thumbnail Cards -->
     <div id="pop-views" popover="auto" class="dock-popover pop-views" aria-label="相机机位与户型视角">
       <section class="pop-section">
         <div class="plan-header">
-          <h2 class="pop-heading">户型平面图 · 点击房间飞至</h2>
+          <div>
+            <h2 class="pop-heading">户型平面图 · 点击房间飞至</h2>
+            <p id="plan-location-badge" class="plan-location-badge">当前位置：无柱大客厅</p>
+          </div>
           <div class="plan-level-row" role="group" aria-label="平面图楼层">
             <button type="button" class="atmo-pill is-active" data-plan-level="1F" aria-pressed="true">一层</button>
             <button type="button" class="atmo-pill" data-plan-level="2F" aria-pressed="false">二层</button>
@@ -86,26 +100,68 @@
       <section class="pop-section">
         <h2 class="pop-heading">户型俯视机位</h2>
         <div class="cutaway-cards">
-          <button type="button" class="pop-card" data-cam="cutaway2f" aria-pressed="false">
-            <span class="pop-card-title">二层剖切</span>
-            <span class="pop-card-sub">L型双套房 · 私汤 · 大露台</span>
+          <button type="button" class="pop-card place-card" data-cam="cutaway2f" aria-pressed="false">
+            <img class="place-thumb" src="/thumbs/cutaway2f.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+            <span class="place-meta">
+              <span class="pop-card-title">二层剖切</span>
+              <span class="pop-card-sub">L型双套房 · 私汤 · 大露台</span>
+            </span>
           </button>
-          <button type="button" class="pop-card" data-cam="cutaway1f" aria-pressed="false">
-            <span class="pop-card-title">一层户型</span>
-            <span class="pop-card-sub">无柱客厅 · 长辈套 · 大书房</span>
+          <button type="button" class="pop-card place-card" data-cam="cutaway1f" aria-pressed="false">
+            <img class="place-thumb" src="/thumbs/cutaway1f.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+            <span class="place-meta">
+              <span class="pop-card-title">一层户型</span>
+              <span class="pop-card-sub">无柱客厅 · 长辈套 · 大书房</span>
+            </span>
           </button>
         </div>
       </section>
       <section class="pop-section">
-        <h2 class="pop-heading">精选风景机位</h2>
+        <h2 class="pop-heading">精选空间机位</h2>
         <nav aria-label="精选机位">
           <ul class="bookmark-grid">
-            <li><button type="button" class="bm-btn is-active" data-cam="aerial" aria-pressed="true">鸟瞰全景</button></li>
-            <li><button type="button" class="bm-btn" data-cam="living" aria-pressed="false">客厅樱庭</button></li>
-            <li><button type="button" class="bm-btn" data-cam="wisteria" aria-pressed="false">紫藤茶亭</button></li>
-            <li><button type="button" class="bm-btn" data-cam="pavilion" aria-pressed="false">飞檐红亭</button></li>
-            <li><button type="button" class="bm-btn" data-cam="treehouse" aria-pressed="false">树屋吊桥</button></li>
-            <li><button type="button" class="bm-btn" data-cam="boat" aria-pressed="false">泛舟观鹅</button></li>
+            <li>
+              <button type="button" class="bm-btn place-card is-active" data-cam="hearth" aria-pressed="true">
+                <img class="place-thumb" src="/thumbs/hearth.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">客厅壁炉</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="bm-btn place-card" data-cam="aerial" aria-pressed="false">
+                <img class="place-thumb" src="/thumbs/aerial.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">鸟瞰全景</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="bm-btn place-card" data-cam="living" aria-pressed="false">
+                <img class="place-thumb" src="/thumbs/living.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">客厅樱庭</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="bm-btn place-card" data-cam="wisteria" aria-pressed="false">
+                <img class="place-thumb" src="/thumbs/wisteria.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">紫藤茶亭</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="bm-btn place-card" data-cam="pavilion" aria-pressed="false">
+                <img class="place-thumb" src="/thumbs/pavilion.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">飞檐红亭</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="bm-btn place-card" data-cam="treehouse" aria-pressed="false">
+                <img class="place-thumb" src="/thumbs/treehouse.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">树屋吊桥</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="bm-btn place-card" data-cam="boat" aria-pressed="false">
+                <img class="place-thumb" src="/thumbs/boat.webp" alt="" loading="lazy" decoding="async" width="320" height="180">
+                <span class="place-label">泛舟观鹅</span>
+              </button>
+            </li>
           </ul>
         </nav>
       </section>
@@ -213,10 +269,11 @@
       <i class="joystick-knob" aria-hidden="true"></i>
     </div>
     <div id="walk-hint" class="walk-hint" hidden>
-      <span class="walk-keys walk-keys-desktop">点击锁定视角 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>Space</kbd> 跳跃 · <kbd>E</kbd> 开关门 · <kbd>Esc</kbd></span>
-      <span class="walk-keys walk-keys-touch">左下摇杆移动 · 拖动画面转向 · 点门开关</span>
+      <span class="walk-keys walk-keys-desktop">点地面前往 · 拖拽环顾 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>E</kbd> 开关门</span>
+      <span class="walk-keys walk-keys-touch">点地面前往 · 左下摇杆移动 · 拖动转向</span>
       <span class="dock-sep" aria-hidden="true"></span>
       <button type="button" class="dock-btn dock-icon-btn js-toggle-audio" aria-pressed="false" aria-label="切换空间环境音效">🔇</button>
+      <button type="button" class="dock-btn dock-icon-btn js-toggle-fullscreen" aria-pressed="false" aria-label="切换全屏浏览" title="全屏浏览">⛶</button>
       <button id="btn-exit-walk" type="button" class="dock-btn is-active">退出漫步</button>
     </div>
 

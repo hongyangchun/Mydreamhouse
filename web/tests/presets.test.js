@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AUDIO_SOURCES, BOOKMARKS, KOI_SPECS, ORBIT_TOOLS, PRACTICAL_LIGHTS, WATERFOWL_SPECS } from '../src/config/presets.js';
+import { AUDIO_SOURCES, BOOKMARKS, DEFAULT_BOOKMARK, KOI_SPECS, ORBIT_TOOLS, PRACTICAL_LIGHTS, WATERFOWL_SPECS } from '../src/config/presets.js';
 import { SEASONS, TIMES_OF_DAY, WEATHERS, composeAtmosphere } from '../src/config/atmosphereConfig.js';
 import { ESTATE_STYLES } from '../src/config/colorPalettes.js';
 
@@ -29,17 +29,21 @@ test('all 4 seasons, 4 weathers, and 4 time-of-day presets compose cleanly with 
   assert.equal(winterSnow.bg, '#122033');
 });
 
-test('all 8 curated camera bookmarks, estate styles, and orbit tools are valid', () => {
+test('all 9 curated camera bookmarks, estate styles, and orbit tools are valid with thumbnails', () => {
   assert.deepEqual(ORBIT_TOOLS, ['rotate', 'pan']);
   assert.deepEqual(Object.keys(ESTATE_STYLES), ['jiangnan', 'nordic', 'tuscan', 'modern']);
+  assert.equal(DEFAULT_BOOKMARK, 'hearth');
   const keys = Object.keys(BOOKMARKS);
-  assert.equal(keys.length, 8);
-  assert.ok(keys.includes('wisteria'));
-  for (const bm of Object.values(BOOKMARKS)) {
+  assert.equal(keys.length, 9);
+  assert.ok(keys.includes('hearth') && keys.includes('aerial') && keys.includes('wisteria'));
+  const publicDir = path.resolve(__dirname, '../public');
+  for (const [k, bm] of Object.entries(BOOKMARKS)) {
     assert.equal(bm.pos.length, 3);
     assert.equal(bm.target.length, 3);
     assert.equal(typeof bm.roof, 'boolean');
     assert.equal(typeof bm.sec, 'boolean');
+    assert.ok(bm.thumb?.startsWith('/thumbs/'), `Bookmark ${k} missing thumb path`);
+    assert.ok(fs.existsSync(path.join(publicDir, bm.thumb.slice(1))), `Missing thumbnail file for ${k}: ${bm.thumb}`);
   }
 });
 
