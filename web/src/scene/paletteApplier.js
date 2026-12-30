@@ -30,13 +30,47 @@ function applyBundle(mat, bundle) {
  * Track architectural/interior/landscape glTF materials and apply unified
  * whole-estate style palettes (color, PBR texture-map swap, & Kelvin lamp glow)
  * while preserving snow/rain base values.
+ *
+ * Sunfall S4: every tracked material snapshots its GLB-origin state at registration.
+ * A style that omits a material slot (e.g. the default `jiangnan`) restores that
+ * snapshot, so the default look equals the Blender-authored GLB and style
+ * round-trips (jiangnan -> nordic -> jiangnan) never leave stale overrides.
  */
 export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fastWaterMaterials }) {
   const trackedByMatName = new Map();
+  const baseStateByMaterial = new Map();
   const carportGlassMaterials = [];
   const lampGlowMaterials = [];
   const coveGlowMaterials = [];
   const mapBundles = new Map([['none', { map: null, normalMap: null, roughnessMap: null, aoMap: null }]]);
+
+  function snapshotBase(mat) {
+    if (baseStateByMaterial.has(mat)) return;
+    baseStateByMaterial.set(mat, {
+      color: mat.color ? mat.color.clone() : null,
+      roughness: mat.roughness,
+      metalness: mat.metalness,
+      map: mat.map || null,
+      normalMap: mat.normalMap || null,
+      roughnessMap: mat.roughnessMap || null,
+      aoMap: mat.aoMap || null,
+    });
+  }
+
+  function restoreBase(mat) {
+    const base = baseStateByMaterial.get(mat);
+    if (!base) return;
+    if (mat.color && base.color) {
+      mat.color.copy(base.color);
+      if (snowTintMaterials.has(mat)) snowTintMaterials.get(mat).copy(base.color);
+    }
+    if (typeof base.roughness === 'number') {
+      mat.roughness = base.roughness;
+      if (rainWetMaterials.has(mat)) rainWetMaterials.set(mat, base.roughness);
+    }
+    if (typeof base.metalness === 'number') mat.metalness = base.metalness;
+    applyBundle(mat, base);
+  }
 
   function registerPaletteMaterial(mesh, mat, isGlass) {
     if (!mat) return;
@@ -66,6 +100,7 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
       if (mat.name === key || mat.name.startsWith(`${key}_`) || mat.name.includes(key)) {
         if (!trackedByMatName.has(key)) trackedByMatName.set(key, new Set());
         trackedByMatName.get(key).add(mat);
+        snapshotBase(mat);
       }
     }
   }
@@ -88,10 +123,17 @@ export function createPaletteApplier({ snowTintMaterials, rainWetMaterials, fast
     const cfg = ESTATE_STYLES[styleKey];
     if (!cfg) return false;
 
-    for (const [matKey, spec] of Object.entries(cfg.materials)) {
+    // Iterate the union of slots across all styles (not just this style's table) so an omitted
+    // slot means "restore GLB base" instead of "keep whatever the previous style left behind".
+    for (const matKey of BASE_MAT_KEYS) {
       const mats = trackedByMatName.get(matKey);
       if (!mats) continue;
+      const spec = cfg.materials?.[matKey];
       mats.forEach((mat) => {
+        if (!spec) {
+          restoreBase(mat);
+          return;
+        }
         if (mat.color && spec.color) {
           mat.color.set(spec.color);
           if (snowTintMaterials.has(mat)) snowTintMaterials.get(mat).copy(mat.color);

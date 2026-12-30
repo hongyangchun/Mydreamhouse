@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { injectLightmapShader } from './lightmapShader.js';
 
 export const DEFAULT_LIGHTMAP_BASE_URL = '/textures/lightmaps/';
 export const DEFAULT_LIGHTMAP_MANIFEST_URL = `${DEFAULT_LIGHTMAP_BASE_URL}manifest.json`;
@@ -9,14 +10,27 @@ export const CUTAWAY_ATTENUATION = Object.freeze({ full: 1.0, open: 0.35 });
  * Physical irradiance calibration matching Three.js `getIBLIrradiance()` (`PI * envMapColor`)
  * and `BRDF_Lambert` (`RECIPROCAL_PI`): Cycles `DIFFUSE INDIRECT` bakes cosine-weighted
  * radiance `E / PI`, so multiplying by `PI` restores exact physical irradiance parity.
+ *
+ * Sunfall S2 calibration (Blender same-pose baseline, renders/sunfall_phase2a/README.md):
+ * - `interiorWeight` 0.72 -> 0.90: the residual `(1 - W)` share of the unoccluded HemisphereLight /
+ *   IBL was 64-86% of interior energy in linear light (AgX hid it in display space).
+ * - `dayBoost` / `twilightBoost`: the bakes use neutral-white albedo with the forest hidden, so
+ *   baked GI runs ~2.5x hotter than Cycles' own result; boost < 1 is the calibration gain.
  */
 export const LIGHTMAP_PHYSICAL_CONFIG = Object.freeze({
   irradiancePiScale: Math.PI,
-  interiorWeight: 0.72,
-  exteriorWeight: 0.42,
-  iblDampenFactor: 0.80,
-  dayBoost: Object.freeze({ morning: 1.15, afternoon: 1.22, sunset: 1.10, night: 0.85 }),
-  twilightBoost: Object.freeze({ morning: 1.15, afternoon: 1.15, sunset: 1.85, night: 2.05 }),
+  interiorWeight: 1.0,
+  exteriorWeight: 1.0,
+  iblDampenFactor: 1.0,
+  // three.js `RE_IndirectSpecular` adds `radiance * singleScattering` sampled from the unoccluded
+  // sky PMREM (getIBLRadiance). Indoors that reflection should show the (dim) room, not the sky;
+  // `material.envMapIntensity` is ignored for scene.environment materials, so scale it in-shader.
+  specularIblScale: Object.freeze({ interior: 0.25, exterior: 0.60 }),
+  // Cycles GI indoors is warmed by the oak floors / walnut / hearth; the bake uses neutral-white
+  // albedo, so re-inject that bounce colour on interior atlases (Blender baseline r/b ≈ 1.87).
+  interiorBounceTint: Object.freeze([1.0, 0.90, 0.78]),
+  dayBoost: Object.freeze({ morning: 0.25, afternoon: 0.18, sunset: 0.28, night: 0.50 }),
+  twilightBoost: Object.freeze({ morning: 0.40, afternoon: 0.40, sunset: 0.45, night: 0.80 }),
   nightExtScale: Object.freeze({ morning: 1.0, afternoon: 1.0, sunset: 0.82, night: 0.48 }),
 });
 
@@ -113,6 +127,9 @@ export function createLightmapSystem({
     uLmInteriorWeight: { value: LIGHTMAP_PHYSICAL_CONFIG.interiorWeight },
     uLmExteriorWeight: { value: LIGHTMAP_PHYSICAL_CONFIG.exteriorWeight },
     uLmIblDampen: { value: LIGHTMAP_PHYSICAL_CONFIG.iblDampenFactor },
+    uLmSpecularIblScale: { value: LIGHTMAP_PHYSICAL_CONFIG.specularIblScale.interior },
+    uLmSpecularIblScaleExt: { value: LIGHTMAP_PHYSICAL_CONFIG.specularIblScale.exterior },
+    uLmInteriorBounceTint: { value: new THREE.Vector3(...LIGHTMAP_PHYSICAL_CONFIG.interiorBounceTint) },
   };
 
   function getOrCreateAtlasState(atlasId) {
@@ -175,37 +192,7 @@ export function createLightmapSystem({
 
     material.onBeforeCompile = (shader, renderer) => {
       if (typeof prevCompile === 'function') prevCompile.call(material, shader, renderer);
-      Object.assign(shader.uniforms, globalUniforms, state.uniforms);
-
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <lightmap_pars_fragment>',
-          `#include <lightmap_pars_fragment>
-          uniform sampler2D uLmDayMap; uniform sampler2D uLmTwilightMap;
-          uniform float uLmDayScale; uniform float uLmTwilightScale;
-          uniform float uLmAtlasLoaded; uniform float uLmIsInterior;
-          uniform float uLmMix; uniform float uLmCutawayScale; uniform float uLmGlobalEnabled;
-          uniform float uLmNightExtScale; uniform float uLmDayBoost; uniform float uLmTwilightBoost;
-          uniform float uLmPiScale; uniform float uLmInteriorWeight; uniform float uLmExteriorWeight;
-          uniform float uLmIblDampen;`
-        )
-        .replace(
-          '#include <lights_fragment_maps>',
-          `#include <lights_fragment_maps>
-          #if defined( USE_LIGHTMAP ) && defined( RE_IndirectDiffuse )
-            if ( uLmAtlasLoaded > 0.5 && uLmGlobalEnabled > 0.5 ) {
-              vec3 _lmDay = texture2D( uLmDayMap, vLightMapUv ).rgb * ( uLmDayScale * uLmDayBoost );
-              vec3 _lmTwi = texture2D( uLmTwilightMap, vLightMapUv ).rgb * ( uLmTwilightScale * uLmTwilightBoost );
-              vec3 _lmGI = mix( _lmDay, _lmTwi, uLmMix );
-              _lmGI *= mix( uLmNightExtScale, 1.0, uLmIsInterior );
-              vec3 _lmIrradiance = _lmGI * uLmPiScale;
-              float _lmCut = mix( 1.0, uLmCutawayScale, uLmIsInterior );
-              float _lmW = mix( uLmExteriorWeight, uLmInteriorWeight, uLmIsInterior ) * _lmCut;
-              irradiance = irradiance * ( 1.0 - _lmW ) + _lmIrradiance * _lmW;
-              iblIrradiance *= ( 1.0 - _lmW * uLmIblDampen );
-            }
-          #endif`
-        );
+      injectLightmapShader(shader, { ...globalUniforms, ...state.uniforms });
     };
 
     material.needsUpdate = true;

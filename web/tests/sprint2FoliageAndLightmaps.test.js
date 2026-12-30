@@ -240,7 +240,13 @@ test('lightmapSystem enforces flipY=false, maps timeOfDay mix, cutaway attenuati
   const sunsetParams = resolveLightmapIrradianceParams('sunset');
   const aftParams = resolveLightmapIrradianceParams('afternoon');
   assert.ok(sunsetParams.twilightBoost > aftParams.twilightBoost, 'Sunset must boost warm twilight GI');
-  assert.ok(aftParams.dayBoost >= 1.15 && aftParams.dayBoost <= 1.35, 'Afternoon day boost must match Sprint 1 brightness');
+  // Sunfall S2: the neutral-white bake runs hotter than Cycles' own GI, so day gain is a
+  // calibration factor < 1 (Blender same-pose baseline, living median luma 0.24 vs 0.243).
+  assert.ok(aftParams.dayBoost > 0.1 && aftParams.dayBoost < 0.5, 'Afternoon day gain must stay in the calibrated band');
+  assert.equal(LIGHTMAP_PHYSICAL_CONFIG.interiorWeight, 1.0, 'interior GI must come from the baked room, not unoccluded IBL');
+  assert.equal(shader.uniforms.uLmInteriorWeight.value, LIGHTMAP_PHYSICAL_CONFIG.interiorWeight);
+  assert.ok(shader.fragmentShader.includes('uLmSpecularIblScale'), 'unoccluded sky specular must be scaled for lightmapped surfaces');
+  assert.ok(shader.fragmentShader.includes('uLmInteriorBounceTint'), 'interior bounce colour must be re-injected after the neutral bake');
 
   const stats = await lm.loadAll();
   assert.equal(stats.loaded, 1);

@@ -6,11 +6,13 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { N8AOPass } from 'n8ao';
+import { DISPLAY_LOOK_CONFIG, DISPLAY_LOOK_SHADER } from './displayLook.js';
 
 export const POST_PROCESSING_CONFIG = Object.freeze({
   toneMapping: THREE.AgXToneMapping,
   outputColorSpace: THREE.SRGBColorSpace,
-  defaultExposure: 1.16,
+  // Sunfall S2: matches TIMES_OF_DAY.afternoon.exposure (Blender AgX preset is -0.20 EV).
+  defaultExposure: 0.87,
   maxMsaaSamples: 4,
   bloom: Object.freeze({
     threshold: 0.98,
@@ -22,10 +24,13 @@ export const POST_PROCESSING_CONFIG = Object.freeze({
     vignetteSoftness: 0.64,
     highlightTint: Object.freeze([1.018, 1.005, 0.984]),
     shadowTint: Object.freeze([0.99, 0.992, 1.005]),
-    contrast: 1.02,
+    contrast: 1.0,
     saturation: 1.04,
     ditherStrength: 1.0 / 255.0,
   }),
+  // Sunfall S2: display-space look approximating Blender's `AgX - Medium High Contrast`
+  // (numbers probed via PyOpenColorIO, see displayLook.js). three.js ships only the AgX base sigmoid.
+  look: DISPLAY_LOOK_CONFIG,
   n8ao: Object.freeze({
     aoRadius: 1.15,
     distanceFalloff: 0.85,
@@ -187,6 +192,7 @@ export const FILMIC_GRADE_SHADER = {
  * - High-threshold UnrealBloomPass (emissives & sun glints only)
  * - Filmic split-tone / vignette / anti-banding ShaderPass
  * - OutputPass (AgX tone mapping + sRGB encoding)
+ * - DisplayLookShader (AgX Medium-High-Contrast-like S-curve, sRGB domain)
  * - SMAAPass strictly after OutputPass when depth-buffered N8AO is active (operates in sRGB [0,1])
  */
 export function createPostProcessingPipeline({
@@ -248,6 +254,9 @@ export function createPostProcessingPipeline({
   const outputPass = new OutputPass();
   composer.addPass(outputPass);
 
+  const displayLookPass = new ShaderPass(DISPLAY_LOOK_SHADER);
+  composer.addPass(displayLookPass);
+
   if (n8aoPass) {
     smaaPass = new SMAAPass(rtWidth, rtHeight);
     composer.addPass(smaaPass);
@@ -272,6 +281,7 @@ export function createPostProcessingPipeline({
     bloomPass.dispose();
     filmicGradePass.dispose?.();
     outputPass.dispose();
+    displayLookPass.dispose?.();
     composer.dispose();
     renderTarget.dispose();
   }
@@ -284,6 +294,7 @@ export function createPostProcessingPipeline({
     bloomPass,
     filmicGradePass,
     outputPass,
+    displayLookPass,
     msaaSamples: samples,
     hasAO: Boolean(n8aoPass),
     setSize,

@@ -23,9 +23,11 @@ export const ARCH_GLASS_CONFIG = Object.freeze({
   specularIntensity: 0.9,
   roughness: 0.055,
   metalness: 0.0,
-  opacity: 0.22,
-  envMapIntensity: 2.0,
-  clearcoat: 1.0,
+  // Sunfall S1: near-invisible glazing. 0.22 opacity + 2.0 env + clearcoat 1.0 read as frosted
+  // film (red pavilion -> pale pink, trees -> white) versus the Blender Cycles reference.
+  opacity: 0.06,
+  envMapIntensity: 0.75,
+  clearcoat: 0.0,
   clearcoatRoughness: 0.04,
 });
 

@@ -2,6 +2,11 @@
  * 4 Bright, Sunlit, Radically Distinct Architectural Styles
  * Each card switches Roof Geometry + Exterior Wall Cladding + 3D Window Style +
  * 3D Ground Lamps & Kelvin Color Temp + Terrace/Deck/Paving/Pavilion/Water + Driveway.
+ *
+ * Sunfall S4: `jiangnan` (the default style) ships NO `materials` overrides on purpose, so the
+ * default look is exactly the Blender-authored GLB (baseColorFactor tint + roughness + maps).
+ * The other three styles remain full recolours; switching back to jiangnan restores the GLB
+ * values captured at load time (see paletteApplier `restoreBase`).
  */
 export const DEFAULT_ESTATE_STYLE = 'jiangnan';
 
@@ -36,17 +41,10 @@ export const ESTATE_STYLES = {
     roofCollectionKey: 'roofJiangnan',
     styleCollectionKey: 'styleJiangnan',
     swatches: ['#ffffff', '#9eb2c4', '#a62e24'],
-    wallMapSource: 'plaster', deckMapSource: 'teak', paverMapSource: 'stone_path',
-    roofMetalMapSource: 'none', pavilionUsesSlateMap: true,
     lampColor: '#ffad54', coveColor: '#ffbc6e', artLakeColor: 0x11606e,
     carportGlass: { color: '#5c6b78', opacity: 0.44, roughness: 0.12 },
-    materials: expandMaterials([
-      ['#ffffff', 0.74], ['#788898', 0.44, 0.42], '#bcccd9', ['#82909e', 0.72], ['#4c525a', 0.36, 0.60],
-      '#b8c8d8', ['#a62e24', 0.30], ['#d4b08c', 0.70], '#dfa97c', '#b58c68',
-      '#e6d8c4', ['#9fb6c8', 0.72], ['#788490', 0.82], '#8a949c', ['#c4ccd4', 0.68],
-      ['#ebe9e2', 0.56], ['#f5f4f0', 0.24], ['#d4d8dc', 0.42], ['#e8e6e0', 0.90],
-      '#f2efe8', '#7b9990', '#a84a3c', '#58626e',
-    ]),
+    // No `materials` / *MapSource overrides: GLB source materials as authored in Blender (S4).
+    materials: {},
   },
   nordic: {
     label: '北欧森居 · 墨松焦木',

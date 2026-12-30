@@ -51,7 +51,11 @@ function makeMockTextureLoader() {
 test('postProcessing enforces AgX, WebGL2-only N8AO, SMAAPass after OutputPass, and warm calibrated defaults', () => {
   assert.equal(POST_PROCESSING_CONFIG.toneMapping, THREE.AgXToneMapping);
   assert.equal(POST_PROCESSING_CONFIG.outputColorSpace, THREE.SRGBColorSpace);
-  assert.ok(POST_PROCESSING_CONFIG.defaultExposure >= 1.14, 'AgX daylight exposure must keep sunlit plaster crisp white');
+  // Sunfall S2: exposure mirrors the Blender AgX preset (-0.20 EV => 0.87) and equals the runtime
+  // afternoon atmosphere so the first frame before `applyAtmosphere` matches the calibrated look.
+  assert.ok(Math.abs(POST_PROCESSING_CONFIG.defaultExposure - 2 ** -0.2) < 0.01, 'AgX exposure must mirror the Blender preset (-0.20 EV)');
+  assert.equal(POST_PROCESSING_CONFIG.defaultExposure, composeAtmosphere({ timeOfDay: 'afternoon' }).exposure);
+  assert.ok(POST_PROCESSING_CONFIG.look.contrast > 1 && POST_PROCESSING_CONFIG.look.contrast < 1.3, 'display look approximates AgX Medium High Contrast');
   assert.ok(POST_PROCESSING_CONFIG.bloom.threshold >= 0.92, 'bloom threshold must avoid milky white wall glow');
   assert.ok(POST_PROCESSING_CONFIG.bloom.strength >= 0.15 && POST_PROCESSING_CONFIG.bloom.strength <= 0.35);
   assert.equal(POST_PROCESSING_CONFIG.n8ao.gammaCorrection, false, 'OutputPass owns tone mapping & sRGB transfer');
@@ -69,11 +73,13 @@ test('postProcessing enforces AgX, WebGL2-only N8AO, SMAAPass after OutputPass, 
   assert.equal(supportsN8AO({ capabilities: { isWebGL2: false }, extensions: { get: () => ({}) } }), false);
   assert.equal(supportsN8AO(null), false);
 
-  // Verify SMAAPass is added strictly after OutputPass in postProcessing.js
+  // Verify pass order: OutputPass -> DisplayLookShader (sRGB-domain AgX look) -> SMAAPass
   const src = fs.readFileSync(path.resolve(__dirname, '../src/engine/postProcessing.js'), 'utf8');
   const outputIdx = src.indexOf('composer.addPass(outputPass)');
+  const lookIdx = src.indexOf('composer.addPass(displayLookPass)');
   const smaaIdx = src.indexOf('composer.addPass(smaaPass)');
-  assert.ok(outputIdx > 0 && smaaIdx > outputIdx, 'SMAAPass must be added strictly after OutputPass');
+  assert.ok(outputIdx > 0 && lookIdx > outputIdx, 'DisplayLookShader must run strictly after OutputPass (sRGB domain)');
+  assert.ok(smaaIdx > lookIdx, 'SMAAPass must be added strictly after OutputPass and the display look');
 
   assert.ok(FILMIC_GRADE_SHADER.uniforms.uVignetteIntensity.value > 0);
   assert.ok(FILMIC_GRADE_SHADER.fragmentShader.includes('ignDither'));

@@ -214,9 +214,13 @@ test('stone & marble materials track palette color and roughness across style sw
   };
   const stoneKeys = Object.keys(stoneMeshes);
   const styles = ['jiangnan', 'nordic', 'tuscan', 'modern'];
-
-  // Every style must define every stone/marble slot, or switching styles leaves stale colors.
-  for (const style of styles) {
+  // Sunfall S4: jiangnan is the GLB-base style (no overrides); the others must define every slot.
+  const baseState = Object.fromEntries(stoneKeys.map((key) => [key, {
+    color: stoneMeshes[key].material.color.getHexString(),
+    roughness: stoneMeshes[key].material.roughness,
+  }]));
+  assert.deepEqual(ESTATE_STYLES.jiangnan.materials, {}, 'jiangnan must not override GLB materials');
+  for (const style of styles.filter((s) => s !== 'jiangnan')) {
     for (const key of stoneKeys) {
       const spec = ESTATE_STYLES[style].materials[key];
       assert.ok(spec, `${style} palette is missing ${key}`);
@@ -230,9 +234,11 @@ test('stone & marble materials track palette color and roughness across style sw
     fx.applyColorPalette(style, clearSpring, false);
     for (const key of stoneKeys) {
       const spec = ESTATE_STYLES[style].materials[key];
+      const expColor = spec ? spec.color.slice(1) : baseState[key].color;
+      const expRoughness = spec ? spec.roughness : baseState[key].roughness;
       const mat = stoneMeshes[key].material;
-      assert.equal(mat.color.getHexString(), spec.color.slice(1), `${key} color after switching to ${style}`);
-      assert.equal(mat.roughness, spec.roughness, `${key} roughness after switching to ${style}`);
+      assert.equal(mat.color.getHexString(), expColor, `${key} color after switching to ${style}`);
+      assert.equal(mat.roughness, expRoughness, `${key} roughness after switching to ${style}`);
       // Stone maps are never swapped by style (only plaster/deck/paver/roof/pavilion swap maps).
       assert.equal(mat.map, key === 'MarbleWhite' ? marbleTex : graniteTex, `${key} map must persist`);
     }
@@ -280,10 +286,15 @@ test('entry/courtyard pavers swap stone_path vs granite maps per style while asp
   };
   const asphaltMesh = drivewayKeys.AsphaltRoad;
   const styles = Object.keys(ESTATE_STYLES);
+  const baseDriveway = Object.fromEntries(Object.entries(drivewayKeys).map(([key, mesh]) => [key, {
+    color: mesh.material.color.getHexString(),
+    roughness: mesh.material.roughness,
+  }]));
 
-  // Every style must define the driveway material slots and a registered paverMapSource.
+  // Overriding styles must define the driveway material slots and a registered paverMapSource;
+  // jiangnan (GLB base) deliberately defines neither.
   const sources = new Set();
-  for (const style of styles) {
+  for (const style of styles.filter((s) => s !== 'jiangnan')) {
     const cfg = ESTATE_STYLES[style];
     assert.ok(['stone_path', 'granite'].includes(cfg.paverMapSource), `${style}.paverMapSource must be a bundle slot`);
     sources.add(cfg.paverMapSource);
@@ -296,8 +307,9 @@ test('entry/courtyard pavers swap stone_path vs granite maps per style while asp
     assert.equal(typeof cfg.materials.AsphaltRoad.roughness, 'number', `${style}.AsphaltRoad must define roughness`);
   }
   assert.equal(sources.size, 2, 'paverMapSource must span both stone_path and granite');
+  assert.equal(ESTATE_STYLES.jiangnan.paverMapSource, undefined, 'jiangnan must not swap GLB maps');
 
-  // Paver texture swap follows paverMapSource (stone_path for jiangnan/tuscan, granite for nordic/modern).
+  // Paver texture: jiangnan restores the GLB map (stone_path here), nordic/modern swap granite, tuscan stone_path.
   fx.applyColorPalette('jiangnan', clearSpring, false);
   assert.equal(paverMesh.material.map, stonePathTex);
   fx.applyColorPalette('nordic', clearSpring, false);
@@ -306,6 +318,8 @@ test('entry/courtyard pavers swap stone_path vs granite maps per style while asp
   assert.equal(paverMesh.material.map, stonePathTex);
   fx.applyColorPalette('modern', clearSpring, false);
   assert.equal(paverMesh.material.map, graniteTex);
+  fx.applyColorPalette('jiangnan', clearSpring, false);
+  assert.equal(paverMesh.material.map, stonePathTex, 'switching back to jiangnan must restore the GLB paver map');
   // PlinthGranite keeps its own granite map; it is only the *source* of the granite bundle.
   assert.equal(plinthMesh.material.map, graniteTex);
 
@@ -316,10 +330,11 @@ test('entry/courtyard pavers swap stone_path vs granite maps per style while asp
     const mats = ESTATE_STYLES[style].materials;
     fx.applyColorPalette(style, clearSpring, false);
     for (const [key, mesh] of Object.entries(drivewayKeys)) {
-      assert.equal(mesh.material.color.getHexString(), mats[key].color.slice(1), `${key} color after switching to ${style}`);
+      const expColor = mats[key] ? mats[key].color.slice(1) : baseDriveway[key].color;
+      assert.equal(mesh.material.color.getHexString(), expColor, `${key} color after switching to ${style}`);
     }
-    assert.equal(paverMesh.material.roughness, mats.BluestonePaver.roughness);
-    assert.equal(asphaltMesh.material.roughness, mats.AsphaltRoad.roughness);
+    assert.equal(paverMesh.material.roughness, mats.BluestonePaver ? mats.BluestonePaver.roughness : baseDriveway.BluestonePaver.roughness);
+    assert.equal(asphaltMesh.material.roughness, mats.AsphaltRoad ? mats.AsphaltRoad.roughness : baseDriveway.AsphaltRoad.roughness);
     seenPaver.add(paverMesh.material.color.getHexString());
     seenAsphalt.add(asphaltMesh.material.color.getHexString());
   }
@@ -373,9 +388,10 @@ test('style-specific trims track palette properties and nordic/modern stay disti
   assert.equal(champagneMesh.material.metalness, modernMetalSpec.metalness);
   assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.modern.materials.RoofRidgeDark.roughness);
 
-  // 3. RoofRidgeDark restores style-specific roughness when switching back to jiangnan/tuscan
+  // 3. RoofRidgeDark restores GLB roughness on jiangnan (base style) and style roughness on tuscan
   fx.applyColorPalette('jiangnan', clearSpring, false);
-  assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.jiangnan.materials.RoofRidgeDark.roughness);
+  assert.equal(ridgeMesh.material.roughness, 0.72, 'jiangnan must restore the GLB-origin roughness');
+  assert.equal(ridgeMesh.material.color.getHexString(), '82909e', 'jiangnan must restore the GLB-origin color');
   fx.applyColorPalette('tuscan', clearSpring, false);
   assert.equal(ridgeMesh.material.roughness, ESTATE_STYLES.tuscan.materials.RoofRidgeDark.roughness);
 

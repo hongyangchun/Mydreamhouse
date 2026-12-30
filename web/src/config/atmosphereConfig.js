@@ -20,32 +20,37 @@ export const WEATHERS = {
   snow: { label: '飘雪', shortLabel: '雪' },
 };
 
+// Sunfall S2 calibration (Blender Cycles same-pose baseline, renders/sunfall_phase2a/README.md):
+// `sunIntensity` / `envIntensity` / `exposure` now mirror the Blender `_LIGHTING_PRESETS`
+// (sun W/m2, HDRI strength, view exposure) 1:1 so sunlit exteriors and the sky read the same.
+// `hemiIntensity` is a non-physical unoccluded fill; the baked GI lightmap carries interior
+// indirect light, so the fill is only a token against pitch-black unlit backsides.
 export const TIMES_OF_DAY = {
   morning: {
-    label: '清晨', bg: '#cddce8', fogColor: '#d4e0e9', fogDensity: 0.0028,
-    sunPos: [32, 18, -16], sunColor: '#ffe7c4', sunIntensity: 2.05, hemiIntensity: 0.72,
-    envIntensity: 0.92, practicalMult: 0.50, exposure: 1.12, bloomStrength: 0.21,
+    label: '清晨', bg: '#cddce8', fogColor: '#d4e0e9', fogDensity: 0.0011,
+    sunPos: [32, 18, -16], sunColor: '#ffe7c4', sunIntensity: 2.6, hemiIntensity: 0.03,
+    envIntensity: 1.05, practicalMult: 0.50, exposure: 0.93, bloomStrength: 0.21,
     waterColor: 0x0e4652, fastWaterColor: 0x0f525c, hdriFile: 'morning',
     showHdriBackground: true, fireEmissive: 2.8, lampEmissive: 1.4,
   },
   afternoon: {
-    label: '午后', bg: '#b9d4ea', fogColor: '#c4d8e6', fogDensity: 0.0020,
-    sunPos: [-26, 38, 24], sunColor: '#fff5e2', sunIntensity: 2.6, hemiIntensity: 0.68,
-    envIntensity: 1.0, practicalMult: 0.16, exposure: 1.16, bloomStrength: 0.19,
+    label: '午后', bg: '#b9d4ea', fogColor: '#c4d8e6', fogDensity: 0.0010,
+    sunPos: [-26, 38, 24], sunColor: '#fff5e2', sunIntensity: 3.8, hemiIntensity: 0.03,
+    envIntensity: 1.15, practicalMult: 0.16, exposure: 0.87, bloomStrength: 0.19,
     waterColor: 0x0a3c48, fastWaterColor: 0x0e4d57, hdriFile: 'afternoon',
     showHdriBackground: true, fireEmissive: 2.8, lampEmissive: 0.7,
   },
   sunset: {
-    label: '黄昏', bg: '#ca9874', fogColor: '#c49272', fogDensity: 0.0028,
-    sunPos: [-44, 11, 14], sunColor: '#ff9842', sunIntensity: 2.05, hemiIntensity: 0.48,
-    envIntensity: 0.88, practicalMult: 1.30, exposure: 1.08, bloomStrength: 0.26,
+    label: '黄昏', bg: '#ca9874', fogColor: '#c49272', fogDensity: 0.0011,
+    sunPos: [-44, 11, 14], sunColor: '#ff9842', sunIntensity: 3.2, hemiIntensity: 0.03,
+    envIntensity: 0.90, practicalMult: 1.30, exposure: 0.97, bloomStrength: 0.26,
     waterColor: 0x0b2c36, fastWaterColor: 0x0e4d57, hdriFile: 'sunset',
     showHdriBackground: true, fireEmissive: 4.4, lampEmissive: 3.1,
   },
   night: {
     label: '星夜', bg: '#070e1e', fogColor: '#091224', fogDensity: 0.0034,
-    sunPos: [30, 32, -26], sunColor: '#6d8fd8', sunIntensity: 0.46, hemiIntensity: 0.24,
-    envIntensity: 0.26, practicalMult: 2.20, exposure: 1.06, bloomStrength: 0.30,
+    sunPos: [30, 32, -26], sunColor: '#6d8fd8', sunIntensity: 0.46, hemiIntensity: 0.12,
+    envIntensity: 0.26, practicalMult: 2.20, exposure: 0.92, bloomStrength: 0.30,
     waterColor: 0x04131e, fastWaterColor: 0x062028, hdriFile: 'sunset',
     showHdriBackground: false, fireEmissive: 4.5, lampEmissive: 3.9,
   },
