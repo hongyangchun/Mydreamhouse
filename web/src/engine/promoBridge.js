@@ -79,5 +79,26 @@ export function installPromoBridge({
     },
     renderOnly: () => engine.render(),
     getDecorationReport: () => getSceneHandle()?.decorationReport || null,
+    getPerfStats: () => {
+      let visibleMeshes = 0;
+      let mergedBatches = 0;
+      let triangles = 0;
+      engine.scene.traverse((o) => {
+        if (!o.isMesh || !o.visible || !o.geometry) return;
+        visibleMeshes += 1;
+        if (o.name.startsWith('Merged_')) mergedBatches += 1;
+        const g = o.geometry;
+        const count = o.isInstancedMesh ? o.count : 1;
+        const tris = g.index ? g.index.count / 3 : (g.attributes.position?.count || 0) / 3;
+        triangles += Math.round(tris * count);
+      });
+      return {
+        visibleMeshes,
+        mergedBatches,
+        triangles,
+        geometries: engine.renderer.info.memory.geometries,
+        textures: engine.renderer.info.memory.textures,
+      };
+    },
   };
 }

@@ -3,6 +3,7 @@ import { NODE_NAMES } from '../config/sceneContract.js';
 import { createPaletteApplier } from './paletteApplier.js';
 import { createSeasonalBotany } from './seasonalBotany.js';
 import { applySurfaceEnhancements } from './macroNoise.js';
+import { applySurfaceMicroDetail } from './surfaceDetail.js';
 import { createFoliageSystem } from './foliageSystem.js';
 import { createLightmapSystem } from './lightmapSystem.js';
 import { createHearthSystem } from './hearthFlames.js';
@@ -22,15 +23,15 @@ const NON_WATER_TOKENS = ['Foam', 'Stream', 'Weir'];
 const hasAny = (name, tokens) => tokens.some((t) => name.includes(t));
 
 export const ARCH_GLASS_CONFIG = Object.freeze({
-  color: '#c8dde2',
+  color: '#9eb6be',
   ior: 1.5,
-  specularIntensity: 0.9,
-  roughness: 0.055,
+  specularIntensity: 0.22,
+  roughness: 0.035,
   metalness: 0.0,
-  // Sunfall S1: near-invisible glazing. 0.22 opacity + 2.0 env + clearcoat 1.0 read as frosted
-  // film (red pavilion -> pale pink, trees -> white) versus the Blender Cycles reference.
-  opacity: 0.06,
-  envMapIntensity: 0.75,
+  // Phase 4A: clear low-iron glazing — keeps crisp subtle reflections without adding
+  // a bright outdoor-sky milk veil across interior windows (treehouse_study, lakeside_dining).
+  opacity: 0.022,
+  envMapIntensity: 0.055,
   clearcoat: 0.0,
   clearcoatRoughness: 0.04,
 });
@@ -49,6 +50,7 @@ function upgradePhysicalGlass(sourceMat, glassCache) {
     envMapIntensity: ARCH_GLASS_CONFIG.envMapIntensity,
     clearcoat: ARCH_GLASS_CONFIG.clearcoat,
     clearcoatRoughness: ARCH_GLASS_CONFIG.clearcoatRoughness,
+    fog: false,
     depthWrite: false,
     side: sourceMat.side ?? THREE.FrontSide,
   });
@@ -79,6 +81,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   });
   const lightmapSystem = createLightmapSystem({ textureLoader });
   const hearth = createHearthSystem();
+  let onsenUpdater = null;
 
   const clayMaterial = new THREE.MeshStandardMaterial({ color: '#88857f', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
   const foliageClayCache = new Map();
@@ -188,6 +191,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
         rainWetMaterials.set(activeMat, activeMat.roughness);
       }
       applySurfaceEnhancements(activeMat, { enableHeightFog: true });
+      applySurfaceMicroDetail(activeMat, { hasLightmap: Boolean(atlasId) });
       if (atlasId) lightmapSystem.attachLightmapShader(activeMat, atlasId);
       // After the atlas clone (Material.copy drops onBeforeCompile): seamless weave on curved cushions.
       if (isFabricMaterial(activeMat)) applyFabricTriplanarNormal(activeMat);
@@ -259,6 +263,7 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
   function updateWater(dt, prefersReducedMotion) {
     foliageSystem.update(dt, prefersReducedMotion);
     hearth.update(dt, prefersReducedMotion);
+    onsenUpdater?.(dt, prefersReducedMotion);
     if (prefersReducedMotion) return;
     for (let i = 0; i < threeWaterObjects.length; i++) {
       const time = threeWaterObjects[i].material?.uniforms?.time;
@@ -279,9 +284,11 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     }
   }
 
-  /** Sunfall 2B: contact shadows + living-room props, called by sceneLoader before static batching. */
+  /** Sunfall 2B + Phase 4A: furniture upgrades, understory, props, contact shadows before static batching. */
   function decorateScene(ctx) {
-    return decorateLivingScene(ctx);
+    const res = decorateLivingScene({ ...ctx, scene });
+    onsenUpdater = res.onsenUpdater || null;
+    return res.report;
   }
 
   return {

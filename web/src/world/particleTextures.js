@@ -41,3 +41,34 @@ export function createFeatheredMistTexture(rgb = '246, 249, 252') {
   tex.needsUpdate = true;
   return tex;
 }
+
+/**
+ * Crisp asymmetric heart-notched sakura petal texture (avoids blurry round snow-dot petals).
+ */
+export function createSakuraPetalTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.save();
+  ctx.translate(32, 34);
+  ctx.rotate(-0.32);
+  ctx.beginPath();
+  ctx.moveTo(0, 20);
+  ctx.bezierCurveTo(-18, 12, -22, -10, -8, -22);
+  ctx.quadraticCurveTo(-2, -14, 0, -11);
+  ctx.quadraticCurveTo(3, -15, 10, -21);
+  ctx.bezierCurveTo(22, -8, 16, 13, 0, 20);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, 20, 0, -22);
+  grad.addColorStop(0.0, 'rgba(232, 128, 164, 0.96)');
+  grad.addColorStop(0.45, 'rgba(252, 188, 212, 0.96)');
+  grad.addColorStop(1.0, 'rgba(255, 226, 236, 0.94)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}

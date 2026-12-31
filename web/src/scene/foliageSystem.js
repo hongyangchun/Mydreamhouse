@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
+import { injectFoliageShader } from './foliageShader.js';
 
-const makeSpecies = (key, tokens, translucencyColor, translucencyStrength, wrapAmount, windAmp, windFreq) =>
+const makeSpecies = (key, tokens, translucencyColor, translucencyStrength, wrapAmount, windAmp, windFreq, iblMin, iblMax) =>
   Object.freeze({
     key, tokens: Object.freeze(tokens), translucencyColor: Object.freeze(translucencyColor),
-    translucencyStrength, wrapAmount, windAmp, windFreq,
+    translucencyStrength, wrapAmount, windAmp, windFreq, iblMin, iblMax,
   });
 
 export const FOLIAGE_SPECIES_PROFILES = Object.freeze({
-  cherry: makeSpecies('cherry', ['FoliageCherryBlossom', 'FoliageCherryDeep'], [0.98, 0.44, 0.60], 0.44, 0.46, 0.052, 1.45),
-  maple: makeSpecies('maple', ['FoliageMaple'], [1.0, 0.36, 0.14], 0.66, 0.54, 0.044, 1.55),
-  bamboo: makeSpecies('bamboo', ['FoliageBamboo'], [0.70, 0.96, 0.38], 0.58, 0.50, 0.072, 1.85),
-  pine: makeSpecies('pine', ['FoliagePine'], [0.46, 0.78, 0.34], 0.44, 0.46, 0.030, 1.25),
-  wisteria: makeSpecies('wisteria', ['FoliageWisteriaBlossom', 'FoliageWisteriaDeep'], [0.84, 0.62, 1.0], 0.60, 0.54, 0.068, 1.50),
-  broadleaf: makeSpecies('broadleaf', ['FoliageCamphor', 'FoliageZelkova', 'FoliageBirch', 'FoliageWisteriaLeaf'], [0.60, 0.88, 0.36], 0.52, 0.48, 0.042, 1.35),
+  cherry: makeSpecies('cherry', ['FoliageCherryBlossom', 'FoliageCherryDeep'], [0.98, 0.44, 0.60], 0.36, 0.42, 0.052, 1.45, 0.42, 0.72),
+  maple: makeSpecies('maple', ['FoliageMaple'], [1.0, 0.36, 0.14], 0.48, 0.44, 0.044, 1.55, 0.28, 0.54),
+  bamboo: makeSpecies('bamboo', ['FoliageBamboo'], [0.70, 0.96, 0.38], 0.42, 0.42, 0.072, 1.85, 0.26, 0.50),
+  pine: makeSpecies('pine', ['FoliagePine'], [0.46, 0.78, 0.34], 0.30, 0.36, 0.030, 1.25, 0.22, 0.44),
+  wisteria: makeSpecies('wisteria', ['FoliageWisteriaBlossom', 'FoliageWisteriaDeep'], [0.84, 0.62, 1.0], 0.44, 0.46, 0.068, 1.50, 0.40, 0.68),
+  broadleaf: makeSpecies('broadleaf', ['FoliageCamphor', 'FoliageZelkova', 'FoliageBirch', 'FoliageWisteriaLeaf'], [0.60, 0.88, 0.36], 0.38, 0.40, 0.042, 1.35, 0.24, 0.48),
 });
 
 export const SEASON_TRANSLUCENCY_COLORS = Object.freeze({
@@ -78,11 +79,14 @@ export function enhanceFoliageMaterial(material, sharedUniforms) {
   const profile = resolveFoliageProfile(material.name || '');
   const cacheKey = buildFoliageCacheKey(profile);
 
+  const isBlossom = profile.key === 'cherry' || profile.key === 'wisteria';
   Object.assign(material, {
     alphaTest: 0.42, transparent: false, depthWrite: true, side: THREE.DoubleSide,
-    roughness: profile.key === 'cherry' || profile.key === 'wisteria' ? 0.72 : 0.78, metalness: 0.0,
+    roughness: isBlossom ? 0.80 : 0.86, metalness: 0.0,
+    envMapIntensity: isBlossom ? 0.55 : 0.36,
   });
-  if (material.normalScale) material.normalScale.set(0.75, 0.75);
+  if (typeof material.specularIntensity === 'number') material.specularIntensity = isBlossom ? 0.22 : 0.16;
+  if (material.normalScale) material.normalScale.set(0.88, 0.88);
 
   const prevCompile = material.onBeforeCompile;
   const hasCustomKey = typeof material.customProgramCacheKey === 'function'
@@ -99,7 +103,7 @@ export function enhanceFoliageMaterial(material, sharedUniforms) {
     || { value: new THREE.Color(...profile.translucencyColor) };
   material.onBeforeCompile = (shader, renderer) => {
     if (typeof prevCompile === 'function') prevCompile.call(material, shader, renderer);
-    Object.assign(shader.uniforms, {
+    injectFoliageShader(shader, {
       uFoliageTime: sharedUniforms.uFoliageTime,
       uFoliageWindStrength: sharedUniforms.uFoliageWindStrength,
       uFoliageSunDir: sharedUniforms.uFoliageSunDir,
@@ -110,64 +114,10 @@ export function enhanceFoliageMaterial(material, sharedUniforms) {
       uWrapAmount: { value: profile.wrapAmount },
       uTranslucencyColor: transUniform,
       uTranslucencyStrength: { value: profile.translucencyStrength },
+      uFolIblMin: { value: profile.iblMin },
+      uFolIblMax: { value: profile.iblMax },
+      uFolIsBlossom: { value: isBlossom ? 1.0 : 0.0 },
     });
-
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>
-        uniform float uFoliageTime; uniform float uFoliageWindStrength;
-        uniform float uWindAmp; uniform float uWindFreq;
-        varying vec3 vFoliageWorldPos; varying vec3 vFoliageWorldNormal;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec4 _folWp = vec4( transformed, 1.0 );
-        #ifdef USE_INSTANCING
-          _folWp = instanceMatrix * _folWp;
-        #endif
-        _folWp = modelMatrix * _folWp;
-        float _folAnchor = smoothstep( 0.45, 3.6, _folWp.y );
-        float _folPhase = _folWp.x * 0.42 + _folWp.z * 0.37 + _folWp.y * 0.25;
-        float _folSway = sin( uFoliageTime * uWindFreq + _folPhase );
-        float _folFlutter = sin( uFoliageTime * uWindFreq * 2.35 + _folPhase * 2.1 ) * 0.32;
-        float _folDisp = ( _folSway + _folFlutter ) * uWindAmp * uFoliageWindStrength * _folAnchor;
-        transformed.x += _folDisp;
-        transformed.z += _folDisp * 0.65;
-        transformed.y += abs( _folFlutter ) * uWindAmp * 0.28 * uFoliageWindStrength * _folAnchor;`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
-        vec4 _folWpOut = vec4( transformed, 1.0 );
-        #ifdef USE_INSTANCING
-          _folWpOut = instanceMatrix * _folWpOut;
-        #endif
-        _folWpOut = modelMatrix * _folWpOut;
-        vFoliageWorldPos = _folWpOut.xyz;
-        mat3 _folNMat = mat3( modelMatrix );
-        #ifdef USE_INSTANCING
-          _folNMat = _folNMat * mat3( instanceMatrix );
-        #endif
-        vFoliageWorldNormal = normalize( _folNMat * objectNormal );`);
-
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-        uniform vec3 uFoliageSunDir; uniform vec3 uFoliageSunColor; uniform float uFoliageSunIntensity;
-        uniform float uWrapAmount; uniform vec3 uTranslucencyColor; uniform float uTranslucencyStrength;
-        varying vec3 vFoliageWorldPos; varying vec3 vFoliageWorldNormal;`)
-      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        #if defined( DOUBLE_SIDED ) && ! defined( FLAT_SHADED )
-          normal = normalize( vNormal );
-          nonPerturbedNormal = normal;
-          #if defined( USE_NORMALMAP_TANGENTSPACE )
-            tbn[2] = normal;
-          #endif
-        #endif`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        vec3 _fN = normalize( vFoliageWorldNormal );
-        vec3 _fL = normalize( uFoliageSunDir );
-        vec3 _fV = normalize( cameraPosition - vFoliageWorldPos );
-        float _fNoL = dot( _fN, _fL );
-        float _fWrap = clamp( ( _fNoL + uWrapAmount ) / ( 1.0 + uWrapAmount ), 0.0, 1.0 );
-        float _fBack = pow( clamp( dot( _fV, -normalize( _fL + _fN * 0.38 ) ), 0.0, 1.0 ), 2.6 );
-        float _fShoulder = 1.0 - 0.42 * max( _fNoL, 0.0 );
-        float _fRim = ( 0.18 * _fWrap + 0.82 * _fBack ) * _fShoulder;
-        reflectedLight.directDiffuse += diffuseColor.rgb * uTranslucencyColor * uFoliageSunColor * uFoliageSunIntensity * uTranslucencyStrength * _fRim * 0.52;
-        reflectedLight.indirectDiffuse += diffuseColor.rgb * uTranslucencyColor * ( 0.06 + 0.12 * _fWrap ) * _fShoulder * uFoliageSunIntensity;`);
   };
 
   material.needsUpdate = true;

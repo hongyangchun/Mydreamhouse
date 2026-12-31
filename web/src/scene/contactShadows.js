@@ -19,6 +19,25 @@ export const CONTACT_SHADOW_RULES = Object.freeze([
   { token: 'Fireplace_HearthPlinth', softness: 0.09, opacity: 0.5, inset: 0.0 },
   { token: 'Fireplace_ToolBase', softness: 0.1, opacity: 0.42, inset: -0.04 },
   { token: 'Living_Rug', softness: 0.13, opacity: 0.28, inset: 0.0 },
+  // Phase 4A: hero room furniture & tabletop contact grounding
+  { token: 'Treehouse_DeskCraft', softness: 0.18, opacity: 0.42, inset: -0.06, collection: 'Treehouse' },
+  { token: 'Treehouse_Chair_Craft', softness: 0.16, opacity: 0.40, inset: -0.05, collection: 'Treehouse' },
+  { token: 'Book_Treehouse_Cover', softness: 0.045, opacity: 0.44, inset: 0.0, collection: 'Treehouse' },
+  { token: 'Cup_Treehouse_Coaster', softness: 0.032, opacity: 0.46, inset: 0.0, collection: 'Treehouse' },
+  { token: 'Dining_Leg_N', softness: 0.18, opacity: 0.52, inset: 0.01 },
+  { token: 'Dining_Leg_S', softness: 0.18, opacity: 0.52, inset: 0.01 },
+  { token: 'Dining_Chair_E_015_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_E_-052_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_E_-118_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_E_-185_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_W_015_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_W_-052_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_W_-118_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Dining_Chair_W_-185_Craft', softness: 0.18, opacity: 0.36, inset: -0.06 },
+  { token: 'Teapot_Dining_Tray', softness: 0.055, opacity: 0.45, inset: 0.0 },
+  { token: 'Vase_Dining_Main', softness: 0.045, opacity: 0.50, inset: -0.01 },
+  { token: 'Onsen2F_Bucket_Base', softness: 0.055, opacity: 0.52, inset: 0.0, collection: 'Second_Floor' },
+  { token: 'Towel_Onsen_Fold_0', softness: 0.045, opacity: 0.46, inset: 0.0, collection: 'Second_Floor' },
 ]);
 
 export const CONTACT_SHADOW_LIFT = 0.004;
@@ -75,7 +94,7 @@ export function collectShadowGroups(root) {
   const groups = new Map();
   root.updateMatrixWorld(true);
   root.traverse((obj) => {
-    if (!obj.isMesh || obj.userData?.[USER_DATA_KEYS.colliderOnly]) return;
+    if (!obj.isMesh || !obj.visible || obj.userData?.[USER_DATA_KEYS.colliderOnly] || obj.userData?.__phase4aReplaced) return;
     const rule = CONTACT_SHADOW_RULES.find((r) => obj.name.includes(r.token));
     if (!rule) return;
     if (!groups.has(rule.token)) groups.set(rule.token, { rule, box: new THREE.Box3(), meshes: [] });
@@ -94,7 +113,9 @@ export function sampleSupportSurface(raycaster, root, group, probe = new THREE.V
   const exclude = new Set(group.meshes);
   raycaster.set(probe, new THREE.Vector3(0, -1, 0));
   raycaster.far = 2.5;
-  const hits = raycaster.intersectObject(root, true).filter((h) => !exclude.has(h.object) && !h.object.userData?.contactShadow);
+  const hits = raycaster.intersectObject(root, true).filter(
+    (h) => h.object.visible && !exclude.has(h.object) && !h.object.userData?.contactShadow && !h.object.userData?.__phase4aReplaced
+  );
   raycaster.far = Infinity;
   const up = new THREE.Vector3();
   return hits.find((h) => h.face && up.copy(h.face.normal).transformDirection(h.object.matrixWorld).y > 0.5) || null;
@@ -124,7 +145,7 @@ export function addContactShadows({ root, raycaster = new THREE.Raycaster(), reg
     mesh.name = `ContactShadow_${rule.token}`;
     mesh.position.set(center.x, groundY + CONTACT_SHADOW_LIFT, center.z);
     mesh.scale.set(w, 1, d);
-    mesh.userData = { [USER_DATA_KEYS.collection]: collection, contactShadow: true };
+    mesh.userData = { [USER_DATA_KEYS.collection]: rule.collection || collection, contactShadow: true };
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     root.add(mesh);

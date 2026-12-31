@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
 import { composeAtmosphere } from '../config/atmosphereConfig.js';
-import { createFeatheredMistTexture, createSoftGlowSpriteTexture } from './particleTextures.js';
+import { createFeatheredMistTexture, createSakuraPetalTexture, createSoftGlowSpriteTexture } from './particleTextures.js';
 
 function createPointCloud(scene, positions, materialOpts, { colors = null, visible = false } = {}) {
   const geom = new THREE.BufferGeometry();
@@ -113,17 +113,17 @@ export function createAtmosphereParticles({ scene }) {
   });
 
   const petalField = createFallingField(scene, {
-    count: 150,
+    count: 105,
     initPos: () => {
-      const r = Math.random() * 6.5, a = Math.random() * Math.PI * 2;
-      return [chX + Math.cos(a) * r, 0.2 + Math.random() * 9.0, chZ + Math.sin(a) * r];
+      const r = 0.6 + Math.random() * 5.8, a = Math.random() * Math.PI * 2;
+      return [chX + Math.cos(a) * r, 0.3 + Math.random() * 8.6, chZ + Math.sin(a) * r];
     },
     respawnPos: () => {
-      const r = Math.random() * 5.2, a = Math.random() * Math.PI * 2;
-      return [chX + Math.cos(a) * r, 8.0 + Math.random() * 2.2, chZ + Math.sin(a) * r];
+      const r = 0.5 + Math.random() * 4.8, a = Math.random() * Math.PI * 2;
+      return [chX + Math.cos(a) * r, 7.8 + Math.random() * 2.2, chZ + Math.sin(a) * r];
     },
-    makeMeta: () => ({ vy: 0.55 + Math.random() * 0.55, sway: 0.6 + Math.random() * 0.9, phase: Math.random() * Math.PI * 2 }),
-    materialOpts: { size: 0.19, map: createSoftGlowSpriteTexture('rgba(255, 198, 222, 0.96)', 'rgba(255, 180, 210, 0.0)'), opacity: 0.88 },
+    makeMeta: () => ({ vy: 0.48 + Math.random() * 0.46, sway: 0.55 + Math.random() * 0.78, phase: Math.random() * Math.PI * 2 }),
+    materialOpts: { size: 0.155, map: createSakuraPetalTexture(), opacity: 0.88, alphaTest: 0.08 },
     visible: true,
   });
 
@@ -224,16 +224,16 @@ export function createAtmosphereParticles({ scene }) {
 
     for (let i = 0; i < steamSprites.length; i++) {
       const s = steamSprites[i];
-      s.t = (s.t + dt * 0.19) % 1.0;
-      const p = s.t, sc = 0.55 + p * 1.35;
+      s.t = (s.t + dt * 0.17) % 1.0;
+      const p = s.t, sc = 0.42 + p * 0.82;
       s.sp.position.set(
-        onsenX + s.ox + Math.sin(elapsed * 0.7 + i) * 0.22 + p * 0.35,
-        onsenY + 0.08 + p * 1.45,
-        onsenZ + s.oz + Math.cos(elapsed * 0.55 + i) * 0.18
+        onsenX + s.ox * 0.64 + Math.sin(elapsed * 0.7 + i) * 0.14 + p * 0.18,
+        onsenY + 0.03 + p * 0.56,
+        onsenZ + s.oz * 0.64 + Math.cos(elapsed * 0.55 + i) * 0.12
       );
-      s.sp.scale.set(sc * 1.35, sc * 0.82, 1);
-      s.sp.material.rotation = s.rot + p * 0.35;
-      s.sp.material.opacity = Math.sin(p * Math.PI) * activeAtmo.steamVisibility * 0.58;
+      s.sp.scale.set(sc * 1.45, sc * 0.52, 1);
+      s.sp.material.rotation = s.rot + p * 0.30;
+      s.sp.material.opacity = Math.sin(p * Math.PI) * activeAtmo.steamVisibility * 0.24;
     }
 
     const lakeMistAlpha = activeAtmo.weather === 'mist'

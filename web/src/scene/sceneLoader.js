@@ -159,6 +159,16 @@ export function loadDreamHouseScene({
         });
         if (materialEffects.decorateScene) {
           decorationReport = materialEffects.decorateScene({ root, registerMesh, registerToBucket });
+          // Prune replaced GLB meshes so staticBatcher & clay mode never revive hidden originals.
+          mergeCandidates.forEach((cand) => {
+            cand.meshes = cand.meshes.filter((m) => !m.userData?.__phase4aReplaced);
+          });
+          collectionBuckets.forEach((list, k) => {
+            collectionBuckets.set(k, list.filter((m) => !m.userData?.__phase4aReplaced));
+          });
+          materialEffects.originalMaterials.forEach((_info, m) => {
+            if (m.userData?.__phase4aReplaced) materialEffects.originalMaterials.delete(m);
+          });
         }
         optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials: materialEffects.originalMaterials });
         resolve({ root, colliderGroup, collectionBuckets, waterfowlNodes, boatRoot, flameMeshes, setCollectionVisible, decorationReport });

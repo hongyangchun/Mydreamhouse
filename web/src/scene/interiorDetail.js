@@ -3,26 +3,43 @@ import { COLLECTIONS, USER_DATA_KEYS } from '../config/sceneContract.js';
 import { addContactShadows } from './contactShadows.js';
 import { buildLivingProps, createGroundSampler } from './livingProps.js';
 import { applySoftFurnishing, isFabricMaterial, upgradeFabricMaterial } from './softFurnishing.js';
+import { upgradeHeroFurniture } from './heroFurniture.js';
+import { buildHeroRoomProps } from './heroRoomProps.js';
+import { buildOnsenDetail } from './onsenDetail.js';
+import { buildSofaStructureDetail } from './sofaDetail.js';
+import { buildCourtyardCherryBase, buildForestUnderstory } from './forestUnderstory.js';
 
 /**
- * Sunfall 2B · 客厅试点装饰入口（由 sceneLoader 在合批前调用）
+ * Sunfall 2B + Phase 4A · 室内与主考机位精细节装饰入口（由 sceneLoader 在合批前调用）
  *
- * - `decorateLivingMesh`：每个 GLB 网格注册材质之前 —— 壁炉火焰 / 炭床 / 柴火换材质与几何；
- *   客厅靠垫 / 坐垫 / 靠背换枕头几何；所有织物材质加 sheen。
- * - `decorateLivingScene`：全部网格注册完、静态合批之前 —— 生成触地软阴影面片与生活小物，
- *   小物经 `registerMesh` 走正规材质 / 光图 / 碰撞管线。
+ * - `decorateLivingMesh`：单网格材质注册前 —— 壁炉火焰/烟灰替换、客厅软包枕头与织物 sheen、
+ *   以及隐藏待替换的平绿樱花树塑料圆盘 `Courtyard_Cherry_Moss`。
+ * - `decorateLivingScene`：全部 GLB 网格注册完、静态合批前 —— 升级主考机位家具建模、
+ *   私汤叠石竹筒与器物、沙发滚边分层、林下地被与樱花树自然基座、生活小物与触地软阴影。
  */
 
 export function decorateLivingMesh(mesh, hearth) {
   if (!mesh?.isMesh) return false;
+  if (mesh.name === 'Courtyard_Cherry_Moss') {
+    mesh.visible = false;
+    mesh.userData = { ...mesh.userData, __phase4aReplaced: true };
+    return true;
+  }
   if (hearth.decorateMesh(mesh)) return true;
   const softened = applySoftFurnishing(mesh);
   if (isFabricMaterial(mesh.material)) upgradeFabricMaterial(mesh.material);
   return softened;
 }
 
-export function decorateLivingScene({ root, registerMesh, registerToBucket }) {
-  const shadows = addContactShadows({ root, registerToBucket, collection: COLLECTIONS.interiorFurniture });
+export function decorateLivingScene({ root, scene, registerMesh, registerToBucket }) {
+  // 1. Phase 4A hero furniture replacements (before props & contact shadows so raycasts hit new surfaces)
+  const furniture = upgradeHeroFurniture({ root, registerMesh });
+  const sofa = buildSofaStructureDetail({ root, registerMesh });
+  const onsen = buildOnsenDetail({ root, registerMesh });
+  const cherryBase = buildCourtyardCherryBase({ root, registerMesh });
+  const understory = scene ? buildForestUnderstory({ root, scene }) : { drawCalls: 0 };
+
+  // 2. Phase 2B living room props + Phase 4A treehouse/dining props
   const group = new THREE.Group();
   group.name = 'LivingRoomProps';
   group.userData[USER_DATA_KEYS.collection] = COLLECTIONS.interiorFurniture;
@@ -32,9 +49,18 @@ export function decorateLivingScene({ root, registerMesh, registerToBucket }) {
     group.add(mesh);
     registerMesh(mesh);
   });
+  const heroProps = buildHeroRoomProps({ root, registerMesh });
+
+  // 3. Contact shadows across living room, treehouse desk/chair, dining table/chairs, onsen props
+  const shadows = addContactShadows({ root, registerToBucket, collection: COLLECTIONS.interiorFurniture });
+
   return {
-    shadowReport: shadows.report,
-    propCount: props.length,
-    props: props.map((m) => ({ name: m.name, on: m.userData.propSupport.on, atlas: m.userData.propSupport.atlasId || '(none)' })),
+    onsenUpdater: onsen.update,
+    report: {
+      shadowReport: shadows.report,
+      propCount: props.length,
+      props: props.map((m) => ({ name: m.name, on: m.userData.propSupport.on, atlas: m.userData.propSupport.atlasId || '(none)' })),
+      phase4a: { furniture, sofa, onsenParts: onsen.partCount, cherryBase, understory, heroProps },
+    },
   };
 }
