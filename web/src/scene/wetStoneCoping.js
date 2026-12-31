@@ -11,7 +11,7 @@ import * as THREE from 'three';
  */
 export const WET_COPING_RULES = Object.freeze([
   Object.freeze({
-    tokens: ['Onsen2F_Rim', 'Onsen2F_Spout'],
+    tokens: ['Onsen2F_Rim'],
     waterY: 4.54,
     bandHeight: 0.088,
     darken: 0.40,

@@ -48,10 +48,10 @@ test('all 9 curated camera bookmarks, estate styles, and orbit tools are valid w
 });
 
 test('practical lights, koi schools, waterfowl flock, and audio sources are well-formed', () => {
-  assert.equal(PRACTICAL_LIGHTS.length, 10);
+  assert.equal(PRACTICAL_LIGHTS.length, 11);
   const lightIds = new Set(PRACTICAL_LIGHTS.map((l) => l.id));
-  for (const id of ['livingFireplace', 'livingPendant', 'diningPendant', 'studyCeiling', 'onsen2F', 'treehouseDesk']) {
-    assert.ok(lightIds.has(id), `Missing expected S6 practical light: ${id}`);
+  for (const id of ['livingFireplace', 'livingPendant', 'diningPendant', 'studyCeiling', 'onsen2F', 'onsenEaveFill', 'treehouseDesk']) {
+    assert.ok(lightIds.has(id), `Missing expected practical light: ${id}`);
   }
   assert.equal(KOI_SPECS.length, 8);
   const ducks = WATERFOWL_SPECS.filter((w) => w.kind === 'duck');

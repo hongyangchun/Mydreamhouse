@@ -31,6 +31,10 @@ export const SOFT_FURNISHING_RULES = Object.freeze([
   { token: 'Living_Sofa_Seat_', profile: 'seatCushion' },
   { token: 'Living_Sofa_EastBack', profile: 'backCushion' },
   { token: 'Living_Sofa_Back_', profile: 'backCushion' },
+  { token: 'WingDeckW_SofaSeat', profile: 'seatCushion' },
+  { token: 'WingDeckW_SofaBack', profile: 'backCushion' },
+  { token: 'WingDeckE_Cushion_', profile: 'seatCushion' },
+  { token: 'Terrace2_Lounger_', profile: 'seatCushion' },
 ]);
 
 export function resolveSoftFurnishingRule(meshName) {

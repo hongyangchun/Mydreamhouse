@@ -38,6 +38,27 @@ export const CONTACT_SHADOW_RULES = Object.freeze([
   { token: 'Vase_Dining_Main', softness: 0.045, opacity: 0.50, inset: -0.01 },
   { token: 'Onsen2F_Bucket_Base', softness: 0.055, opacity: 0.52, inset: 0.0, collection: 'Second_Floor' },
   { token: 'Towel_Onsen_Fold_0', softness: 0.045, opacity: 0.46, inset: 0.0, collection: 'Second_Floor' },
+  // Phase 4B: 2F bedrooms, family tea room, 1F study, guest/elder beds & foyer
+  { token: 'Bed4_Master2F_Frame', softness: 0.24, opacity: 0.54, inset: 0.02, collection: 'Second_Floor' },
+  { token: 'Bed4_Master2F_NS_L_Case', softness: 0.14, opacity: 0.46, inset: -0.02, collection: 'Second_Floor' },
+  { token: 'Bed4_Master2F_NS_R_Case', softness: 0.14, opacity: 0.46, inset: -0.02, collection: 'Second_Floor' },
+  { token: 'Master2F_BenchCraft', softness: 0.18, opacity: 0.48, inset: -0.04, collection: 'Second_Floor' },
+  { token: 'Master2F_ReadingChair_Craft', softness: 0.18, opacity: 0.42, inset: -0.06, collection: 'Second_Floor' },
+  { token: 'Bed3_2F_Frame', softness: 0.24, opacity: 0.54, inset: 0.02, collection: 'Second_Floor' },
+  { token: 'Bed3_2F_NS_L_Case', softness: 0.14, opacity: 0.46, inset: -0.02, collection: 'Second_Floor' },
+  { token: 'Bed3_2F_NS_R_Case', softness: 0.14, opacity: 0.46, inset: -0.02, collection: 'Second_Floor' },
+  { token: 'Family2F_SofaBase', softness: 0.18, opacity: 0.56, inset: 0.02, collection: 'Second_Floor' },
+  { token: 'Family2F_TeaTable', softness: 0.16, opacity: 0.48, inset: -0.04, collection: 'Second_Floor' },
+  { token: 'Family2F_TeaChairE_Craft', softness: 0.18, opacity: 0.40, inset: -0.06, collection: 'Second_Floor' },
+  { token: 'Teapot_Family2F_Tray', softness: 0.045, opacity: 0.44, inset: 0.0, collection: 'Second_Floor' },
+  { token: 'Study_DeskCraft', softness: 0.18, opacity: 0.50, inset: -0.04 },
+  { token: 'Study_Chair_Craft', softness: 0.18, opacity: 0.40, inset: -0.06 },
+  { token: 'Study_ReadingChair_Craft', softness: 0.18, opacity: 0.40, inset: -0.06 },
+  { token: 'Study_Bookcase_Back', softness: 0.16, opacity: 0.45, inset: 0.0 },
+  { token: 'Bed1_Elder_Frame', softness: 0.22, opacity: 0.52, inset: 0.02 },
+  { token: 'Bed2_Guest_Frame', softness: 0.22, opacity: 0.52, inset: 0.02 },
+  { token: 'Foyer_BenchCraft', softness: 0.16, opacity: 0.46, inset: -0.03 },
+  { token: 'Foyer_ConsoleCraft', softness: 0.14, opacity: 0.44, inset: -0.03 },
 ]);
 
 export const CONTACT_SHADOW_LIFT = 0.004;

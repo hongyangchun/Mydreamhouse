@@ -16,31 +16,16 @@ import { applyBoxUv } from './livingProps.js';
 function readConstUv1(mesh) {
   const attr = mesh?.geometry?.attributes?.uv1;
   if (!attr || attr.count === 0) return [0.5, 0.5];
-  let u = 0;
-  let v = 0;
+  let u = 0, v = 0;
   const n = Math.min(attr.count, 32);
-  for (let i = 0; i < n; i++) {
-    u += attr.getX(i);
-    v += attr.getY(i);
-  }
+  for (let i = 0; i < n; i++) { u += attr.getX(i); v += attr.getY(i); }
   return [u / n, v / n];
 }
-
-function getAtlas(mesh) {
-  return mesh?.userData?.lightmap_atlas || mesh?.geometry?.userData?.lightmap_atlas || mesh?.parent?.userData?.lightmap_atlas || '';
-}
-
-function hideReplaced(mesh) {
-  mesh.visible = false;
-  mesh.userData = { ...mesh.userData, __phase4aReplaced: true };
-}
-
+const getAtlas = (m) => m?.userData?.lightmap_atlas || m?.geometry?.userData?.lightmap_atlas || m?.parent?.userData?.lightmap_atlas || '';
+const hideReplaced = (m) => { m.visible = false; m.userData = { ...m.userData, __phase4aReplaced: true }; };
 function collectBox(meshes) {
   const box = new THREE.Box3();
-  for (const m of meshes) {
-    m.updateMatrixWorld(true);
-    box.expandByObject(m);
-  }
+  for (const m of meshes) { m.updateMatrixWorld(true); box.expandByObject(m); }
   return box;
 }
 
@@ -60,7 +45,10 @@ function upgradeChairs({ root, registerMesh, baseWoodMat, fabricsByName }) {
   const chairGroups = new Map();
   const groupRules = [
     { match: /^(Dining_Chair_[EW]_-?[\d.]+)_/, collection: COLLECTIONS.interiorFurniture, seatMatKey: 'FabricCharcoal' },
-    { match: /^(Living_FiresideChair)_/, collection: COLLECTIONS.interiorFurniture, seatMatKey: 'FabricTerracotta' },
+    { match: /^(Living_FiresideChair|Study_ReadingChair)_/, collection: COLLECTIONS.interiorFurniture, seatMatKey: 'FabricTerracotta' },
+    { match: /^(Study_Chair)_/, collection: COLLECTIONS.interiorFurniture, seatMatKey: 'FabricCharcoal' },
+    { match: /^(Master2F_ReadingChair|Family2F_TeaChairE|WingDeckW_ChairS)_/, collection: COLLECTIONS.secondFloor, seatMatKey: 'FabricTerracotta' },
+    { match: /^(WingDeckW_ChairN)_/, collection: COLLECTIONS.secondFloor, seatMatKey: 'FabricSage' },
     { match: /^(Balcony2_Chair_[EW])_/, collection: COLLECTIONS.secondFloor, seatMatKey: 'FabricLinen' },
     { match: /^(Treehouse_Chair)/, collection: COLLECTIONS.treehouse, seatMatKey: 'FabricLinen' },
   ];
@@ -101,7 +89,9 @@ function upgradeChairs({ root, registerMesh, baseWoodMat, fabricsByName }) {
     const colKey = g.rule.collection;
 
     if (!woodMatCache.has(colKey)) {
-      woodMatCache.set(colKey, makeWalnutClone(baseWoodMat, `WoodWalnut_CraftChair_${colKey}`));
+      const wm = makeWalnutClone(baseWoodMat, `WoodWalnut_CraftChair_${colKey}`);
+      if (colKey === COLLECTIONS.interiorFurniture) wm.color.multiplyScalar(1.12);
+      woodMatCache.set(colKey, wm);
     }
     const seatKey = `${colKey}::${g.rule.seatMatKey}`;
     if (!seatMatCache.has(seatKey)) {
@@ -110,6 +100,7 @@ function upgradeChairs({ root, registerMesh, baseWoodMat, fabricsByName }) {
         ? srcFab.clone()
         : new THREE.MeshPhysicalMaterial({ name: g.rule.seatMatKey, color: '#5c554c', roughness: 0.90 });
       sm.name = g.rule.seatMatKey;
+      if (g.rule.seatMatKey === 'FabricCharcoal') sm.color.lerp(new THREE.Color('#6b6256'), 0.28);
       delete sm.userData?.__surfaceEnhanced;
       delete sm.userData?.__surfaceMicroDetail;
       delete sm.userData?.__lightmapAttached;

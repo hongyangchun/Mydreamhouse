@@ -104,15 +104,15 @@ export function buildOnsenDetail({ root, registerMesh }) {
   group.userData[USER_DATA_KEYS.collection] = COLLECTIONS.secondFloor;
   root.add(group);
 
-  const wetBasaltMat = boulderMatSrc
-    ? boulderMatSrc.clone()
-    : new THREE.MeshPhysicalMaterial({ color: '#c4c7c2', roughness: 0.36, specularIntensity: 0.45 });
-  wetBasaltMat.name = 'BoulderRock_OnsenWet';
-  wetBasaltMat.color.set('#c8cbc6');
-  wetBasaltMat.roughness = 0.36;
-  delete wetBasaltMat.userData?.__surfaceEnhanced;
-  delete wetBasaltMat.userData?.__surfaceMicroDetail;
-  delete wetBasaltMat.userData?.__lightmapAttached;
+  const wetBasaltMat = new THREE.MeshPhysicalMaterial({
+    name: 'BoulderRock_OnsenWet',
+    color: '#5a6368',
+    roughness: 0.30,
+    metalness: 0.0,
+    specularIntensity: 0.52,
+    normalMap: boulderMatSrc?.normalMap || null,
+    normalScale: new THREE.Vector2(1.20, 1.20),
+  });
 
   const rimBevelMat = boulderMatSrc
     ? boulderMatSrc.clone()
@@ -133,14 +133,15 @@ export function buildOnsenDetail({ root, registerMesh }) {
   const twineMat = new THREE.MeshPhysicalMaterial({
     name: 'Onsen_BlackTwine', color: '#2a2724', roughness: 0.92,
   });
-  const hinokiMat = cedarMatSrc
-    ? cedarMatSrc.clone()
-    : new THREE.MeshPhysicalMaterial({ name: 'WoodCedar_Hinoki', color: '#f5dec0', roughness: 0.56 });
-  hinokiMat.name = 'WoodCedar_Hinoki';
-  hinokiMat.color.set('#f8e4c8');
-  delete hinokiMat.userData?.__surfaceEnhanced;
-  delete hinokiMat.userData?.__surfaceMicroDetail;
-  delete hinokiMat.userData?.__lightmapAttached;
+  const hinokiMat = new THREE.MeshPhysicalMaterial({
+    name: 'WoodCedar_Hinoki',
+    color: '#d8b482',
+    roughness: 0.56,
+    metalness: 0.0,
+    specularIntensity: 0.28,
+    normalMap: cedarMatSrc?.normalMap || null,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+  });
 
   const copperMat = new THREE.MeshPhysicalMaterial({
     name: 'Onsen_CopperHoop', color: '#d48c58', roughness: 0.28, metalness: 0.86,

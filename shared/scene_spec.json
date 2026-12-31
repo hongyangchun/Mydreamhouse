@@ -105,11 +105,12 @@
     "webPracticalLights": [
       { "id": "livingFireplace", "pos": [-4.55, 10.15, 1.05], "baseIntensity": 10.5, "distance": 14, "color": "#ff7d29", "fireFlicker": true },
       { "id": "livingPendant", "pos": [-2.2, 9.5, 2.65], "baseIntensity": 6.5, "distance": 22, "color": "#ffba66", "fireFlicker": false },
-      { "id": "diningPendant", "pos": [-10.5, -0.85, 2.55], "baseIntensity": 5.0, "distance": 16, "color": "#ffba66", "fireFlicker": false },
+      { "id": "diningPendant", "pos": [-10.5, -0.85, 2.55], "baseIntensity": 6.4, "distance": 16, "color": "#ffba66", "fireFlicker": false },
       { "id": "studyCeiling", "pos": [10.2, 4.0, 2.95], "baseIntensity": 5.5, "distance": 16, "color": "#ffba66", "fireFlicker": false },
       { "id": "master2F", "pos": [-2.4, 10.6, 6.4], "baseIntensity": 7.5, "distance": 22, "color": "#ffba66", "fireFlicker": false },
       { "id": "tea2F", "pos": [2.5, 9.4, 6.4], "baseIntensity": 6.8, "distance": 22, "color": "#ffba66", "fireFlicker": false },
       { "id": "onsen2F", "pos": [-11.52, 13.22, 6.05], "baseIntensity": 3.0, "distance": 12, "color": "#ffba66", "fireFlicker": false },
+      { "id": "onsenEaveFill", "pos": [-11.82, 12.68, 5.45], "baseIntensity": 2.8, "distance": 4.8, "color": "#ffc882", "fireFlicker": false },
       { "id": "treehouseDesk", "pos": [10.05, 22.15, 5.15], "baseIntensity": 4.0, "distance": 9, "color": "#ffba66", "fireFlicker": false },
       { "id": "pavilion", "pos": [-22.0, -6.8, 2.5], "baseIntensity": 9.5, "distance": 22, "color": "#ffba66", "fireFlicker": false },
       { "id": "skybridge", "pos": [14.5, 15.5, 4.4], "baseIntensity": 8.0, "distance": 24, "color": "#ffba66", "fireFlicker": false }

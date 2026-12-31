@@ -8,6 +8,8 @@ import { buildHeroRoomProps } from './heroRoomProps.js';
 import { buildOnsenDetail } from './onsenDetail.js';
 import { buildSofaStructureDetail } from './sofaDetail.js';
 import { buildCourtyardCherryBase, buildForestUnderstory } from './forestUnderstory.js';
+import { upgradeBedrooms } from './bedroomDetail.js';
+import { upgradeRoomsDetail } from './roomsDetail.js';
 
 /**
  * Sunfall 2B + Phase 4A · 室内与主考机位精细节装饰入口（由 sceneLoader 在合批前调用）
@@ -51,7 +53,11 @@ export function decorateLivingScene({ root, scene, registerMesh, registerToBucke
   });
   const heroProps = buildHeroRoomProps({ root, registerMesh });
 
-  // 3. Contact shadows across living room, treehouse desk/chair, dining table/chairs, onsen props
+  // 2b. Phase 4B non-hero rooms (2F master/east suite/family tea room, 1F study/bedrooms/foyer)
+  const bedrooms = upgradeBedrooms({ root, registerMesh });
+  const roomsDetail = upgradeRoomsDetail({ root, registerMesh });
+
+  // 3. Contact shadows across living room, hero rooms & Phase 4B non-hero rooms
   const shadows = addContactShadows({ root, registerToBucket, collection: COLLECTIONS.interiorFurniture });
 
   return {
@@ -61,6 +67,7 @@ export function decorateLivingScene({ root, scene, registerMesh, registerToBucke
       propCount: props.length,
       props: props.map((m) => ({ name: m.name, on: m.userData.propSupport.on, atlas: m.userData.propSupport.atlasId || '(none)' })),
       phase4a: { furniture, sofa, onsenParts: onsen.partCount, cherryBase, understory, heroProps },
+      phase4b: { bedrooms, roomsDetail },
     },
   };
 }
