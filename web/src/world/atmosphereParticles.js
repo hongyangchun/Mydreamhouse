@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
 import { composeAtmosphere } from '../config/atmosphereConfig.js';
 import { createFeatheredMistTexture, createSakuraPetalTexture, createSoftGlowSpriteTexture } from './particleTextures.js';
+import { isInsideIndoorExclusion, sampleOutdoorPosition } from './indoorExclusion.js';
 
 function createPointCloud(scene, positions, materialOpts, { colors = null, visible = false } = {}) {
   const geom = new THREE.BufferGeometry();
@@ -17,17 +18,19 @@ function createPointCloud(scene, positions, materialOpts, { colors = null, visib
 }
 
 function createFallingField(scene, { count, initPos, respawnPos, makeMeta, materialOpts, colors = null, visible = false }) {
+  const safeInit = (i) => sampleOutdoorPosition(() => initPos(i));
+  const safeRespawn = () => sampleOutdoorPosition(respawnPos);
   const pos = new Float32Array(count * 3);
   const meta = [];
   for (let i = 0; i < count; i++) {
-    const [x, y, z] = initPos(i);
+    const [x, y, z] = safeInit(i);
     pos[i * 3] = x;
     pos[i * 3 + 1] = y;
     pos[i * 3 + 2] = z;
     meta.push(makeMeta(i));
   }
   const points = createPointCloud(scene, pos, materialOpts, { colors, visible });
-  return { points, meta, respawnPos };
+  return { points, meta, respawnPos: safeRespawn };
 }
 
 function stepFallingField(field, dt, elapsed, { minY, dxFn, dzFn }) {
@@ -38,7 +41,7 @@ function stepFallingField(field, dt, elapsed, { minY, dxFn, dzFn }) {
     let x = attr.getX(i) + dxFn(m, elapsed) * dt;
     let y = attr.getY(i) - m.vy * dt;
     let z = attr.getZ(i) + dzFn(m, elapsed) * dt;
-    if (y < minY) [x, y, z] = field.respawnPos();
+    if (y < minY || isInsideIndoorExclusion(x, y, z)) [x, y, z] = field.respawnPos();
     attr.setXYZ(i, x, y, z);
   }
   attr.needsUpdate = true;
@@ -90,9 +93,11 @@ export function createAtmosphereParticles({ scene }) {
   const fireflyBasePos = [];
   for (let i = 0; i < ffCount; i++) {
     const inTree = i < 24;
-    const bx = inTree ? 8 + Math.random() * 8 : 14.5 + Math.random() * 12;
-    const by = inTree ? 1.5 + Math.random() * 5.0 : 0.4 + Math.random() * 3.0;
-    const bz = inTree ? -(16 + Math.random() * 9) : -(-12 + Math.random() * 28);
+    const [bx, by, bz] = sampleOutdoorPosition(() => (
+      inTree
+        ? [8 + Math.random() * 8, 1.5 + Math.random() * 5.0, -(16 + Math.random() * 9)]
+        : [14.5 + Math.random() * 12, 0.4 + Math.random() * 3.0, -(-12 + Math.random() * 28)]
+    ), 24, [16.5, 2.0, -10.0]);
     ffPos[i * 3] = bx; ffPos[i * 3 + 1] = by; ffPos[i * 3 + 2] = bz;
     fireflyBasePos.push({ bx, by, bz, phase: Math.random() * Math.PI * 2, speed: 0.8 + Math.random() * 1.1 });
   }
@@ -165,7 +170,8 @@ export function createAtmosphereParticles({ scene }) {
   const rainPos = new Float32Array(rainCount * 6);
   const rainDrops = [];
   for (let i = 0; i < rainCount; i++) {
-    const x = randRange(76), y = Math.random() * 28, z = randRange(76, -2), len = 0.55 + Math.random() * 0.35;
+    const [x, y, z] = sampleOutdoorPosition(() => [randRange(76), Math.random() * 28, randRange(76, -2)]);
+    const len = 0.55 + Math.random() * 0.35;
     rainPos.set([x, y, z, x + 0.08, y + len, z + 0.03], i * 6);
     rainDrops.push({ vy: 19.0 + Math.random() * 5.0, len });
   }
@@ -283,7 +289,9 @@ export function createAtmosphereParticles({ scene }) {
       for (let i = 0; i < rainDrops.length; i++) {
         const rd = rainDrops[i];
         let x = attr.getX(i * 2) - 1.6 * dt, y = attr.getY(i * 2) - rd.vy * dt, z = attr.getZ(i * 2) - 0.6 * dt;
-        if (y < -1.2) { y = 26.0 + Math.random() * 2.0; x = randRange(76); z = randRange(76, -2); }
+        if (y < -1.2 || isInsideIndoorExclusion(x, y, z) || isInsideIndoorExclusion(x + 0.08, y + rd.len, z + 0.03)) {
+          [x, y, z] = sampleOutdoorPosition(() => [randRange(76), 26.0 + Math.random() * 2.0, randRange(76, -2)]);
+        }
         attr.setXYZ(i * 2, x, y, z);
         attr.setXYZ(i * 2 + 1, x + 0.08, y + rd.len, z + 0.03);
       }

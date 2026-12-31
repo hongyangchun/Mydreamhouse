@@ -11,13 +11,13 @@
       "interior": true,
       "day": {
         "file": "lm_arch_1f_day.webp",
-        "maxLuminance": 0.5208,
-        "bytes": 112842
+        "maxLuminance": 0.5699,
+        "bytes": 110114
       },
       "twilight": {
         "file": "lm_arch_1f_twilight.webp",
-        "maxLuminance": 1.065,
-        "bytes": 135384
+        "maxLuminance": 1.0577,
+        "bytes": 136628
       }
     },
     "lm_arch_2f": {

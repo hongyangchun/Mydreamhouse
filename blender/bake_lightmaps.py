@@ -215,6 +215,9 @@ def _obj_world_min_z(obj) -> float:
     return min((obj.matrix_world @ Vector(corner)).z for corner in obj.bound_box)
 
 
+COPLANAR_MERGE_MESHES = frozenset({"Wall_NorthExt_Wall"})
+
+
 def _extract_world_islands(obj):
     """Split a mesh into connected coplanar-cone face islands projected onto world-metric 2D planes."""
     from mathutils import Vector
@@ -229,30 +232,42 @@ def _extract_world_islands(obj):
 
     edge_to_polys = {}
     poly_normals = []
+    poly_centers = []
     for pi, poly in enumerate(mesh.polygons):
         wn = rot @ poly.normal
         wn.normalize()
         poly_normals.append(wn)
+        poly_centers.append(mw @ poly.center)
         for ek in poly.edge_keys:
             edge_to_polys.setdefault(ek, []).append(pi)
 
+    merge_coplanar = obj.name in COPLANAR_MERGE_MESHES
     visited = [False] * n_polys
     islands = []
     for seed in range(n_polys):
         if visited[seed]:
             continue
         seed_n = poly_normals[seed]
-        queue = [seed]
         visited[seed] = True
-        faces = []
-        while queue:
-            cur = queue.pop()
-            faces.append(cur)
-            for ek in mesh.polygons[cur].edge_keys:
-                for nb in edge_to_polys.get(ek, ()):
-                    if not visited[nb] and poly_normals[nb].dot(seed_n) > 0.68:
+        if merge_coplanar:
+            seed_d = seed_n.dot(poly_centers[seed])
+            faces = [seed]
+            for nb in range(seed + 1, n_polys):
+                if not visited[nb] and poly_normals[nb].dot(seed_n) > 0.99:
+                    if abs(seed_n.dot(poly_centers[nb]) - seed_d) < 0.025:
                         visited[nb] = True
-                        queue.append(nb)
+                        faces.append(nb)
+        else:
+            queue = [seed]
+            faces = []
+            while queue:
+                cur = queue.pop()
+                faces.append(cur)
+                for ek in mesh.polygons[cur].edge_keys:
+                    for nb in edge_to_polys.get(ek, ()):
+                        if not visited[nb] and poly_normals[nb].dot(seed_n) > 0.68:
+                            visited[nb] = True
+                            queue.append(nb)
 
         avg_n = Vector((0.0, 0.0, 0.0))
         for fi in faces:
@@ -724,6 +739,7 @@ def bake_all_lightmaps(
     output_dir: str = LIGHTMAP_DIR,
     presets: tuple = LIGHTMAP_PRESETS,
     buckets: dict | None = None,
+    only_atlases: set[str] | None = None,
 ) -> dict:
     """Bake Cycles Metal GPU real-albedo indirect-only GI lightmaps for all 4 atlases across `day` & `twilight`."""
     import bpy
@@ -754,15 +770,21 @@ def bake_all_lightmaps(
     if buckets is None:
         buckets = pack_lightmap_uvs(tag_objects=True)
     os.makedirs(output_dir, exist_ok=True)
-    manifest = {
-        "version": 1,
-        "uvChannel": 1,
-        "flipY": False,
-        "encoding": "srgb-max-luminance",
-        "samples": samples,
-        "albedoMode": "real-pbr",
-        "atlases": {aid: {"size": spec["size"], "interior": spec["interior"]} for aid, spec in ATLAS_SPECS.items()},
-    }
+    manifest_path = os.path.join(output_dir, "manifest.json")
+    manifest = None
+    if only_atlases and os.path.isfile(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as fh:
+            manifest = json.load(fh)
+    if not isinstance(manifest, dict):
+        manifest = {
+            "version": 1,
+            "uvChannel": 1,
+            "flipY": False,
+            "encoding": "srgb-max-luminance",
+            "samples": samples,
+            "albedoMode": "real-pbr",
+            "atlases": {aid: {"size": spec["size"], "interior": spec["interior"]} for aid, spec in ATLAS_SPECS.items()},
+        }
 
     col_forest = bpy.data.collections.get(COLLECTIONS["forest"])
     prev_forest_hide = col_forest.hide_render if col_forest else False
@@ -773,7 +795,7 @@ def bake_all_lightmaps(
         for preset in presets:
             _configure_bake_preset(preset)
             for atlas_id, objs in buckets.items():
-                if not objs:
+                if not objs or (only_atlases and atlas_id not in only_atlases):
                     continue
                 size = ATLAS_SPECS[atlas_id]["size"]
                 bake_img = bpy.data.images.new(f"__Bake_{atlas_id}_{preset}", width=size, height=size, alpha=True, float_buffer=True)

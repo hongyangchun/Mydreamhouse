@@ -178,28 +178,41 @@ function upgradeFoyer1F({ root, registerMesh, mats }) {
     return m;
   };
 
+  const foyerWood = mats.wood.clone();
+  foyerWood.name = 'WoodWalnut_FoyerMatte4C';
+  foyerWood.roughness = 0.80;
+  foyerWood.specularIntensity = 0.08;
+  foyerWood.clearcoat = 0.0;
+  foyerWood.envMapIntensity = 0.22;
+  const foyerWoodDark = mats.woodDark.clone();
+  foyerWoodDark.name = 'WoodWalnut_FoyerDarkMatte4C';
+  foyerWoodDark.roughness = 0.82;
+  foyerWoodDark.specularIntensity = 0.08;
+  foyerWoodDark.clearcoat = 0.0;
+  foyerWoodDark.envMapIntensity = 0.22;
+
   if (bench) {
     const bb = boxOf(bench);
     const bC = bb.getCenter(new THREE.Vector3());
     const bSz = bb.getSize(new THREE.Vector3());
     const uv1 = readUv1(bench);
     const atlas = getAtlas(bench, 'lm_interior_1f');
-    add('Foyer_BenchCraft_Top', buildChamferedBox(bSz.x, 0.036, bSz.z, 0.007, uv1), mats.wood, [bC.x, bb.max.y - 0.018, bC.z], [0, 0, 0], atlas);
+    add('Foyer_BenchCraft_Top', buildChamferedBox(bSz.x, 0.036, bSz.z, 0.007, uv1), foyerWood, [bC.x, bb.max.y - 0.018, bC.z], [0, 0, 0], atlas);
     const legH = bSz.y - 0.036;
     const lg = buildTaperedLeg(0.020, 0.014, legH, uv1, 8);
     for (const [lx, lz, tag] of [[-bSz.x * 0.44, -bSz.z * 0.38, 'NW'], [bSz.x * 0.44, -bSz.z * 0.38, 'NE'], [-bSz.x * 0.44, bSz.z * 0.38, 'SW'], [bSz.x * 0.44, bSz.z * 0.38, 'SE']]) {
-      add(`Foyer_BenchCraft_Leg_${tag}`, lg.clone(), mats.woodDark, [bC.x + lx, bb.min.y + legH * 0.5, bC.z + lz], [0, 0, 0], atlas);
+      add(`Foyer_BenchCraft_Leg_${tag}`, lg.clone(), foyerWoodDark, [bC.x + lx, bb.min.y + legH * 0.5, bC.z + lz], [0, 0, 0], atlas);
     }
     lg.dispose();
     for (let s = -1; s <= 1; s++) {
-      add(`Foyer_BenchCraft_Slat_${s + 1}`, buildChamferedBox(bSz.x - 0.14, 0.016, 0.055, 0.003, uv1), mats.woodDark, [bC.x, bb.min.y + 0.12, bC.z + s * 0.09], [0, 0, 0], atlas);
+      add(`Foyer_BenchCraft_Slat_${s + 1}`, buildChamferedBox(bSz.x - 0.14, 0.016, 0.055, 0.003, uv1), foyerWoodDark, [bC.x, bb.min.y + 0.12, bC.z + s * 0.09], [0, 0, 0], atlas);
     }
     hideOld(bench);
     if (cushion) {
       const cb = boxOf(cushion);
       const cC = cb.getCenter(new THREE.Vector3());
       const cSz = cb.getSize(new THREE.Vector3());
-      add('Cushion_Foyer_BenchPad', buildPillowGeometry({ size: [cSz.x, cSz.y * 1.15, cSz.z], profile: SOFT_FURNISHING_PROFILES.seatCushion, seed: 707, uv1Constant: uv1, slices: 24, stacks: 10 }), mats.linen, [cC.x, cC.y, cC.z], [0, 0, 0], atlas);
+      add('Cushion_Foyer_BenchPad', buildPillowGeometry({ size: [cSz.x, cSz.y * 1.15, cSz.z], profile: SOFT_FURNISHING_PROFILES.seatCushion, seed: 707, uv1Constant: readUv1(cushion), slices: 24, stacks: 10 }), mats.linen, [cC.x, cC.y, cC.z], [0, 0, 0], atlas);
       hideOld(cushion);
     }
   }
@@ -211,11 +224,11 @@ function upgradeFoyer1F({ root, registerMesh, mats }) {
     const uv1 = readUv1(consoleM);
     const atlas = getAtlas(consoleM, 'lm_interior_1f');
     const legH = cSz.y - 0.036;
-    add('Foyer_ConsoleCraft_Top', buildChamferedBox(cSz.x + 0.02, 0.036, cSz.z + 0.02, 0.007, uv1), mats.wood, [cC.x, cb.max.y - 0.018, cC.z], [0, 0, 0], atlas);
-    add('Foyer_ConsoleCraft_Shelf', buildChamferedBox(cSz.x - 0.06, 0.020, cSz.z - 0.14, 0.004, uv1), mats.woodDark, [cC.x, cb.min.y + 0.24, cC.z], [0, 0, 0], atlas);
+    add('Foyer_ConsoleCraft_Top', buildChamferedBox(cSz.x + 0.02, 0.036, cSz.z + 0.02, 0.007, uv1), foyerWood, [cC.x, cb.max.y - 0.018, cC.z], [0, 0, 0], atlas);
+    add('Foyer_ConsoleCraft_Shelf', buildChamferedBox(cSz.x - 0.06, 0.020, cSz.z - 0.14, 0.004, uv1), foyerWoodDark, [cC.x, cb.min.y + 0.24, cC.z], [0, 0, 0], atlas);
     const lg = buildTaperedLeg(0.018, 0.012, legH, uv1, 8);
     for (const [lx, lz, tag] of [[-cSz.x * 0.36, -cSz.z * 0.44, 'NW'], [cSz.x * 0.36, -cSz.z * 0.44, 'NE'], [-cSz.x * 0.36, cSz.z * 0.44, 'SW'], [cSz.x * 0.36, cSz.z * 0.44, 'SE']]) {
-      add(`Foyer_ConsoleCraft_Leg_${tag}`, lg.clone(), mats.woodDark, [cC.x + lx, cb.min.y + legH * 0.5, cC.z + lz], [0, 0, 0], atlas);
+      add(`Foyer_ConsoleCraft_Leg_${tag}`, lg.clone(), foyerWoodDark, [cC.x + lx, cb.min.y + legH * 0.5, cC.z + lz], [0, 0, 0], atlas);
     }
     lg.dispose();
     const pts = [new THREE.Vector2(0, 0), new THREE.Vector2(0.06, 0), new THREE.Vector2(0.095, 0.13), new THREE.Vector2(0.05, 0.28), new THREE.Vector2(0.045, 0.32)];

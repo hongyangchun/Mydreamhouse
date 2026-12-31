@@ -30,6 +30,7 @@ const BED_PREFIXES = Object.freeze([
 ]);
 
 function buildNightstandAndProps({ nsMesh, lampShade, hasLampBase, side, facingAngle, uv1, mats, add }) {
+  const nsUv1 = readUv1(nsMesh) || uv1;
   const b = boxOf(nsMesh);
   const c = b.getCenter(new THREE.Vector3());
   const sz = b.getSize(new THREE.Vector3());
@@ -50,14 +51,14 @@ function buildNightstandAndProps({ nsMesh, lampShade, hasLampBase, side, facingA
     return m;
   };
 
-  place(`${nsMesh.name}_Top`, buildChamferedBox(w + 0.024, 0.026, d + 0.024, 0.006, uv1), mats.wood, 0, topY - floorY - 0.013, 0);
-  place(`${nsMesh.name}_Case`, buildChamferedBox(w - 0.01, bodyH, d - 0.02, 0.005, uv1), mats.woodDark, 0, legH + bodyH * 0.5, 0);
+  place(`${nsMesh.name}_Top`, buildChamferedBox(w + 0.024, 0.026, d + 0.024, 0.006, nsUv1), mats.wood, 0, topY - floorY - 0.013, 0);
+  place(`${nsMesh.name}_Case`, buildChamferedBox(w - 0.01, bodyH, d - 0.02, 0.005, nsUv1), mats.woodDark, 0, legH + bodyH * 0.5, 0);
   const dH = bodyH * 0.43;
   for (const [di, dy] of [[0, legH + bodyH * 0.27], [1, legH + bodyH * 0.73]]) {
-    place(`${nsMesh.name}_Drawer_${di}`, buildChamferedBox(w - 0.04, dH, 0.018, 0.004, uv1), mats.wood, 0, dy, d * 0.5 - 0.006);
-    place(`${nsMesh.name}_Pull_${di}`, applyBoxUv(new THREE.BoxGeometry(0.085, 0.008, 0.014), uv1), mats.brass, 0, dy, d * 0.5 + 0.010);
+    place(`${nsMesh.name}_Drawer_${di}`, buildChamferedBox(w - 0.04, dH, 0.018, 0.004, nsUv1), mats.wood, 0, dy, d * 0.5 - 0.006);
+    place(`${nsMesh.name}_Pull_${di}`, applyBoxUv(new THREE.BoxGeometry(0.085, 0.008, 0.014), nsUv1), mats.brass, 0, dy, d * 0.5 + 0.010);
   }
-  const legG = buildTaperedLeg(0.018, 0.011, legH + 0.01, uv1, 8);
+  const legG = buildTaperedLeg(0.018, 0.011, legH + 0.01, nsUv1, 8);
   for (const [lx, lz, tag] of [[-w * 0.4, -d * 0.38, 'BL'], [w * 0.4, -d * 0.38, 'BR'], [-w * 0.4, d * 0.38, 'FL'], [w * 0.4, d * 0.38, 'FR']]) {
     place(`${nsMesh.name}_Leg_${tag}`, legG.clone(), mats.woodDark, lx, legH * 0.5, lz);
   }
@@ -71,17 +72,17 @@ function buildNightstandAndProps({ nsMesh, lampShade, hasLampBase, side, facingA
       new THREE.Vector2(0, 0), new THREE.Vector2(0.056, 0), new THREE.Vector2(0.060, 0.014),
       new THREE.Vector2(0.048, stemH * 0.48), new THREE.Vector2(0.024, stemH * 0.85), new THREE.Vector2(0.016, stemH),
     ];
-    add(`${nsMesh.name}_LampBase`, applyBoxUv(new THREE.LatheGeometry(pts, 14), uv1, 1.0), mats.ceramicDark, [sc.x, topY, sc.z]);
-    add(`${nsMesh.name}_LampCollar`, applyBoxUv(new THREE.CylinderGeometry(0.018, 0.020, 0.016, 12), uv1), mats.brass, [sc.x, topY + stemH * 0.9, sc.z]);
+    add(`${nsMesh.name}_LampBase`, applyBoxUv(new THREE.LatheGeometry(pts, 14), nsUv1, 1.0), mats.ceramicDark, [sc.x, topY, sc.z]);
+    add(`${nsMesh.name}_LampCollar`, applyBoxUv(new THREE.CylinderGeometry(0.018, 0.020, 0.016, 12), nsUv1), mats.brass, [sc.x, topY + stemH * 0.9, sc.z]);
   }
 
   if (side === 'L') {
-    place(`Book_${nsMesh.name}_0`, applyBoxUv(new THREE.BoxGeometry(0.15, 0.024, 0.21), uv1), mats.bookBlue, 0.10, topY - floorY + 0.012, 0.08, 0.14);
-    place(`Book_${nsMesh.name}_1`, applyBoxUv(new THREE.BoxGeometry(0.135, 0.020, 0.19), uv1), mats.bookCream, 0.10, topY - floorY + 0.034, 0.08, -0.09);
+    place(`Book_${nsMesh.name}_0`, applyBoxUv(new THREE.BoxGeometry(0.15, 0.024, 0.21), nsUv1), mats.bookBlue, 0.10, topY - floorY + 0.012, 0.08, 0.14);
+    place(`Book_${nsMesh.name}_1`, applyBoxUv(new THREE.BoxGeometry(0.135, 0.020, 0.19), nsUv1), mats.bookCream, 0.10, topY - floorY + 0.034, 0.08, -0.09);
   } else {
-    place(`Cup_${nsMesh.name}_Tray`, applyBoxUv(new THREE.BoxGeometry(0.14, 0.008, 0.11), uv1), mats.woodDark, -0.10, topY - floorY + 0.004, 0.09, -0.12);
-    place(`Cup_${nsMesh.name}_Mug`, applyBoxUv(new THREE.CylinderGeometry(0.034, 0.030, 0.072, 14), uv1, 1.0), mats.ceramicWarm, -0.12, topY - floorY + 0.044, 0.09);
-    place(`Vase_${nsMesh.name}_Bud`, applyBoxUv(new THREE.CylinderGeometry(0.018, 0.028, 0.095, 14), uv1, 1.0), mats.ceramicDark, -0.055, topY - floorY + 0.052, 0.075);
+    place(`Cup_${nsMesh.name}_Tray`, applyBoxUv(new THREE.BoxGeometry(0.14, 0.008, 0.11), nsUv1), mats.woodDark, -0.10, topY - floorY + 0.004, 0.09, -0.12);
+    place(`Cup_${nsMesh.name}_Mug`, applyBoxUv(new THREE.CylinderGeometry(0.034, 0.030, 0.072, 14), nsUv1, 1.0), mats.ceramicWarm, -0.12, topY - floorY + 0.044, 0.09);
+    place(`Vase_${nsMesh.name}_Bud`, applyBoxUv(new THREE.CylinderGeometry(0.018, 0.028, 0.095, 14), nsUv1, 1.0), mats.ceramicDark, -0.055, topY - floorY + 0.052, 0.075);
   }
   hideOld(nsMesh);
 }
@@ -197,10 +198,10 @@ export function upgradeBedrooms({ root, registerMesh }) {
       return m;
     };
 
-    // 1. Sculpted draped quilted duvet + folded cuff + foot throw blanket (raised cleanly above duvet folds)
-    placeLocal(`Cushion_${cfg.prefix}_DuvetCraft`, buildDrapedBlanketGeom(bedW + 0.14, bedL * 0.68, 0.082, 0.15, 0.14, upgradedBeds * 2.3 + 1.1, uv1), mats.duvet, 0, mBox.max.y + 0.040, bedL * 0.15);
+    // 1. Sculpted draped quilted duvet + folded cuff + foot throw blanket (tucked cleanly above bed frame lip)
+    placeLocal(`Cushion_${cfg.prefix}_DuvetCraft`, buildDrapedBlanketGeom(bedW + 0.10, bedL * 0.64, 0.078, 0.105, 0.055, upgradedBeds * 2.3 + 1.1, uv1), mats.duvet, 0, mBox.max.y + 0.044, bedL * 0.13);
     placeLocal(`Cushion_${cfg.prefix}_DuvetCuff`, buildPillowGeometry({ size: [bedW + 0.06, 0.072, 0.24], profile: SOFT_FURNISHING_PROFILES.seatCushion, seed: 101 + upgradedBeds, uv1Constant: uv1, slices: 18, stacks: 6 }), mats.linenCream, 0, mBox.max.y + 0.068, -bedL * 0.17);
-    placeLocal(`Cushion_${cfg.prefix}_Throw`, buildDrapedBlanketGeom(bedW + 0.22, 0.54, 0.040, 0.22, 0.04, upgradedBeds * 4.1 + 2.7, uv1, 16, 6), mats.throwMat, 0, mBox.max.y + 0.116, bedL * 0.29);
+    placeLocal(`Cushion_${cfg.prefix}_Throw`, buildDrapedBlanketGeom(bedW + 0.16, 0.48, 0.036, 0.145, 0.028, upgradedBeds * 4.1 + 2.7, uv1, 16, 6), mats.throwMat, 0, mBox.max.y + 0.118, bedL * 0.26);
     hideOld(nodes.duvet);
 
     // 2. Plump propped sleeping pillows + leaning accent cushions
@@ -211,8 +212,9 @@ export function upgradeBedrooms({ root, registerMesh }) {
     nodes.pillows.forEach(hideOld);
     nodes.accents.forEach(hideOld);
 
-    // 3. Vertical-channeled upholstered headboard + walnut cap trim
+    // 3. Vertical-channeled upholstered headboard + walnut cap trim (own headboard UV1 island)
     if (nodes.headPad) {
+      const headUv1 = readUv1(nodes.headPad);
       const pb = boxOf(nodes.headPad);
       const pSz = pb.getSize(new THREE.Vector3());
       const pw = Math.max(pSz.x, pSz.z);
@@ -220,9 +222,9 @@ export function upgradeBedrooms({ root, registerMesh }) {
       const cw = pw / nCh;
       const pCenterY = pb.getCenter(new THREE.Vector3()).y;
       for (let i = 0; i < nCh; i++) {
-        placeLocal(`Cushion_${cfg.prefix}_HeadCh_${i}`, buildPillowGeometry({ size: [cw * 0.98, pSz.y * 1.02, 0.085], profile: SOFT_FURNISHING_PROFILES.seatCushion, seed: 500 + upgradedBeds * 23 + i, uv1Constant: uv1, slices: 14, stacks: 6 }), mats.headPad, -pw * 0.5 + cw * (i + 0.5), pCenterY, -bedL * 0.5 - 0.015);
+        placeLocal(`Cushion_${cfg.prefix}_HeadCh_${i}`, buildPillowGeometry({ size: [cw * 0.98, pSz.y * 1.02, 0.085], profile: SOFT_FURNISHING_PROFILES.seatCushion, seed: 500 + upgradedBeds * 23 + i, uv1Constant: headUv1, slices: 14, stacks: 6 }), mats.headPad, -pw * 0.5 + cw * (i + 0.5), pCenterY, -bedL * 0.5 - 0.015);
       }
-      placeLocal(`${cfg.prefix}_HeadCap`, buildChamferedBox(bedW + 0.24, 0.045, 0.12, 0.008, uv1), mats.wood, 0, hBox.max.y + 0.01, -bedL * 0.5 - 0.045);
+      placeLocal(`${cfg.prefix}_HeadCap`, buildChamferedBox(bedW + 0.24, 0.045, 0.12, 0.008, readUv1(nodes.headboard)), mats.wood, 0, hBox.max.y + 0.01, -bedL * 0.5 - 0.045);
       hideOld(nodes.headPad);
     }
 

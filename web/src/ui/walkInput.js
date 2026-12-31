@@ -32,6 +32,7 @@ export function createWalkInput({
   const dragThreshold = isCoarse ? 6 : 2;
 
   let lookPointerId = null, lookStartX = 0, lookStartY = 0, lookLastX = 0, lookLastY = 0, walkDragMoved = false;
+  let lastPointerType = isCoarse ? 'touch' : 'mouse';
   let joyPointerId = null, joyOriginX = 0, joyOriginY = 0, joyRadius = 44;
 
   function resetJoystick() {
@@ -57,6 +58,7 @@ export function createWalkInput({
   const cleanups = [
     bindEvents(canvas, {
       pointerdown(e) {
+        if (e?.pointerType) lastPointerType = e.pointerType;
         if (store.getState().navMode !== 'walk' || isPointerLocked() || e.button !== 0) return;
         if (lookPointerId !== null || e.pointerId === joyPointerId) return;
         lookPointerId = e.pointerId;
@@ -68,7 +70,8 @@ export function createWalkInput({
         if (store.getState().navMode !== 'walk') return;
         if (walkDragMoved) { walkDragMoved = false; return; }
         const handled = onWalkPrimaryClick(e?.clientX, e?.clientY);
-        if (!handled && !isCoarse && !isPointerLocked()) {
+        const isTouchLike = isCoarse || lastPointerType === 'touch' || lastPointerType === 'pen' || e?.pointerType === 'touch' || e?.pointerType === 'pen';
+        if (!handled && !isTouchLike && !isPointerLocked()) {
           requestPointerLock(() => store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · 点击地面前往 · E 开关门'));
         }
       },

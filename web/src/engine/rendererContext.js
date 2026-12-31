@@ -51,6 +51,17 @@ export function createRendererContext(canvas) {
   }
 
   const pointerLock = new PointerLockControls(camera, renderer.domElement);
+  // Replace Three.js's unconditional console.error on pointerlockerror with silent callback degradation
+  let pointerLockRejectCb = null;
+  if (pointerLock._onPointerlockError) {
+    document.removeEventListener('pointerlockerror', pointerLock._onPointerlockError);
+  }
+  const handlePointerLockError = () => {
+    const cb = pointerLockRejectCb;
+    pointerLockRejectCb = null;
+    cb?.();
+  };
+  document.addEventListener('pointerlockerror', handlePointerLockError);
   const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const alignForward = new THREE.Vector3();
   let cameraAnim = null;
@@ -101,11 +112,21 @@ export function createRendererContext(canvas) {
   }
 
   function requestPointerLock(onRejected) {
+    if (typeof renderer.domElement.requestPointerLock !== 'function') {
+      onRejected?.();
+      return;
+    }
+    pointerLockRejectCb = onRejected || null;
     try {
       const maybePromise = renderer.domElement.requestPointerLock();
-      if (maybePromise?.catch) maybePromise.catch(() => onRejected?.());
+      if (maybePromise?.then) {
+        maybePromise.then(
+          () => { pointerLockRejectCb = null; },
+          () => { handlePointerLockError(); }
+        );
+      }
     } catch {
-      onRejected?.();
+      handlePointerLockError();
     }
   }
 
@@ -135,6 +156,7 @@ export function createRendererContext(canvas) {
     render: () => composer.render(),
     dispose() {
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('pointerlockerror', handlePointerLockError);
       orbit.dispose();
       pointerLock.dispose();
       post.dispose();

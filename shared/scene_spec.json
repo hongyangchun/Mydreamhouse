@@ -107,6 +107,7 @@
       { "id": "livingPendant", "pos": [-2.2, 9.5, 2.65], "baseIntensity": 6.5, "distance": 22, "color": "#ffba66", "fireFlicker": false },
       { "id": "diningPendant", "pos": [-10.5, -0.85, 2.55], "baseIntensity": 6.4, "distance": 16, "color": "#ffba66", "fireFlicker": false },
       { "id": "studyCeiling", "pos": [10.2, 4.0, 2.95], "baseIntensity": 5.5, "distance": 16, "color": "#ffba66", "fireFlicker": false },
+      { "id": "foyerCeiling", "pos": [-10.6, 12.2, 2.95], "baseIntensity": 4.6, "distance": 5.2, "color": "#ffd29a", "fireFlicker": false },
       { "id": "master2F", "pos": [-2.4, 10.6, 6.4], "baseIntensity": 7.5, "distance": 22, "color": "#ffba66", "fireFlicker": false },
       { "id": "tea2F", "pos": [2.5, 9.4, 6.4], "baseIntensity": 6.8, "distance": 22, "color": "#ffba66", "fireFlicker": false },
       { "id": "onsen2F", "pos": [-11.52, 13.22, 6.05], "baseIntensity": 3.0, "distance": 12, "color": "#ffba66", "fireFlicker": false },

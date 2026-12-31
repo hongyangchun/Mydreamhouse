@@ -6,16 +6,50 @@ import { applyBoxUv } from './livingProps.js';
  */
 
 export function readUv1(mesh) {
-  const a = mesh?.geometry?.attributes?.uv1;
+  const geom = mesh?.geometry;
+  const a = geom?.attributes?.uv1;
   if (!a || a.count === 0) return [0.5, 0.5];
-  let u = 0;
-  let v = 0;
-  const n = Math.min(a.count, 24);
-  for (let i = 0; i < n; i++) {
-    u += a.getX(i);
-    v += a.getY(i);
+  const pos = geom.attributes?.position;
+  const idx = geom.index;
+  const triCount = idx ? Math.floor(idx.count / 3) : Math.floor(a.count / 3);
+  if (triCount <= 0) return [a.getX(0), a.getY(0)];
+  let bestTri = 0;
+  let bestNy = -2;
+  if (pos) {
+    const v0 = new THREE.Vector3();
+    const v1 = new THREE.Vector3();
+    const v2 = new THREE.Vector3();
+    const e1 = new THREE.Vector3();
+    const e2 = new THREE.Vector3();
+    const n = new THREE.Vector3();
+    const limit = Math.min(triCount, 128);
+    for (let t = 0; t < limit; t++) {
+      const i0 = idx ? idx.getX(t * 3) : t * 3;
+      const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      v0.fromBufferAttribute(pos, i0);
+      v1.fromBufferAttribute(pos, i1);
+      v2.fromBufferAttribute(pos, i2);
+      e1.subVectors(v1, v0);
+      e2.subVectors(v2, v0);
+      n.crossVectors(e1, e2);
+      const len = n.length();
+      if (len < 1e-6) continue;
+      const ny = n.y / len;
+      if (ny > bestNy) {
+        bestNy = ny;
+        bestTri = t;
+        if (ny > 0.9) break;
+      }
+    }
   }
-  return [u / n, v / n];
+  const i0 = idx ? idx.getX(bestTri * 3) : bestTri * 3;
+  const i1 = idx ? idx.getX(bestTri * 3 + 1) : bestTri * 3 + 1;
+  const i2 = idx ? idx.getX(bestTri * 3 + 2) : bestTri * 3 + 2;
+  return [
+    (a.getX(i0) + a.getX(i1) + a.getX(i2)) / 3,
+    (a.getY(i0) + a.getY(i1) + a.getY(i2)) / 3,
+  ];
 }
 
 export function getAtlas(mesh, fallback = 'lm_arch_2f') {
