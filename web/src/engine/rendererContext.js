@@ -5,8 +5,8 @@ import { POST_PROCESSING_CONFIG, createPostProcessingPipeline } from './postProc
 import { BOOKMARKS, DEFAULT_BOOKMARK } from '../config/presets.js';
 
 /**
- * Encapsulate Three.js renderer, scene, camera, post-processing bloom composer,
- * OrbitControls, PointerLockControls, and shadow refresh lifecycle.
+ * Encapsulate Three.js renderer, scene, camera, HDR post-processing composer,
+ * native OrbitControls, PointerLockControls, and shadow refresh lifecycle.
  */
 export function createRendererContext(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -26,11 +26,7 @@ export function createRendererContext(canvas) {
   camera.position.set(...initialBm.pos);
 
   const post = createPostProcessingPipeline({
-    renderer,
-    scene,
-    camera,
-    width: window.innerWidth,
-    height: window.innerHeight,
+    renderer, scene, camera, width: window.innerWidth, height: window.innerHeight,
   });
   const { composer, bloomPass } = post;
 
@@ -38,20 +34,12 @@ export function createRendererContext(canvas) {
   Object.assign(orbit, {
     enableDamping: true, dampingFactor: 0.07, enablePan: true, screenSpacePanning: true,
     panSpeed: 1.15, zoomToCursor: true, maxPolarAngle: Math.PI * 0.62,
-    minDistance: 0.6, maxDistance: 260.0, autoRotate: false, autoRotateSpeed: 0.85,
+    minDistance: 0.6, maxDistance: 260.0,
   });
   orbit.target.set(...initialBm.target);
   orbit.update();
 
-  function setOrbitTool(tool) {
-    const isPan = tool === 'pan';
-    orbit.mouseButtons.LEFT = isPan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
-    orbit.mouseButtons.RIGHT = isPan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
-    orbit.touches.ONE = isPan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
-  }
-
   const pointerLock = new PointerLockControls(camera, renderer.domElement);
-  // Replace Three.js's unconditional console.error on pointerlockerror with silent callback degradation
   let pointerLockRejectCb = null;
   if (pointerLock._onPointerlockError) {
     document.removeEventListener('pointerlockerror', pointerLock._onPointerlockError);
@@ -146,10 +134,10 @@ export function createRendererContext(canvas) {
 
   return {
     renderer, scene, camera, composer, bloomPass, post, orbit, pointerLock,
-    setOrbitTool, animateCameraTo, updateCameraAnimation, clampCameraGround, applyLookDelta,
+    animateCameraTo, updateCameraAnimation, clampCameraGround, applyLookDelta,
     requestPointerLock, alignOrbitToCamera,
+    enableAOLazy: post.enableAOLazy,
     hasCameraAnimation: () => cameraAnim !== null,
-    setAutoRotate: (enabled) => { orbit.autoRotate = Boolean(enabled); },
     unlockPointer: () => { if (pointerLock.isLocked) pointerLock.unlock(); },
     isPointerLocked: () => pointerLock.isLocked,
     refreshShadows: () => { renderer.shadowMap.needsUpdate = true; },

@@ -20,7 +20,7 @@ export function computeDeflection(dx, dy, radius) {
 }
 
 /**
- * Manage first-person walk pointer inputs: look dragging, primary-click door/pointer-lock,
+ * Manage first-person walk pointer inputs: drag-to-look, click-to-walk,
  * and a multi-touch-isolated virtual joystick for coarse-pointer devices.
  */
 export function createWalkInput({
@@ -72,7 +72,7 @@ export function createWalkInput({
         const handled = onWalkPrimaryClick(e?.clientX, e?.clientY);
         const isTouchLike = isCoarse || lastPointerType === 'touch' || lastPointerType === 'pen' || e?.pointerType === 'touch' || e?.pointerType === 'pen';
         if (!handled && !isTouchLike && !isPointerLocked()) {
-          requestPointerLock(() => store.setStatus('可按住鼠标左键拖拽环顾四周 · WASD 移动 · 点击地面前往 · E 开关门'));
+          requestPointerLock?.(() => {});
         }
       },
     }),

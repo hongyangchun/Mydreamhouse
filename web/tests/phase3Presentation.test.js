@@ -3,9 +3,6 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { BOOKMARKS, DEFAULT_BOOKMARK } from '../src/config/presets.js';
 import { createViewerStore } from '../src/state/viewerStore.js';
-import { pointInPolygon, projectCameraToPlan, threeToBlender } from '../src/config/floorPlan.js';
-import { buildLoadingPlanSvgMarkup, buildPlanSvgMarkup } from '../src/ui/planView.js';
-import { createGestureHint, GESTURE_HINT_STORAGE_KEY } from '../src/ui/gestureHint.js';
 import { createWalkController } from '../src/physics/walkController.js';
 import { createDoorSystem } from '../src/world/doorSystem.js';
 import { USER_DATA_KEYS } from '../src/config/sceneContract.js';
@@ -18,77 +15,7 @@ test('default landing bookmark is eye-level living hearth while preserving aeria
   assert.ok(BOOKMARKS.aerial.pos[1] > 15, 'aerial overview bookmark preserved');
 });
 
-test('buildLoadingPlanSvgMarkup reuses planToSvg with stroke-dasharray line drawing', () => {
-  const svg = buildLoadingPlanSvgMarkup('1F');
-  assert.match(svg, /^<svg class="loading-plan-svg" viewBox="/);
-  assert.match(svg, /class="load-draw load-wall load-wall--ext"/);
-  assert.match(svg, /stroke-dasharray="\d+" stroke-dashoffset="\d+"/);
-  assert.match(svg, /--delay:/);
-  assert.match(svg, /<\/svg>$/);
-});
-
-test('projectCameraToPlan maps 1F living, 2F upper floor, and exterior positions accurately', () => {
-  assert.deepEqual(threeToBlender([1.9, 1.85, -10.3]), [1.9, 10.3, 1.85]);
-  assert.equal(pointInPolygon(0, 0, [[-1, -1], [1, -1], [1, 1], [-1, 1]]), true);
-  assert.equal(pointInPolygon(5, 0, [[-1, -1], [1, -1], [1, 1], [-1, 1]]), false);
-
-  const hearth = projectCameraToPlan(BOOKMARKS.hearth.pos, [-1, 0, 0], '1F');
-  assert.equal(hearth.detectedLevel, '1F');
-  assert.equal(hearth.inBounds, true);
-  assert.equal(hearth.roomId, 'living');
-  assert.ok(Math.abs(hearth.headingDeg - 180) < 1e-3);
-
-  const onsen = projectCameraToPlan([-11.25, 5.5, -11.3], [0, 0, -1]);
-  assert.equal(onsen.detectedLevel, '2F');
-  assert.equal(onsen.inBounds, true);
-
-  const boat = projectCameraToPlan(BOOKMARKS.boat.pos, [0, 0, -1], '1F');
-  assert.equal(boat.roomId, null);
-
-  const markup = buildPlanSvgMarkup('1F', null, 'living');
-  assert.match(markup, /data-plan-marker/);
-  assert.match(markup, /is-current" data-room="living"/);
-});
-
-test('createGestureHint persists dismissal in localStorage on first movement and stays dismissed', () => {
-  const mem = new Map();
-  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
-  const el = { hidden: true };
-  let dismissClick = null;
-  const dismissBtn = {
-    addEventListener: (_t, fn) => { dismissClick = fn; },
-    removeEventListener: () => { dismissClick = null; },
-  };
-
-  const hint = createGestureHint({ el, dismissBtn, storage });
-  assert.equal(el.hidden, true, 'hidden while loading');
-  hint.setReady(true);
-  assert.equal(el.hidden, false, 'visible once loaded on first visit');
-  assert.equal(hint.notifyMoved(), true);
-  assert.equal(el.hidden, true, 'hidden after first real movement');
-  assert.equal(mem.get(GESTURE_HINT_STORAGE_KEY), '1');
-  hint.dispose();
-
-  // Subsequent visit stays dismissed immediately
-  const el2 = { hidden: true };
-  const hint2 = createGestureHint({ el: el2, dismissBtn: null, storage });
-  hint2.setReady(true);
-  assert.equal(el2.hidden, true);
-  assert.equal(hint2.isDismissed(), true);
-
-  // Manual close button also persists
-  mem.clear();
-  const el3 = { hidden: true };
-  const hint3 = createGestureHint({ el: el3, dismissBtn, storage });
-  hint3.setReady(true);
-  assert.equal(el3.hidden, false);
-  dismissClick();
-  assert.equal(el3.hidden, true);
-  assert.equal(mem.get(GESTURE_HINT_STORAGE_KEY), '1');
-  hint3.dispose();
-});
-
-test('walkController click-to-walk arrives on open floor, cancels on manual input, and reports wall/closed-door blocks honestly', () => {
+test('walkController click-to-walk arrives on open floor, cancels on manual input, stops at walls, and auto-opens nearby doors', () => {
   const makeWalkRig = ({ addWall = false, addClosedDoor = false } = {}) => {
     const camera = new THREE.PerspectiveCamera(50, 1.5, 0.1, 100);
     const doorSystem = createDoorSystem();
@@ -111,6 +38,7 @@ test('walkController click-to-walk arrives on open floor, cancels on manual inpu
       wall.updateMatrixWorld(true);
       group.add(wall);
     }
+    let doorEntry = null;
     if (addClosedDoor) {
       const doorNode = new THREE.Group();
       doorNode.name = 'Door_Test_Closed';
@@ -120,12 +48,12 @@ test('walkController click-to-walk arrives on open floor, cancels on manual inpu
       leaf.position.set(0, 1.1, 0);
       doorNode.add(leaf);
       doorNode.updateMatrixWorld(true);
-      doorSystem.registerDoor(doorNode);
+      doorEntry = doorSystem.registerDoor(doorNode);
     }
     wc.buildOctree(group);
     wc.placePlayerAt([0, 0, 4.0], [0, 1.66, 0]);
     const idleKeys = { w: false, a: false, s: false, d: false, shift: false, space: false, analog: null };
-    return { camera, wc, statuses, targetEvents, idleKeys };
+    return { camera, wc, doorSystem, doorEntry, statuses, targetEvents, idleKeys };
   };
 
   // 1. Open floor arrival
@@ -150,13 +78,15 @@ test('walkController click-to-walk arrives on open floor, cancels on manual inpu
   assert.equal(blocked.wc.getWalkTarget(), null);
   assert.ok(blocked.camera.position.z > 2.1, 'player stayed on near side of wall');
   assert.ok(blocked.targetEvents.some((e) => e.reason === 'blocked'));
-  assert.ok(blocked.statuses.some((m) => m.includes('阻挡')));
 
-  // 4. Closed door triggers honest closed-door report with door label
-  const doorBlock = makeWalkRig({ addClosedDoor: true });
-  assert.equal(doorBlock.wc.setWalkTarget([0, 0, 0.0]), true);
-  for (let i = 0; i < 120 && doorBlock.wc.getWalkTarget(); i++) doorBlock.wc.update(0.03, doorBlock.idleKeys, { prefersReducedMotion: true });
-  assert.equal(doorBlock.wc.getWalkTarget(), null);
-  assert.ok(doorBlock.targetEvents.some((e) => e.reason === 'blocked-door'));
-  assert.ok(doorBlock.statuses.some((m) => m.includes('书房门') && m.includes('未打开')));
+  // 4. Walking toward a closed door gently auto-opens it without HUD prompt clutter
+  const autoDoor = makeWalkRig({ addClosedDoor: true });
+  assert.equal(autoDoor.doorEntry.isOpen, false);
+  assert.equal(autoDoor.wc.setWalkTarget([0, 0, 0.8]), true);
+  for (let i = 0; i < 120 && autoDoor.wc.getWalkTarget(); i++) {
+    autoDoor.wc.update(0.03, autoDoor.idleKeys, { prefersReducedMotion: true });
+    autoDoor.doorSystem.update(0.03);
+  }
+  assert.equal(autoDoor.doorEntry.isOpen, true, 'door auto-opened on proximity');
+  assert.equal(autoDoor.wc.evaluatePrompt().promptText, null, 'no verbose E-key prompt in simple viewer');
 });

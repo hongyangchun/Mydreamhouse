@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { NODE_NAMES } from '../config/sceneContract.js';
-import { createPaletteApplier } from './paletteApplier.js';
-import { createSeasonalBotany } from './seasonalBotany.js';
 import { applySurfaceEnhancements } from './macroNoise.js';
 import { applySurfaceMicroDetail } from './surfaceDetail.js';
 import { createFoliageSystem } from './foliageSystem.js';
@@ -16,11 +14,46 @@ import {
   createOpticalWaterMaterial,
 } from './waterSystem.js';
 
-const SNOW_TINT_TOKENS = ['Roof', 'Grass', 'Moss', 'Leaf', 'Foliage', 'PavilionRed'];
-const SNOW_HEAVY_TOKENS = ['Roof', 'Grass', 'Moss'];
-const RAIN_WET_TOKENS = ['Stone', 'Granite', 'Roof', 'Wood', 'Road', 'Plaster', 'Pavilion'];
 const NON_WATER_TOKENS = ['Foam', 'Stream', 'Weir'];
 const hasAny = (name, tokens) => tokens.some((t) => name.includes(t));
+
+const JIANGNAN_DEFAULTS = Object.freeze({
+  lampColor: '#ffad54',
+  coveColor: '#ffbc6e',
+  artLakeColor: 0x11606e,
+  carportGlass: Object.freeze({ color: '#5c6b78', opacity: 0.44, roughness: 0.12 }),
+});
+
+// Spring default botany tint/visibility matching Sunfall S4/4C Jiangnan baseline.
+const SPRING_BOTANY_RULES = [
+  { tokens: ['FoliageCherryBlossom', 'FoliageCherryDeep'], color: '#ffffff' },
+  { tokens: ['CherryPetalPink'], color: '#f5adc8' },
+  { tokens: ['FoliageWisteriaBlossom', 'FoliageWisteriaDeep'], color: '#ffffff' },
+  { tokens: ['FoliageWisteriaLeaf'], color: '#b4e08c' },
+  { tokens: ['LotusPink'], color: '#e67a94', visible: false },
+  { tokens: ['LotusPad'], color: '#78c05a' },
+  { tokens: ['ReedStalk'], color: '#70a84c' },
+  { tokens: ['FoliageMaple', 'LeafMapleRed'], color: '#e07a60' },
+  { tokens: ['FoliageBirch'], color: '#d4e898' },
+  { tokens: ['FoliageZelkova'], color: '#c4dc88' },
+  { tokens: ['GrassLawn'], color: '#c8ecaa' },
+  { tokens: ['GrassWild'], color: '#a8ca8c' },
+  { tokens: ['MossVelvet'], color: '#325a24' },
+  { tokens: ['FoliageCamphor', 'FoliagePine', 'FoliageBamboo'], color: '#d4e8c8' },
+  { tokens: ['BambooStalk', 'LeafDeepGreen', 'LeafMidGreen', 'LeafBrightGreen', 'LeafPine'], color: '#3a7a28' },
+];
+
+function applySpringBotany(mesh, mat) {
+  const name = mat?.name || '';
+  if (!name) return;
+  for (let i = 0; i < SPRING_BOTANY_RULES.length; i++) {
+    const rule = SPRING_BOTANY_RULES[i];
+    if (!hasAny(name, rule.tokens)) continue;
+    if (mat.color && rule.color) mat.color.set(rule.color);
+    if (rule.visible === false) mesh.visible = false;
+    return;
+  }
+}
 
 export const ARCH_GLASS_CONFIG = Object.freeze({
   color: '#9eb6be',
@@ -28,8 +61,6 @@ export const ARCH_GLASS_CONFIG = Object.freeze({
   specularIntensity: 0.22,
   roughness: 0.035,
   metalness: 0.0,
-  // Phase 4A: clear low-iron glazing — keeps crisp subtle reflections without adding
-  // a bright outdoor-sky milk veil across interior windows (treehouse_study, lakeside_dining).
   opacity: 0.022,
   envMapIntensity: 0.055,
   clearcoat: 0.0,
@@ -60,50 +91,23 @@ function upgradePhysicalGlass(sourceMat, glassCache) {
 
 /**
  * Manage PBR material classification, optical water shaders, physical glazing,
- * world-space macro anti-tiling, wet-stone coping, seasonal botany & snow tinting,
- * rain wetness, emissive tuning, and clay override mode.
+ * world-space macro anti-tiling, wet-stone coping, Jiangnan spring defaults,
+ * lazy dual-preset lightmaps, and emissive tuning.
  */
 export function createMaterialEffects({ scene, sunLight, textureLoader = null }) {
   const originalMaterials = new Map();
   const emissiveMaterials = [];
   const threeWaterObjects = [];
   const fastWaterMaterials = [];
-  const snowTintMaterials = new Map();
-  const rainWetMaterials = new Map();
   const glassMaterialCache = new Map();
   const wetStoneMaterialCache = new Map();
-  const paletteApplier = createPaletteApplier({ snowTintMaterials, rainWetMaterials, fastWaterMaterials });
   const foliageSystem = createFoliageSystem({ scene, sunLight });
-  const seasonalBotany = createSeasonalBotany({
-    originalMaterials,
-    snowTintMaterials,
-    onSeasonChange: foliageSystem.applySeasonTranslucency,
-  });
   const lightmapSystem = createLightmapSystem({ textureLoader });
   const hearth = createHearthSystem();
   let onsenUpdater = null;
 
-  const clayMaterial = new THREE.MeshStandardMaterial({ color: '#88857f', roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
-  const foliageClayCache = new Map();
-  function getFoliageClayMaterial(map) {
-    if (!map) return clayMaterial;
-    if (foliageClayCache.has(map)) return foliageClayCache.get(map);
-    const m = new THREE.MeshStandardMaterial({
-      color: '#9c9890', map, alphaTest: 0.42, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25, side: THREE.DoubleSide,
-    });
-    m.customProgramCacheKey = () => 'clay-alpha-cutout';
-    m.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        '#ifdef USE_MAP\nvec4 sampledDiffuseColor = texture2D( map, vMapUv );\ndiffuseColor.a *= sampledDiffuseColor.a;\n#endif'
-      );
-    };
-    foliageClayCache.set(map, m);
-    return m;
-  }
-
   const loader = textureLoader || new THREE.TextureLoader();
-  const waterNormalTex = loader.load('/textures/waternormals.png', (tex) => {
+  const waterNormalTex = loader.load('/textures/waternormals.webp', (tex) => {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     fastWaterMaterials.forEach(({ mat }) => {
       if (!mat.normalMap) return;
@@ -112,7 +116,6 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     });
   });
 
-  const snowWhite = new THREE.Color('#ebf2f8');
   const tmpBox = new THREE.Box3();
   const tmpSize = new THREE.Vector3();
   const tmpCenter = new THREE.Vector3();
@@ -138,6 +141,10 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
       center: tmpCenter,
       waterNormalTex,
     });
+    if (entry.isArtLake) {
+      entry.fixedColor = JIANGNAN_DEFAULTS.artLakeColor;
+      entry.mat.color.setHex(JIANGNAN_DEFAULTS.artLakeColor);
+    }
     mesh.material = entry.mat;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
@@ -150,7 +157,6 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     const mat = mesh.material;
     const matName = mat?.name || '';
     if (mat?.isShaderMaterial && mat.userData?.isFlame) {
-      // Sunfall S7 flames: additive shader, no shadows either way (they used to cast hard cone shadows).
       mesh.castShadow = mesh.receiveShadow = false;
       originalMaterials.set(mesh, { mat, isGlass: false, isWater: false, isFoliageCard: false });
       return { isGlass: false, isWater: false };
@@ -169,10 +175,19 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
 
     mesh.castShadow = mesh.receiveShadow = !isGlass;
     if (isGlass && mat) {
-      mesh.material = upgradePhysicalGlass(mat, glassMaterialCache);
+      const phys = upgradePhysicalGlass(mat, glassMaterialCache);
+      if (mesh.name === 'Carport_GlassTop') {
+        const smoked = phys.clone();
+        smoked.name = 'CarportSmokedGlass';
+        smoked.color.set(JIANGNAN_DEFAULTS.carportGlass.color);
+        smoked.opacity = JIANGNAN_DEFAULTS.carportGlass.opacity;
+        smoked.roughness = JIANGNAN_DEFAULTS.carportGlass.roughness;
+        mesh.material = smoked;
+      } else {
+        mesh.material = phys;
+      }
     } else if (isFoliageCard && mat) {
       Object.assign(mat, { alphaTest: 0.42, transparent: false, depthWrite: true, side: THREE.DoubleSide, roughness: 0.76, metalness: 0.0 });
-      if (!snowTintMaterials.has(mat)) snowTintMaterials.set(mat, mat.color.clone());
       applySurfaceEnhancements(mat, { enableHeightFog: true });
       foliageSystem.registerFoliageMaterial(mat);
     } else if (mat) {
@@ -181,61 +196,31 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
       if (atlasId) {
         mesh.material = lightmapSystem.getAtlasMaterial(mat, atlasId);
       }
-      const isWetCoping = applyWetStoneCoping(mesh, wetStoneMaterialCache);
+      applyWetStoneCoping(mesh, wetStoneMaterialCache);
       const activeMat = mesh.material;
+      if (activeMat.name?.includes('WarmLanternGlow')) {
+        activeMat.color?.set(JIANGNAN_DEFAULTS.lampColor);
+        activeMat.emissive?.set(JIANGNAN_DEFAULTS.lampColor);
+      } else if (activeMat.name?.includes('WarmCoveGlow')) {
+        activeMat.color?.set(JIANGNAN_DEFAULTS.coveColor);
+        activeMat.emissive?.set(JIANGNAN_DEFAULTS.coveColor);
+      }
       if (activeMat.emissive && activeMat.emissive.getHex() !== 0) emissiveMaterials.push(activeMat);
-      if (activeMat.color && hasAny(matName, SNOW_TINT_TOKENS) && !snowTintMaterials.has(activeMat)) {
-        snowTintMaterials.set(activeMat, activeMat.color.clone());
-      }
-      if (!isWetCoping && typeof activeMat.roughness === 'number' && hasAny(matName, RAIN_WET_TOKENS) && !rainWetMaterials.has(activeMat)) {
-        rainWetMaterials.set(activeMat, activeMat.roughness);
-      }
       applySurfaceEnhancements(activeMat, { enableHeightFog: true });
       applySurfaceMicroDetail(activeMat, { hasLightmap: Boolean(atlasId) });
       if (atlasId) lightmapSystem.attachLightmapShader(activeMat, atlasId);
-      // After the atlas clone (Material.copy drops onBeforeCompile): seamless weave on curved cushions.
       if (isFabricMaterial(activeMat)) applyFabricTriplanarNormal(activeMat);
     }
 
-    paletteApplier.registerPaletteMaterial(mesh, mesh.material, isGlass);
-    seasonalBotany.registerBotanyMaterial(mesh.material);
+    applySpringBotany(mesh, mesh.material);
     originalMaterials.set(mesh, { mat: mesh.material, isGlass, isWater: false, isFoliageCard });
     return { isGlass, isWater: false };
   }
 
-  function applySnowTint(enableSnow, clayMode) {
-    snowTintMaterials.forEach((baseColor, mat) => {
-      if (!baseColor || clayMode) return;
-      if (enableSnow) {
-        mat.color.copy(baseColor).lerp(snowWhite, hasAny(mat.name, SNOW_HEAVY_TOKENS) ? 0.62 : 0.34);
-      } else {
-        mat.color.copy(baseColor);
-      }
-    });
-  }
-
-  function setClayMode(enabled, activeAtmo) {
-    lightmapSystem.setEnabled(!enabled);
-    originalMaterials.forEach((info, mesh) => {
-      if (info.isGlass || info.isWater) return;
-      const isFoliageCard = Boolean(info.isFoliageCard || info.mat?.name?.includes('Foliage'));
-      mesh.material = enabled ? (isFoliageCard ? getFoliageClayMaterial(info.mat?.map) : clayMaterial) : info.mat;
-    });
-    if (!enabled && activeAtmo) applyAtmosphereMaterials(activeAtmo, false);
-  }
-
-  function applyAtmosphereMaterials(atmoCfg, clayMode) {
+  function applyAtmosphereMaterials(atmoCfg) {
     if (!atmoCfg) return;
-    if (atmoCfg.season) seasonalBotany.applySeason(atmoCfg.season);
     foliageSystem.applyAtmosphere(atmoCfg);
     lightmapSystem.applyAtmosphere(atmoCfg);
-    lightmapSystem.setEnabled(!clayMode);
-    applySnowTint(Boolean(atmoCfg.isSnow), clayMode);
-
-    const isRain = Boolean(atmoCfg.isRain) && !clayMode;
-    rainWetMaterials.forEach((baseRough, mat) => {
-      mat.roughness = isRain ? Math.max(0.12, baseRough * 0.62) : baseRough;
-    });
 
     emissiveMaterials.forEach((mat) => {
       const name = mat.name || '';
@@ -278,13 +263,6 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     }
   }
 
-  function applyColorPalette(paletteKey, atmoCfg, clayMode) {
-    if (paletteApplier.applyPalette(paletteKey) && atmoCfg) {
-      applyAtmosphereMaterials(atmoCfg, clayMode);
-    }
-  }
-
-  /** Sunfall 2B + Phase 4A: furniture upgrades, understory, props, contact shadows before static batching. */
   function decorateScene(ctx) {
     const res = decorateLivingScene({ ...ctx, scene });
     onsenUpdater = res.onsenUpdater || null;
@@ -299,11 +277,9 @@ export function createMaterialEffects({ scene, sunLight, textureLoader = null })
     registerMeshMaterial,
     decorateMesh: (mesh) => decorateLivingMesh(mesh, hearth),
     decorateScene,
-    setClayMode,
     setCutawayState: lightmapSystem.setCutawayState,
-    loadLightmaps: lightmapSystem.loadAll,
+    loadLightmaps: (preset = 'day') => lightmapSystem.loadPreset(preset),
     applyAtmosphereMaterials,
-    applyColorPalette,
     updateWater,
   };
 }

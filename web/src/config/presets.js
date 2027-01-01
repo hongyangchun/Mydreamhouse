@@ -1,7 +1,6 @@
 import { LANDMARKS, PRACTICAL_LIGHT_SPECS } from './sceneContract.js';
 
 export const NAV_MODES = ['orbit', 'walk'];
-export const ORBIT_TOOLS = ['rotate', 'pan'];
 
 export const CUTAWAY_STAGES = {
   full: { label: '完整', roof: true, secondFloor: true },
@@ -11,17 +10,16 @@ export const CUTAWAY_STAGES = {
 
 export const DEFAULT_BOOKMARK = 'hearth';
 
-// 9 Curated Camera Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
+// 8 Curated Simple-Viewer Bookmarks (Three.js Y-up: X, Z_blender, -Y_blender)
 export const BOOKMARKS = {
-  hearth:    { label: '客厅壁炉', pos: [1.9, 1.85, -10.3],  target: [-5.0, 1.3, -10.15], roof: true,  sec: true,  thumb: '/thumbs/hearth.webp' },
-  aerial:    { label: '鸟瞰全景', pos: [21.5, 21.5, 27.5],  target: [-1.5, 2.6, -3.5],   roof: true,  sec: true,  thumb: '/thumbs/aerial.webp' },
-  cutaway2f: { label: '二层剖切', pos: [-1.5, 49.0, 1.5],   target: [-1.5, 1.0, 1.0],    roof: false, sec: true,  thumb: '/thumbs/cutaway2f.webp' },
-  cutaway1f: { label: '一层户型', pos: [-1.5, 48.0, 1.5],   target: [-1.5, 1.0, 1.0],    roof: false, sec: false, thumb: '/thumbs/cutaway1f.webp' },
-  living:    { label: '客厅樱庭', pos: [-3.8, 1.85, 5.2],   target: [0.6, 3.8, -3.8],    roof: true,  sec: true,  thumb: '/thumbs/living.webp' },
-  wisteria:  { label: '紫藤茶亭', pos: [17.2, 2.05, 1.0],   target: [22.8, 1.85, -1.35], roof: true,  sec: true,  thumb: '/thumbs/wisteria.webp' },
-  pavilion:  { label: '飞檐红亭', pos: [-13.8, 3.8, 17.8],  target: [-22.0, 2.2, 6.8],   roof: true,  sec: true,  thumb: '/thumbs/pavilion.webp' },
-  treehouse: { label: '树屋吊桥', pos: [17.8, 6.4, -15.2],  target: [10.4, 5.1, -19.0],  roof: true,  sec: true,  thumb: '/thumbs/treehouse.webp' },
-  boat:      { label: '泛舟观鹅', pos: [0.0, 2.15, 38.0],   target: [0.0, 1.5, 8.0],     roof: true,  sec: true,  cruise: true, thumb: '/thumbs/boat.webp' },
+  hearth:    { label: '客厅壁炉', pos: [1.9, 1.85, -10.3],   target: [-5.0, 1.3, -10.15],  roof: true,  sec: true,  thumb: '/thumbs/hearth.webp' },
+  dining:    { label: '临湖餐厅', pos: [-10.2, 1.65, -2.5],  target: [-10.2, 1.05, 3.5],   roof: true,  sec: true,  thumb: '/thumbs/dining.webp' },
+  onsen:     { label: '二层私汤', pos: [-11.25, 5.5, -11.3], target: [-11.6, 4.75, -13.7], roof: true,  sec: true,  thumb: '/thumbs/onsen.webp' },
+  courtyard: { label: '庭院全景', pos: [-3.8, 1.85, 5.2],    target: [0.6, 3.8, -3.8],     roof: true,  sec: true,  thumb: '/thumbs/courtyard.webp' },
+  treehouse: { label: '树屋书房', pos: [10.5, 5.05, -20.5],  target: [11.6, 4.65, -23.0],  roof: true,  sec: true,  thumb: '/thumbs/treehouse.webp' },
+  aerial:    { label: '鸟瞰全景', pos: [21.5, 21.5, 27.5],   target: [-1.5, 2.6, -3.5],    roof: true,  sec: true,  thumb: '/thumbs/aerial.webp' },
+  cutaway1f: { label: '一层户型', pos: [-1.5, 48.0, 1.5],    target: [-1.5, 1.0, 1.0],     roof: false, sec: false, thumb: '/thumbs/cutaway1f.webp' },
+  cutaway2f: { label: '二层户型', pos: [-1.5, 49.0, 1.5],    target: [-1.5, 1.0, 1.0],     roof: false, sec: true,  thumb: '/thumbs/cutaway2f.webp' },
 };
 
 export const PRACTICAL_LIGHTS = PRACTICAL_LIGHT_SPECS;
@@ -50,12 +48,6 @@ export const KOI_SPECS = [
   [poolX, poolY, poolZ, 1.25, 0.32, 0.42, 4.1, '#f09024'],
 ].map(([cx, cy, cz, rx, rz, speed, phase, col]) => ({ cx, cy, cz, rx, rz, speed, phase, col }));
 
-export const AUDIO_SOURCES = {
-  waterfall: { pos: LANDMARKS.waterfall, maxDistance: 32 },
-  fireplace: { pos: LANDMARKS.livingFireplaceAudio, maxDistance: 14 },
-  bambooFountain: { pos: LANDMARKS.bambooFountain, maxDistance: 28 },
-};
-
 export const PLAYER_CONFIG = {
   radius: 0.34, height: 1.66, gravity: 24.0, stepsPerFrame: 4,
   spawnPos: [0, 0.15, 2.5], spawnLookTarget: [0, 1.8, -10.0],
@@ -77,8 +69,3 @@ export const WATERFOWL_SPECS = [
     [[0, 0.40, 0.0, 0.0, 0.34], [1, 0.78, 0.35, -0.25, 0.32], [2, 1.16, -0.30, 0.25, 0.32]]
   ),
 ];
-
-export const BOAT_CRUISE_CONFIG = {
-  radiusX: 14.0, radiusZ: 3.5, centerZ: 34.5, baseY: 2.15,
-  bobAmp: 0.06, bobFreq: 1.3, angularSpeed: 0.14, target: [0.0, 1.5, 8.0],
-};

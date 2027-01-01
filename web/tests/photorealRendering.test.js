@@ -73,13 +73,14 @@ test('postProcessing enforces AgX, WebGL2-only N8AO, SMAAPass after OutputPass, 
   assert.equal(supportsN8AO({ capabilities: { isWebGL2: false }, extensions: { get: () => ({}) } }), false);
   assert.equal(supportsN8AO(null), false);
 
-  // Verify pass order: OutputPass -> DisplayLookShader (sRGB-domain AgX look) -> SMAAPass
+  // Verify pass order: OutputPass -> DisplayLookShader (sRGB-domain AgX look) -> lazy SMAAPass
   const src = fs.readFileSync(path.resolve(__dirname, '../src/engine/postProcessing.js'), 'utf8');
   const outputIdx = src.indexOf('composer.addPass(outputPass)');
   const lookIdx = src.indexOf('composer.addPass(displayLookPass)');
-  const smaaIdx = src.indexOf('composer.addPass(smaaPass)');
+  const smaaIdx = src.indexOf('composer.addPass(smaa)');
   assert.ok(outputIdx > 0 && lookIdx > outputIdx, 'DisplayLookShader must run strictly after OutputPass (sRGB domain)');
   assert.ok(smaaIdx > lookIdx, 'SMAAPass must be added strictly after OutputPass and the display look');
+  assert.ok(src.includes("import('n8ao')"), 'N8AO must be dynamically imported so it never blocks first paint');
 
   assert.ok(FILMIC_GRADE_SHADER.uniforms.uVignetteIntensity.value > 0);
   assert.ok(FILMIC_GRADE_SHADER.fragmentShader.includes('ignDither'));
@@ -179,10 +180,10 @@ test('macroNoise normalizes FBM around 0.5, builds stable cache keys, and inject
   const weightSum = 0.55 + 0.55 * 0.48 + 0.55 * 0.48 * 0.48;
   assert.ok(Math.abs((0.5 * weightSum) / 0.9407 - 0.5) < 1e-4);
 
-  const mistParams = applyHeightFogUniforms(composeAtmosphere({ season: 'spring', weather: 'mist', timeOfDay: 'morning' }));
-  const clearParams = resolveHeightFogParams(composeAtmosphere({ season: 'spring', weather: 'clear', timeOfDay: 'afternoon' }));
-  assert.ok(mistParams.lakeBoost > clearParams.lakeBoost);
-  assert.equal(HEIGHT_FOG_UNIFORMS.uHeightFogLakeBoost.value, mistParams.lakeBoost);
+  const sunsetParams = applyHeightFogUniforms(composeAtmosphere({ timeOfDay: 'sunset' }));
+  const clearParams = resolveHeightFogParams(composeAtmosphere({ timeOfDay: 'afternoon' }));
+  assert.ok(sunsetParams.lakeBoost >= clearParams.lakeBoost);
+  assert.equal(HEIGHT_FOG_UNIFORMS.uHeightFogLakeBoost.value, sunsetParams.lakeBoost);
 });
 
 test('waterSystem clamps Water_Natural reflection UVs, guards N8AO double render, and makes Onsen translucent', () => {
@@ -279,7 +280,7 @@ test('waterSystem clamps Water_Natural reflection UVs, guards N8AO double render
   assert.ok(wetShader.vertexShader.includes('#ifdef USE_INSTANCING'));
 });
 
-test('materialEffects sets cannotReceiveAO on optical water, swaps aoMap in paletteApplier, and upgrades ArchGlass', () => {
+test('materialEffects sets cannotReceiveAO on optical water and upgrades ArchGlass', () => {
   const scene = new THREE.Scene();
   const sunLight = new THREE.DirectionalLight('#ffffff', 2.0);
   const fx = createMaterialEffects({ scene, sunLight, textureLoader: makeMockTextureLoader() });
@@ -301,26 +302,6 @@ test('materialEffects sets cannotReceiveAO on optical water, swaps aoMap in pale
   assert.equal(paneA.material, paneB.material);
   assert.equal(paneA.material.ior, ARCH_GLASS_CONFIG.ior);
   assert.equal(paneA.material.specularIntensity, ARCH_GLASS_CONFIG.specularIntensity);
-
-  // Palette applier must swap aoMap along with map/normalMap/roughnessMap
-  const plasterAo = new THREE.Texture();
-  const teakAo = new THREE.Texture();
-  const plasterMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ name: 'PlasterWhite', map: new THREE.Texture(), aoMap: plasterAo })
-  );
-  const teakMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ name: 'WoodTeakDeck', map: new THREE.Texture(), aoMap: teakAo })
-  );
-  fx.registerMeshMaterial(plasterMesh);
-  fx.registerMeshMaterial(teakMesh);
-
-  const clearSpring = composeAtmosphere({ season: 'spring', weather: 'clear', timeOfDay: 'afternoon' });
-  fx.applyColorPalette('nordic', clearSpring, false);
-  assert.equal(plasterMesh.material.aoMap, teakAo, 'nordic style must swap PlasterWhite aoMap to teak aoMap');
-  fx.applyColorPalette('jiangnan', clearSpring, false);
-  assert.equal(plasterMesh.material.aoMap, plasterAo, 'jiangnan style must restore PlasterWhite aoMap');
 });
 
 test('staticBatcher preserves uv1 lightmap coordinates when merging static batches', () => {

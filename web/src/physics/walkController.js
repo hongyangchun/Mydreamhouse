@@ -239,18 +239,12 @@ export function createWalkController({ camera, doorSystem, onStatus, onWalkTarge
       bobOffset = Math.sin(walkBobTime) * 0.032;
     }
     camera.position.set(playerCollider.end.x, playerCollider.end.y + bobOffset, playerCollider.end.z);
+    doorSystem.autoOpenNear?.(camera.position);
   }
 
   function evaluatePrompt() {
     const hoveredDoor = doorSystem.raycastHover(camera);
-    if (hoveredDoor) {
-      const dName = hoveredDoor.label || '门';
-      return {
-        hoveredDoor,
-        promptText: `按 E 或点击 ${hoveredDoor.isOpen ? '关闭' : '打开'} ${dName}`,
-      };
-    }
-    return { hoveredDoor: null, promptText: null };
+    return { hoveredDoor: hoveredDoor || null, promptText: null };
   }
 
   return {

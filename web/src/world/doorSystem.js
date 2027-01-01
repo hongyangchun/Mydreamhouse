@@ -3,7 +3,7 @@ import { INITIAL_OPEN_DOORS, USER_DATA_KEYS, blenderToThree } from '../config/sc
 
 /**
  * Manage interactive hinged & sliding doors: registration, smooth animation,
- * crosshair raycasting, and capsule-vs-closed-door collision resolution.
+ * automatic proximity opening in Walk mode, silent click toggling, and collision.
  */
 export function createDoorSystem() {
   const interactiveDoors = [];
@@ -68,6 +68,36 @@ export function createDoorSystem() {
     return { isOpen: state.isOpen, label: door.label, message: `${state.isOpen ? '已打开' : '已关闭'}：${door.label}` };
   }
 
+  function isDoorVisible(door) {
+    for (let cur = door.root; cur; cur = cur.parent) {
+      if (cur.visible === false) return false;
+    }
+    return door.meshes.length === 0 || door.meshes.some((m) => m.visible);
+  }
+
+  /**
+   * Gently auto-open any closed visible door within horizontal reach of the walking visitor
+   * so interior walkthroughs flow naturally without HUD keybind prompts.
+   */
+  function autoOpenNear(playerPos, triggerRadius = 2.25) {
+    if (!playerPos) return 0;
+    let opened = 0;
+    const rSq = triggerRadius * triggerRadius;
+    for (let i = 0; i < interactiveDoors.length; i++) {
+      const { entry: d, state } = interactiveDoors[i];
+      if (state.isOpen || !isDoorVisible(d)) continue;
+      d.box.getCenter(tmpCenter);
+      if (Math.abs(playerPos.y - tmpCenter.y) > 2.0) continue;
+      const dx = playerPos.x - tmpCenter.x;
+      const dz = playerPos.z - tmpCenter.z;
+      if (dx * dx + dz * dz <= rSq) {
+        state.isOpen = true;
+        opened += 1;
+      }
+    }
+    return opened;
+  }
+
   function update(dt, onSettled) {
     let anyMoved = false;
     for (let i = 0; i < interactiveDoors.length; i++) {
@@ -87,13 +117,6 @@ export function createDoorSystem() {
       }
     }
     return anyMoved;
-  }
-
-  function isDoorVisible(door) {
-    for (let cur = door.root; cur; cur = cur.parent) {
-      if (cur.visible === false) return false;
-    }
-    return door.meshes.length === 0 || door.meshes.some((m) => m.visible);
   }
 
   function raycastHover(camera) {
@@ -147,7 +170,7 @@ export function createDoorSystem() {
   }
 
   return {
-    registerDoor, toggleDoor, setDoorState, resetDoors, update, raycastHover, resolvePlayerBoxCollisions,
+    registerDoor, toggleDoor, autoOpenNear, setDoorState, resetDoors, update, raycastHover, resolvePlayerBoxCollisions,
     getDoors: () => interactiveDoors.map((d) => d.entry),
   };
 }

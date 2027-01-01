@@ -1,19 +1,16 @@
 import * as THREE from 'three';
 import { LANDMARKS } from '../config/sceneContract.js';
-import { BOAT_CRUISE_CONFIG, KOI_SPECS, WATERFOWL_SPECS } from '../config/presets.js';
+import { KOI_SPECS, WATERFOWL_SPECS } from '../config/presets.js';
 
 /**
- * Manage dynamic world entities: moored wooden boat & scenic lake cruise,
- * flickering 3D fireplace/firepit flames, swimming koi schools, and lake waterfowl.
+ * Manage dynamic world entities: moored wooden boat bobbing, flickering 3D
+ * fireplace flames, swimming koi schools, and lake waterfowl.
  */
-export function createLivingWorld({ scene, camera, orbit }) {
+export function createLivingWorld({ scene }) {
   let boatRoot = null;
-  let boatCruiseActive = false;
-  let boatCruiseAngle = 0;
   let animatedFlameMeshes = [];
   const animatedWaterfowl = [];
 
-  // Spawn koi schools sharing materials by color to minimize draw-call/shader overhead
   const koiSwimmers = [];
   const bodyGeo = new THREE.ConeGeometry(0.055, 0.32, 7);
   bodyGeo.rotateX(Math.PI / 2);
@@ -42,7 +39,6 @@ export function createLivingWorld({ scene, camera, orbit }) {
     boatRoot = br;
     animatedFlameMeshes = flameMeshes;
 
-    // Clear previous wake rings if re-initialized
     while (animatedWaterfowl.length > 0) {
       const prev = animatedWaterfowl.pop();
       if (prev.wakeRing?.parent) prev.wakeRing.parent.remove(prev.wakeRing);
@@ -65,35 +61,13 @@ export function createLivingWorld({ scene, camera, orbit }) {
     });
   }
 
-  function setBoatCruiseActive(active) {
-    const next = Boolean(active);
-    if (next && !boatCruiseActive) {
-      boatCruiseAngle = 0;
-    }
-    boatCruiseActive = next;
-  }
-
-  function isBoatCruiseActive() {
-    return boatCruiseActive;
-  }
-
-  function update(dt, elapsed, { navMode, hasCameraAnim, prefersReducedMotion }) {
+  function update(dt, elapsed, { prefersReducedMotion }) {
     if (prefersReducedMotion) return;
 
     if (boatRoot) {
       boatRoot.position.y = LANDMARKS.lakeBoat[1] + Math.sin(elapsed * 1.4) * 0.025;
       boatRoot.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
       boatRoot.rotation.x = Math.cos(elapsed * 0.9) * 0.018;
-    }
-
-    if (boatCruiseActive && navMode === 'orbit' && !hasCameraAnim) {
-      boatCruiseAngle += dt * BOAT_CRUISE_CONFIG.angularSpeed;
-      const bx = BOAT_CRUISE_CONFIG.radiusX * Math.sin(boatCruiseAngle);
-      const bz = BOAT_CRUISE_CONFIG.centerZ + BOAT_CRUISE_CONFIG.radiusZ * Math.cos(boatCruiseAngle);
-      const by = BOAT_CRUISE_CONFIG.baseY + Math.sin(elapsed * BOAT_CRUISE_CONFIG.bobFreq) * BOAT_CRUISE_CONFIG.bobAmp;
-      camera.position.set(bx, by, bz);
-      orbit.target.set(...BOAT_CRUISE_CONFIG.target);
-      orbit.update();
     }
 
     for (let i = 0; i < animatedWaterfowl.length; i++) {
@@ -139,10 +113,5 @@ export function createLivingWorld({ scene, camera, orbit }) {
     }
   }
 
-  return {
-    setEntities,
-    setBoatCruiseActive,
-    isBoatCruiseActive,
-    update,
-  };
+  return { setEntities, update };
 }

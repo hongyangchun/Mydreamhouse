@@ -129,11 +129,11 @@ test('createWalkInput skips PointerLock on touch-like clicks and degrades silent
     listeners.get('click').forEach((fn) => fn({ pointerType: 'touch', clientX: 100, clientY: 100 }));
     assert.equal(lockCalls, 0);
 
-    // Mouse click invokes requestPointerLock and degrades via status hint on rejection
+    // Mouse click invokes requestPointerLock and degrades silently without noisy toast spam
     listeners.get('pointerdown').forEach((fn) => fn({ button: 0, pointerId: 2, pointerType: 'mouse', clientX: 120, clientY: 120 }));
     listeners.get('click').forEach((fn) => fn({ pointerType: 'mouse', clientX: 120, clientY: 120 }));
     assert.equal(lockCalls, 1);
-    assert.ok(statusMsg.includes('拖拽环顾'));
+    assert.equal(statusMsg, '');
 
     input.dispose();
   } finally {

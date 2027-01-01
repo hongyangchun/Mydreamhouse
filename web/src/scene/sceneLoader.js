@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import modelAsset from '../config/modelAsset.json' with { type: 'json' };
 import {
   COLLECTIONS,
   NODE_NAMES,
@@ -9,6 +10,8 @@ import {
   shouldSkipCollider,
 } from '../config/sceneContract.js';
 import { optimizeStaticBatches } from './staticBatcher.js';
+
+export const DEFAULT_MODEL_URL = modelAsset.glb;
 
 const HIGH_POLY_NON_COLLIDER_TOKENS = [
   'Pavilion_Roof', 'Pavilion_Finial', 'Pavilion_Lantern', 'Treehouse_Roof', 'Treehouse_Eave', 'Treehouse_Books',
@@ -79,8 +82,55 @@ export function createCollectionRegistry() {
   return { collectionBuckets, registerToBucket, setCollectionVisible };
 }
 
+/**
+ * Lazily materialize the walk-mode collider THREE.Group on first entry into Walk mode,
+ * keeping first-paint GLB assembly free of synchronous collider mesh cloning & transforms.
+ */
+export function createLazyColliderBuilder() {
+  const sources = [];
+  const protectedGeometries = new Set();
+  let builtGroup = null;
+
+  function record(mesh) {
+    if (!mesh?.geometry) return;
+    mesh.updateMatrixWorld(true);
+    sources.push({ mesh, geometry: mesh.geometry, matrixWorld: mesh.matrixWorld.clone() });
+    protectedGeometries.add(mesh.geometry);
+  }
+
+  function pruneReplaced() {
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i].mesh?.userData?.__phase4aReplaced) sources.splice(i, 1);
+    }
+    protectedGeometries.clear();
+    for (let i = 0; i < sources.length; i++) protectedGeometries.add(sources[i].geometry);
+  }
+
+  function getColliderGroup() {
+    if (builtGroup) return builtGroup;
+    builtGroup = new THREE.Group();
+    for (let i = 0; i < sources.length; i++) {
+      const { geometry, matrixWorld } = sources[i];
+      const cMesh = new THREE.Mesh(geometry);
+      cMesh.applyMatrix4(matrixWorld);
+      builtGroup.add(cMesh);
+    }
+    sources.length = 0;
+    return builtGroup;
+  }
+
+  return {
+    record,
+    pruneReplaced,
+    getColliderGroup,
+    protectedGeometries,
+    isBuilt: () => Boolean(builtGroup),
+    pendingCount: () => sources.length,
+  };
+}
+
 export function loadDreamHouseScene({
-  url = '/models/dream_house.glb',
+  url = DEFAULT_MODEL_URL,
   dracoPath = '/draco/',
   scene,
   materialEffects,
@@ -88,29 +138,21 @@ export function loadDreamHouseScene({
   onProgress,
 }) {
   const { collectionBuckets, registerToBucket, setCollectionVisible } = createCollectionRegistry();
-  const colliderGroup = new THREE.Group();
+  const lazyColliders = createLazyColliderBuilder();
   const mergeCandidates = new Map();
   const flameMeshes = [];
   const waterfowlNodes = new Map();
   let boatRoot = null;
   let decorationReport = null;
 
-  const addColliderMesh = (mesh) => {
-    mesh.updateMatrixWorld(true);
-    const cMesh = new THREE.Mesh(mesh.geometry);
-    cMesh.applyMatrix4(mesh.matrixWorld);
-    colliderGroup.add(cMesh);
-  };
-
   function registerMesh(mesh) {
     const colName = registerToBucket(mesh);
     if (isColliderFlagged(mesh) || colName === COLLECTIONS.collidersWalkable) {
       mesh.visible = false;
-      addColliderMesh(mesh);
+      lazyColliders.record(mesh);
       return;
     }
 
-    // Sunfall 2B: swap cushion geometry / hearth materials before material + lightmap registration.
     materialEffects.decorateMesh?.(mesh);
     const { isGlass, isWater } = materialEffects.registerMeshMaterial(mesh);
     if (isWater) return;
@@ -122,7 +164,7 @@ export function loadDreamHouseScene({
 
     const isInsideDoor = Boolean(findAncestor(mesh, (o) => Boolean(o.userData?.[USER_DATA_KEYS.interactiveDoor])));
     if (!shouldSkipCollider(mesh.name, colName, isInsideDoor) && !isHighPolyNonCollider(mesh.name)) {
-      addColliderMesh(mesh);
+      lazyColliders.record(mesh);
     }
 
     const isDynamic =
@@ -159,7 +201,7 @@ export function loadDreamHouseScene({
         });
         if (materialEffects.decorateScene) {
           decorationReport = materialEffects.decorateScene({ root, registerMesh, registerToBucket });
-          // Prune replaced GLB meshes so staticBatcher & clay mode never revive hidden originals.
+          lazyColliders.pruneReplaced();
           mergeCandidates.forEach((cand) => {
             cand.meshes = cand.meshes.filter((m) => !m.userData?.__phase4aReplaced);
           });
@@ -170,8 +212,24 @@ export function loadDreamHouseScene({
             if (m.userData?.__phase4aReplaced) materialEffects.originalMaterials.delete(m);
           });
         }
-        optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials: materialEffects.originalMaterials });
-        resolve({ root, colliderGroup, collectionBuckets, waterfowlNodes, boatRoot, flameMeshes, setCollectionVisible, decorationReport });
+        optimizeStaticBatches({
+          mergeCandidates,
+          scene,
+          collectionBuckets,
+          originalMaterials: materialEffects.originalMaterials,
+          protectedGeometries: lazyColliders.protectedGeometries,
+        });
+        resolve({
+          root,
+          getColliderGroup: lazyColliders.getColliderGroup,
+          isColliderBuilt: lazyColliders.isBuilt,
+          collectionBuckets,
+          waterfowlNodes,
+          boatRoot,
+          flameMeshes,
+          setCollectionVisible,
+          decorationReport,
+        });
       },
       (xhr) => {
         if (xhr.total > 0 && onProgress) onProgress(Math.min(99, Math.round((xhr.loaded / xhr.total) * 100)));

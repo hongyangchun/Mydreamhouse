@@ -9,7 +9,13 @@ function getMeshLightmapAtlas(mesh) {
  * Merge static single-material meshes grouped by `(collection, material, isGlass, lightmapAtlas)`
  * into GPU draw-call batches while updating collection visibility buckets and material map.
  */
-export function optimizeStaticBatches({ mergeCandidates, scene, collectionBuckets, originalMaterials }) {
+export function optimizeStaticBatches({
+  mergeCandidates,
+  scene,
+  collectionBuckets,
+  originalMaterials,
+  protectedGeometries = null,
+}) {
   const mergedRoot = new THREE.Group();
   mergedRoot.name = 'MergedStaticBatches';
   scene.add(mergedRoot);
@@ -90,8 +96,8 @@ export function optimizeStaticBatches({ mergeCandidates, scene, collectionBucket
   });
 
   // Instanced glTF nodes share one BufferGeometry across buckets, dynamic meshes (doors, boat,
-  // waterfowl) and colliders, so only release geometries that no surviving mesh still draws from.
-  const geometriesInUse = new Set();
+  // waterfowl) and lazy colliders, so only release geometries that no surviving mesh still draws from.
+  const geometriesInUse = new Set(protectedGeometries || []);
   originalMaterials.forEach((_info, mesh) => geometriesInUse.add(mesh.geometry));
   scene.traverse((obj) => {
     if (obj.isMesh) geometriesInUse.add(obj.geometry);

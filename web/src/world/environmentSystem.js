@@ -20,9 +20,8 @@ export const SHADOW_RIG_CONFIG = Object.freeze({
 });
 
 /**
- * Manage dynamic HDRI sky maps, upgraded 4096px tightened directional sun shadow rig,
- * practical warm lights (with soft shadows on the living room hearth fire),
- * and delegate atmospheric particles to `atmosphereParticles`.
+ * Manage on-demand compact HDRI sky maps (afternoon preloaded; sunset/night lazy-loaded),
+ * 4096px directional sun shadow rig, warm practical lights, and atmospheric particles.
  */
 export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
   const hemiLight = new THREE.HemisphereLight('#d6eaff', SHADOW_RIG_CONFIG.hemiGroundColor, 0.65);
@@ -49,8 +48,9 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
   scene.add(sunLight);
   scene.add(sunLight.target);
 
+  const JIANGNAN_LAMP_COLOR = '#ffad54';
   const practicalLights = PRACTICAL_LIGHTS.map(({ pos, baseIntensity, distance, color, fireFlicker }, idx) => {
-    const pl = new THREE.PointLight(color, baseIntensity * (fireFlicker ? 0.55 : 0.2), distance, 1.6);
+    const pl = new THREE.PointLight(fireFlicker ? color : JIANGNAN_LAMP_COLOR, baseIntensity * (fireFlicker ? 0.55 : 0.2), distance, 1.6);
     pl.position.set(...pos);
     pl.userData.baseIntensity = baseIntensity;
     pl.userData.alwaysWarm = fireFlicker;
@@ -73,40 +73,47 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
   pmrem.compileEquirectangularShader();
   const rgbeLoader = new RGBELoader();
   const hdriCache = new Map();
+  const hdriPending = new Map();
 
   let activeAtmo = composeAtmosphere();
 
   function applyEnvOnly(envMap, showAsBg) {
     scene.environment = envMap;
-    if (showAsBg) {
-      scene.background = envMap;
-    }
+    if (showAsBg) scene.background = envMap;
   }
 
   function loadAndApplyHDRI(hdriFile, showHdriBackground) {
-    if (!hdriFile) return;
+    if (!hdriFile) return Promise.resolve(null);
     if (hdriCache.has(hdriFile)) {
       applyEnvOnly(hdriCache.get(hdriFile), showHdriBackground);
-      return;
+      return Promise.resolve(hdriCache.get(hdriFile));
     }
-    rgbeLoader.load(
-      `/hdri/${hdriFile}.hdr`,
-      (hdrTex) => {
-        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
-        const envMap = pmrem.fromEquirectangular(hdrTex).texture;
-        hdrTex.dispose();
-        hdriCache.set(hdriFile, envMap);
-        if (activeAtmo.hdriFile === hdriFile) {
-          applyEnvOnly(envMap, activeAtmo.showHdriBackground);
+    if (hdriPending.has(hdriFile)) return hdriPending.get(hdriFile);
+    const p = new Promise((resolve) => {
+      rgbeLoader.load(
+        `/hdri/${hdriFile}.hdr`,
+        (hdrTex) => {
+          hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+          const envMap = pmrem.fromEquirectangular(hdrTex).texture;
+          hdrTex.dispose();
+          hdriCache.set(hdriFile, envMap);
+          hdriPending.delete(hdriFile);
+          if (activeAtmo.hdriFile === hdriFile) applyEnvOnly(envMap, activeAtmo.showHdriBackground);
+          resolve(envMap);
+        },
+        undefined,
+        () => {
+          hdriPending.delete(hdriFile);
+          resolve(null);
         }
-      },
-      undefined,
-      () => {}
-    );
+      );
+    });
+    hdriPending.set(hdriFile, p);
+    return p;
   }
 
   function applyAtmosphere(atmoCfg) {
-    if (!atmoCfg) return;
+    if (!atmoCfg) return Promise.resolve(null);
     activeAtmo = atmoCfg;
 
     scene.background = new THREE.Color(atmoCfg.bg);
@@ -121,20 +128,11 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
     bloomPass.strength = atmoCfg.bloomStrength;
 
     particles.setAtmosphere(atmoCfg);
-    loadAndApplyHDRI(atmoCfg.hdriFile, atmoCfg.showHdriBackground);
-
     practicalLights.forEach((pl) => {
       const mult = pl.userData.alwaysWarm ? Math.max(0.75, atmoCfg.practicalMult) : atmoCfg.practicalMult;
       pl.intensity = pl.userData.baseIntensity * mult;
     });
-  }
-
-  function setLampColor(hexColor) {
-    practicalLights.forEach((pl) => {
-      if (!pl.userData.fireFlicker) {
-        pl.color.set(hexColor);
-      }
-    });
+    return loadAndApplyHDRI(atmoCfg.hdriFile, atmoCfg.showHdriBackground);
   }
 
   function update(dt, elapsed, prefersReducedMotion) {
@@ -151,11 +149,5 @@ export function createEnvironmentSystem({ scene, renderer, bloomPass }) {
     particles.update(dt, elapsed, prefersReducedMotion);
   }
 
-  return {
-    sunLight,
-    hemiLight,
-    applyAtmosphere,
-    setLampColor,
-    update,
-  };
+  return { sunLight, hemiLight, applyAtmosphere, update };
 }

@@ -3,7 +3,13 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Stable-versioned binary assets (rename the file when its content changes).
+# Content-hashed GLB models (dream_house.<sha256-10>.glb) and versioned static assets.
+/models/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/thumbs/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /draco/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -13,12 +19,7 @@
 /textures/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The model is re-exported per release and must stay in lock-step with the hashed JS bundle
-# (shared GLTF node-name contract): short browser cache, then always ETag revalidated.
-/models/*
-  Cache-Control: public, max-age=300, must-revalidate
-
-# HTML entry point must always pick up the newest bundle hashes.
+# HTML entry point must always pick up the newest bundle & hashed model URLs.
 /
   Cache-Control: public, max-age=0, must-revalidate
 

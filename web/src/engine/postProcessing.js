@@ -4,21 +4,14 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
-import { N8AOPass } from 'n8ao';
 import { DISPLAY_LOOK_CONFIG, DISPLAY_LOOK_SHADER } from './displayLook.js';
 
 export const POST_PROCESSING_CONFIG = Object.freeze({
   toneMapping: THREE.AgXToneMapping,
   outputColorSpace: THREE.SRGBColorSpace,
-  // Sunfall S2: matches TIMES_OF_DAY.afternoon.exposure (Blender AgX preset is -0.20 EV).
   defaultExposure: 0.87,
   maxMsaaSamples: 4,
-  bloom: Object.freeze({
-    threshold: 0.98,
-    strength: 0.19,
-    radius: 0.46,
-  }),
+  bloom: Object.freeze({ threshold: 0.98, strength: 0.19, radius: 0.46 }),
   grading: Object.freeze({
     vignetteIntensity: 0.15,
     vignetteSoftness: 0.64,
@@ -28,11 +21,8 @@ export const POST_PROCESSING_CONFIG = Object.freeze({
     saturation: 1.04,
     ditherStrength: 1.0 / 255.0,
   }),
-  // Sunfall S2: display-space look approximating Blender's `AgX - Medium High Contrast`
-  // (numbers probed via PyOpenColorIO, see displayLook.js). three.js ships only the AgX base sigmoid.
   look: DISPLAY_LOOK_CONFIG,
   n8ao: Object.freeze({
-    // Tuned for baked Cycles GI interiors: tight contact creases without double-darkening wide corners.
     aoRadius: 0.95,
     distanceFalloff: 0.85,
     intensity: 1.30,
@@ -44,36 +34,22 @@ export const POST_PROCESSING_CONFIG = Object.freeze({
   }),
 });
 
-/**
- * Resolve WebGL2 MSAA sample count with graceful fallback for WebGL1 or SwiftShader.
- */
 export function resolveMsaaSamples(capabilities, maxSamples = POST_PROCESSING_CONFIG.maxMsaaSamples) {
   if (!capabilities?.isWebGL2) return 0;
   const hwMax = Number(capabilities.maxSamples) || 0;
   return hwMax > 0 ? Math.min(maxSamples, hwMax) : 0;
 }
 
-/**
- * N8AOPass shaders unconditionally use GLSL3 (texelFetch), so WebGL2 is required.
- */
 export function supportsN8AO(renderer) {
   return Boolean(renderer?.capabilities?.isWebGL2);
 }
 
-/**
- * Explicitly dispose all internal GPU resources owned by an N8AOPass instance,
- * since N8AOPass inherits Pass.prototype.dispose() (a no-op).
- */
 export function disposeN8AOPass(pass) {
   if (!pass) return;
   const targets = [
-    pass.beautyRenderTarget,
-    pass.writeTargetInternal,
-    pass.readTargetInternal,
-    pass.outputTargetInternal,
-    pass.accumulationRenderTarget,
-    pass.transparencyRenderTargetDWFalse,
-    pass.transparencyRenderTargetDWTrue,
+    pass.beautyRenderTarget, pass.writeTargetInternal, pass.readTargetInternal,
+    pass.outputTargetInternal, pass.accumulationRenderTarget,
+    pass.transparencyRenderTargetDWFalse, pass.transparencyRenderTargetDWTrue,
     pass.depthDownsampleTarget,
   ];
   for (const rt of targets) {
@@ -81,7 +57,6 @@ export function disposeN8AOPass(pass) {
     rt.depthTexture?.dispose?.();
     rt.dispose?.();
   }
-
   if (pass.depthMipAtlas) {
     pass.depthMipAtlas.target?.dispose?.();
     pass.depthMipAtlas.quad?.material?.dispose?.();
@@ -89,17 +64,10 @@ export function disposeN8AOPass(pass) {
     pass.depthMipAtlas.quad?.dispose?.();
     pass.depthMipAtlas.dispose?.();
   }
-
   pass.bluenoise?.dispose?.();
-
   const quads = [
-    pass.accumulationQuad,
-    pass.depthDownsampleQuad,
-    pass.depthCopyPass,
-    pass.effectShaderQuad,
-    pass.poissonBlurQuad,
-    pass.effectCompositerQuad,
-    pass.copyQuad,
+    pass.accumulationQuad, pass.depthDownsampleQuad, pass.depthCopyPass,
+    pass.effectShaderQuad, pass.poissonBlurQuad, pass.effectCompositerQuad, pass.copyQuad,
   ];
   for (const q of quads) {
     if (!q) continue;
@@ -108,22 +76,13 @@ export function disposeN8AOPass(pass) {
     q._mesh?.geometry?.dispose?.();
     q.dispose?.();
   }
-
-  const mats = [
-    pass.standardDenoiseMaterial,
-    pass.neuralDenoiseMaterial,
-    pass.standardCompositerMaterial,
-    pass.neuralCompositerMaterial,
-  ];
-  for (const mat of mats) mat?.dispose?.();
-
+  for (const mat of [
+    pass.standardDenoiseMaterial, pass.neuralDenoiseMaterial,
+    pass.standardCompositerMaterial, pass.neuralCompositerMaterial,
+  ]) mat?.dispose?.();
   pass.dispose?.();
 }
 
-/**
- * Lightweight linear-HDR filmic split-tone, gentle lens vignette, and anti-banding
- * triangular dither shader run right before OutputPass (AgX + sRGB).
- */
 export const FILMIC_GRADE_SHADER = {
   name: 'FilmicGradeShader',
   uniforms: {
@@ -187,23 +146,13 @@ export const FILMIC_GRADE_SHADER = {
 };
 
 /**
- * Create the HDR EffectComposer pipeline:
- * - WebGL2 multisampled HalfFloat render target (graceful fallback if maxSamples === 0)
- * - N8AOPass contact ambient occlusion on WebGL2 (with automatic RenderPass fallback)
- * - High-threshold UnrealBloomPass (emissives & sun glints only)
- * - Filmic split-tone / vignette / anti-banding ShaderPass
- * - OutputPass (AgX tone mapping + sRGB encoding)
- * - DisplayLookShader (AgX Medium-High-Contrast-like S-curve, sRGB domain)
- * - SMAAPass strictly after OutputPass when depth-buffered N8AO is active (operates in sRGB [0,1])
+ * HDR EffectComposer pipeline with fast first-paint RenderPass startup and
+ * deferred dynamic `n8ao` + `SMAAPass` attachment so the 106 KB AO chunk never
+ * blocks initial page download or first frame presentation.
  */
-export function createPostProcessingPipeline({
-  renderer,
-  scene,
-  camera,
-  width,
-  height,
-  enableAO = true,
-}) {
+export function createPostProcessingPipeline({ renderer, scene, camera, width, height }) {
+  let curWidth = width;
+  let curHeight = height;
   const pixelRatio = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
   const rtWidth = Math.max(1, Math.floor(width * pixelRatio));
   const rtHeight = Math.max(1, Math.floor(height * pixelRatio));
@@ -219,31 +168,8 @@ export function createPostProcessingPipeline({
   composer.setPixelRatio(pixelRatio);
   composer.setSize(width, height);
 
-  let n8aoPass = null;
-  let smaaPass = null;
   const renderPass = new RenderPass(scene, camera);
-
-  if (enableAO && supportsN8AO(renderer)) {
-    try {
-      n8aoPass = new N8AOPass(scene, camera, rtWidth, rtHeight);
-      const aoCfg = POST_PROCESSING_CONFIG.n8ao;
-      n8aoPass.setQualityMode(aoCfg.qualityMode);
-      n8aoPass.configuration.aoRadius = aoCfg.aoRadius;
-      n8aoPass.configuration.distanceFalloff = aoCfg.distanceFalloff;
-      n8aoPass.configuration.intensity = aoCfg.intensity;
-      n8aoPass.configuration.color.setHex(aoCfg.color);
-      n8aoPass.configuration.halfRes = aoCfg.halfRes;
-      n8aoPass.configuration.gammaCorrection = aoCfg.gammaCorrection;
-      n8aoPass.configuration.transparencyAware = aoCfg.transparencyAware;
-      composer.addPass(n8aoPass);
-    } catch (err) {
-      console.warn('[PostProcessing] N8AO unavailable, falling back to MSAA RenderPass:', err);
-      n8aoPass = null;
-      composer.addPass(renderPass);
-    }
-  } else {
-    composer.addPass(renderPass);
-  }
+  composer.addPass(renderPass);
 
   const { strength, radius, threshold } = POST_PROCESSING_CONFIG.bloom;
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), strength, radius, threshold);
@@ -258,12 +184,56 @@ export function createPostProcessingPipeline({
   const displayLookPass = new ShaderPass(DISPLAY_LOOK_SHADER);
   composer.addPass(displayLookPass);
 
-  if (n8aoPass) {
-    smaaPass = new SMAAPass(rtWidth, rtHeight);
-    composer.addPass(smaaPass);
+  let n8aoPass = null;
+  let smaaPass = null;
+  let aoPromise = null;
+  let disposed = false;
+
+  async function enableAOLazy() {
+    if (aoPromise) return aoPromise;
+    if (!supportsN8AO(renderer) || disposed) return false;
+    aoPromise = (async () => {
+      try {
+        const [{ N8AOPass }, { SMAAPass }] = await Promise.all([
+          import('n8ao'),
+          import('three/examples/jsm/postprocessing/SMAAPass.js'),
+        ]);
+        if (disposed) return false;
+        const dpr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
+        const pw = Math.max(1, Math.floor(curWidth * dpr));
+        const ph = Math.max(1, Math.floor(curHeight * dpr));
+        const ao = new N8AOPass(scene, camera, pw, ph);
+        const cfg = POST_PROCESSING_CONFIG.n8ao;
+        ao.setQualityMode(cfg.qualityMode);
+        ao.configuration.aoRadius = cfg.aoRadius;
+        ao.configuration.distanceFalloff = cfg.distanceFalloff;
+        ao.configuration.intensity = cfg.intensity;
+        ao.configuration.color.setHex(cfg.color);
+        ao.configuration.halfRes = cfg.halfRes;
+        ao.configuration.gammaCorrection = cfg.gammaCorrection;
+        ao.configuration.transparencyAware = cfg.transparencyAware;
+
+        const smaa = new SMAAPass(pw, ph);
+        composer.passes[0] = ao;
+        composer.addPass(smaa);
+        n8aoPass = ao;
+        smaaPass = smaa;
+        pipeline.n8aoPass = ao;
+        pipeline.smaaPass = smaa;
+        pipeline.hasAO = true;
+        composer.setSize(curWidth, curHeight);
+        return true;
+      } catch (err) {
+        console.warn('[PostProcessing] Deferred N8AO mount skipped:', err?.message || err);
+        return false;
+      }
+    })();
+    return aoPromise;
   }
 
   function setSize(nextWidth, nextHeight) {
+    curWidth = nextWidth;
+    curHeight = nextHeight;
     const dpr = renderer.getPixelRatio ? renderer.getPixelRatio() : 1;
     composer.setPixelRatio(dpr);
     composer.setSize(nextWidth, nextHeight);
@@ -277,6 +247,7 @@ export function createPostProcessingPipeline({
   }
 
   function dispose() {
+    disposed = true;
     disposeN8AOPass(n8aoPass);
     smaaPass?.dispose?.();
     bloomPass.dispose();
@@ -287,19 +258,10 @@ export function createPostProcessingPipeline({
     renderTarget.dispose();
   }
 
-  return {
-    composer,
-    renderTarget,
-    n8aoPass,
-    smaaPass,
-    bloomPass,
-    filmicGradePass,
-    outputPass,
-    displayLookPass,
-    msaaSamples: samples,
-    hasAO: Boolean(n8aoPass),
-    setSize,
-    setAOEnabled,
-    dispose,
+  const pipeline = {
+    composer, renderTarget, n8aoPass, smaaPass, bloomPass, filmicGradePass,
+    outputPass, displayLookPass, msaaSamples: samples, hasAO: false,
+    enableAOLazy, setSize, setAOEnabled, dispose,
   };
+  return pipeline;
 }

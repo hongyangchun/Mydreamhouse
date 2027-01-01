@@ -1,16 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BOOKMARKS, NAV_MODES, ORBIT_TOOLS } from '../web/src/config/presets.js';
-import { SEASONS, TIMES_OF_DAY, WEATHERS } from '../web/src/config/atmosphereConfig.js';
-import { ESTATE_STYLES } from '../web/src/config/colorPalettes.js';
-import { PLAN_LEVELS } from '../web/src/config/floorPlan.js';
+import { BOOKMARKS, NAV_MODES } from '../web/src/config/presets.js';
+import { TIMES_OF_DAY } from '../web/src/config/atmosphereConfig.js';
+import modelAsset from '../web/src/config/modelAsset.json' with { type: 'json' };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const WEB_SRC = path.join(ROOT, 'web', 'src');
 const WEB_HTML = path.join(ROOT, 'web', 'index.html');
-const PUBLIC_HDRI_DIR = path.join(ROOT, 'web', 'public', 'hdri');
+const WEB_PUBLIC = path.join(ROOT, 'web', 'public');
+const PUBLIC_HDRI_DIR = path.join(WEB_PUBLIC, 'hdri');
 
 const MAX_LINES_PER_MODULE = 320;
 const FORBIDDEN_LEGACY_TOKENS = ['[v6 Perf]', 'Pit_Step_', 'HerbTuft'];
@@ -226,16 +226,22 @@ function main() {
     if (!visited.has(node)) dfs(node, []);
   }
 
-  // HTML <-> JS contract parity
+  // HTML <-> JS contract parity (Simple Viewer)
   const html = fs.readFileSync(WEB_HTML, 'utf8');
   assertSetsEqual(extractDataAttrs(html, 'data-nav-mode'), NAV_MODES, 'data-nav-mode', 'config/presets.js', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-orbit-tool'), ORBIT_TOOLS, 'data-orbit-tool', 'config/presets.js', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-season'), Object.keys(SEASONS), 'data-season', 'config/atmosphereConfig.js', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-weather'), Object.keys(WEATHERS), 'data-weather', 'config/atmosphereConfig.js', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-time-of-day'), Object.keys(TIMES_OF_DAY), 'data-time-of-day', 'config/atmosphereConfig.js', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-estate-style'), Object.keys(ESTATE_STYLES), 'data-estate-style', 'config/colorPalettes.js', errors);
   assertSetsEqual(extractDataAttrs(html, 'data-cam'), Object.keys(BOOKMARKS), 'data-cam', 'config/presets.js', errors);
-  assertSetsEqual(extractDataAttrs(html, 'data-plan-level'), Object.keys(PLAN_LEVELS), 'data-plan-level', 'config/floorPlan.js', errors);
+
+  // Content-hashed GLB asset manifest parity
+  if (!modelAsset?.glb || !/^\/models\/dream_house\.[0-9a-f]{8,16}\.glb$/.test(modelAsset.glb)) {
+    errors.push(`config/modelAsset.json glb must be a content-hashed /models/dream_house.<hash>.glb path (got: ${modelAsset?.glb})`);
+  } else {
+    const glbFile = path.join(WEB_PUBLIC, modelAsset.glb.replace(/^\/+/, ''));
+    if (!fs.existsSync(glbFile)) errors.push(`config/modelAsset.json points to missing GLB: ${glbFile}`);
+  }
+  if (!html.includes('%MODEL_GLB_URL%')) {
+    errors.push('web/index.html must preload %MODEL_GLB_URL% so preload stays in sync with modelAsset.json');
+  }
 
   // Time-of-day HDRI assets exist
   for (const [tod, cfg] of Object.entries(TIMES_OF_DAY)) {

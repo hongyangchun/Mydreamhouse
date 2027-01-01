@@ -1,8 +1,6 @@
-import { CUTAWAY_STAGES } from '../config/presets.js';
-
 /**
- * Install the headless promo automation bridge (`window.__PROMO__`) when `?promo=1` is set.
- * Hides interactive HUD overlays and OrbitControls limits so cinema cameras render freely.
+ * Install the headless promo/QA automation bridge (`window.__PROMO__`) when `?promo=1` is set.
+ * Hides interactive HUD overlays and OrbitControls limits so benchmark cameras render cleanly.
  */
 export function installPromoBridge({
   engine,
@@ -12,14 +10,12 @@ export function installPromoBridge({
   doorSystem,
   materialEffects,
   getSceneHandle,
-  getActiveAtmosphere,
   applyCurrentAtmosphere,
-  applyEstateStyle,
   applySceneVisibility,
 }) {
   engine.orbit.enableDamping = false;
   engine.orbit.enabled = false;
-  for (const id of ['hud-dock', 'brand-reset-btn', 'status-announce', 'door-prompt', 'fps-crosshair', 'gesture-hint']) {
+  for (const id of ['hud-dock', 'brand-reset-btn', 'status-announce', 'views-panel', 'walk-bar', 'walk-joystick']) {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   }
@@ -29,21 +25,17 @@ export function installPromoBridge({
     setAtmosphere: (atmo = {}) => {
       store.setAtmosphere(atmo);
       applyCurrentAtmosphere();
+      if (atmo.timeOfDay === 'sunset' || atmo.timeOfDay === 'night') {
+        materialEffects.loadLightmaps('twilight');
+      }
     },
-    setStyle: (styleKey) => applyEstateStyle(styleKey),
+    // Retained as no-ops for backward compatibility with existing headless capture scripts
+    setStyle: () => {},
+    setClay: () => {},
     setCutaway: (stage) => {
-      const cfg = CUTAWAY_STAGES[stage];
-      if (!cfg) return;
-      store.setLayerVisibility('roof', cfg.roof);
-      store.setLayerVisibility('secondFloor', cfg.secondFloor);
+      store.setCutawayStage(stage);
       applySceneVisibility();
     },
-    setClay: (flag) => {
-      const enabled = Boolean(flag);
-      store.setClayMode(enabled);
-      materialEffects.setClayMode(enabled, getActiveAtmosphere());
-    },
-    // Diagnostic overrides for same-pose A/B captures (N8AO intensity, display-look contrast, vignette, lightmaps).
     setPostDiag: (diag = {}) => {
       const post = engine.post || {};
       if (typeof diag.aoIntensity === 'number' && post.n8aoPass) post.n8aoPass.configuration.intensity = diag.aoIntensity;
@@ -70,9 +62,8 @@ export function installPromoBridge({
       engine.camera.lookAt(...target);
     },
     stepAndRender: (dt, elapsed) => {
-      const { navMode } = store.getState();
       doorSystem.update(dt, engine.refreshShadows);
-      livingWorld.update(dt, elapsed, { navMode, hasCameraAnim: false, prefersReducedMotion: false });
+      livingWorld.update(dt, elapsed, { prefersReducedMotion: false });
       environment.update(dt, elapsed, false);
       materialEffects.updateWater(dt, false);
       engine.render();
@@ -96,6 +87,7 @@ export function installPromoBridge({
         visibleMeshes,
         mergedBatches,
         triangles,
+        hasAO: Boolean(engine.post?.hasAO),
         geometries: engine.renderer.info.memory.geometries,
         textures: engine.renderer.info.memory.textures,
       };

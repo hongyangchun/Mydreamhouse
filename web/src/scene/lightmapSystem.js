@@ -6,31 +6,13 @@ export const DEFAULT_LIGHTMAP_MANIFEST_URL = `${DEFAULT_LIGHTMAP_BASE_URL}manife
 
 export const CUTAWAY_ATTENUATION = Object.freeze({ full: 1.0, open: 0.35 });
 
-/**
- * Physical irradiance calibration matching Three.js `getIBLIrradiance()` (`PI * envMapColor`)
- * and `BRDF_Lambert` (`RECIPROCAL_PI`): Cycles `DIFFUSE INDIRECT` bakes cosine-weighted
- * radiance `E / PI`, so multiplying by `PI` restores exact physical irradiance parity.
- *
- * Sunfall S2 calibration (Blender same-pose baseline, renders/sunfall_phase2a/README.md):
- * - `interiorWeight` 0.72 -> 0.90: the residual `(1 - W)` share of the unoccluded HemisphereLight /
- *   IBL was 64-86% of interior energy in linear light (AgX hid it in display space).
- * - `dayBoost` / `twilightBoost`: the bakes use neutral-white albedo with the forest hidden, so
- *   baked GI runs ~2.5x hotter than Cycles' own result; boost < 1 is the calibration gain.
- */
 export const LIGHTMAP_PHYSICAL_CONFIG = Object.freeze({
   irradiancePiScale: Math.PI,
   interiorWeight: 1.0,
   exteriorWeight: 1.0,
   iblDampenFactor: 1.0,
-  // three.js `RE_IndirectSpecular` adds `radiance * singleScattering` sampled from the unoccluded
-  // sky PMREM (getIBLRadiance). Indoors that reflection should show the (dim) room, not the sky;
-  // `material.envMapIntensity` is ignored for scene.environment materials, so scale it in-shader.
   specularIblScale: Object.freeze({ interior: 0.25, exterior: 0.60 }),
-  // Sunfall S3: real-albedo Cycles rebake naturally captures oak/walnut/hearth warm bounce color,
-  // retiring the Phase-2A neutral-bake orange tint patch ([1.0, 0.90, 0.78] -> neutral [1, 1, 1]).
   interiorBounceTint: Object.freeze([1.0, 1.0, 1.0]),
-  // Sunfall S3 + R6: Cycles DIFFUSE INDIRECT outputs E/pi (verified 1.005:1 against DiffInd pass),
-  // so irradiancePiScale=PI + real-albedo rebake brings physical dayBoost back to ~0.82-1.0.
   dayBoost: Object.freeze({ morning: 0.82, afternoon: 0.82, sunset: 0.75, night: 0.70 }),
   twilightBoost: Object.freeze({ morning: 0.70, afternoon: 0.70, sunset: 0.72, night: 0.62 }),
   nightExtScale: Object.freeze({ morning: 1.0, afternoon: 1.0, sunset: 0.80, night: 0.48 }),
@@ -98,12 +80,9 @@ function createPlaceholderTexture() {
 }
 
 /**
- * Manage dual-preset (`day` + `twilight`) Cycles baked indirect GI lightmaps:
- * - Per-(baseMaterial, atlasId) cloning so shared materials across atlases stay isolated
- * - Chained `onBeforeCompile` + `customProgramCacheKey` preserving macroNoise/wetStone/heightFog
- * - `PI`-scaled physical irradiance parity with Three.js `getIBLIrradiance()` / `BRDF_Lambert`
- * - `flipY = false` + `SRGBColorSpace` + `uv1` (`channel = 1`) glTF TEXCOORD_1 compliance
- * - Smooth `uLmMix` time-of-day crossfade, Cutaway attenuation (`1.0 -> 0.35`), and safe fallback
+ * Manage dual-preset (`day` + lazy `twilight`) Cycles baked indirect GI lightmaps.
+ * Only `day` atlases are fetched for the default afternoon view; `twilight` atlases
+ * load on demand when switching to sunset or night so first-paint transfer stays minimal.
  */
 export function createLightmapSystem({
   manifestUrl = DEFAULT_LIGHTMAP_MANIFEST_URL,
@@ -140,6 +119,8 @@ export function createLightmapSystem({
     const state = {
       atlasId,
       isInterior,
+      dayLoaded: false,
+      twilightLoaded: false,
       loaded: false,
       dayTex: placeholderTex,
       twilightTex: placeholderTex,
@@ -212,60 +193,80 @@ export function createLightmapSystem({
     });
   }
 
-  let loadPromise = null;
-  async function loadAll() {
-    if (loadPromise) return loadPromise;
-    loadPromise = (async () => {
+  let manifestPromise = null;
+  function fetchManifest() {
+    if (manifestPromise) return manifestPromise;
+    manifestPromise = (async () => {
       const doFetch = fetchImpl || (typeof fetch === 'function' ? fetch : null);
-      if (!doFetch) return { loaded: 0, failed: 0 };
-      let manifest;
+      if (!doFetch) return null;
       try {
         const res = await doFetch(manifestUrl);
         if (!res?.ok) throw new Error(`HTTP ${res?.status}`);
-        manifest = await res.json();
+        const data = await res.json();
+        return data?.atlases && typeof data.atlases === 'object' ? data : null;
       } catch (err) {
-        console.warn('[Lightmap] Manifest unavailable; using real-time IBL + N8AO fallback:', err?.message || err);
-        return { loaded: 0, failed: 1 };
+        console.warn('[Lightmap] Manifest unavailable; using real-time IBL fallback:', err?.message || err);
+        return null;
       }
-      const atlases = manifest?.atlases;
-      if (!atlases || typeof atlases !== 'object') return { loaded: 0, failed: 1 };
+    })();
+    return manifestPromise;
+  }
 
+  const presetPromises = new Map();
+  function loadPreset(preset = 'day') {
+    if (presetPromises.has(preset)) return presetPromises.get(preset);
+    const promise = (async () => {
+      const manifest = await fetchManifest();
+      if (!manifest) return { loaded: 0, failed: 1 };
       let loaded = 0;
       let failed = 0;
       await Promise.all(
-        Object.entries(atlases).map(async ([atlasId, cfg]) => {
-          if (!cfg?.day?.file || !cfg?.twilight?.file) return;
+        Object.entries(manifest.atlases).map(async ([atlasId, cfg]) => {
+          const entry = cfg?.[preset];
+          if (!entry?.file) return;
           const state = getOrCreateAtlasState(atlasId);
           if (typeof cfg.interior === 'boolean') {
             state.isInterior = cfg.interior;
             state.uniforms.uLmIsInterior.value = cfg.interior ? 1.0 : 0.0;
           }
           try {
-            const [dayTex, twilightTex] = await Promise.all([
-              loadTextureAsync(`${baseUrl}${cfg.day.file}`),
-              loadTextureAsync(`${baseUrl}${cfg.twilight.file}`),
-            ]);
-            state.dayTex = dayTex;
-            state.twilightTex = twilightTex;
-            state.loaded = true;
-            state.uniforms.uLmDayMap.value = dayTex;
-            state.uniforms.uLmTwilightMap.value = twilightTex;
-            state.uniforms.uLmDayScale.value = Number(cfg.day.maxLuminance) || 1.0;
-            state.uniforms.uLmTwilightScale.value = Number(cfg.twilight.maxLuminance) || 1.0;
+            const tex = await loadTextureAsync(`${baseUrl}${entry.file}`);
+            const maxLum = Number(entry.maxLuminance) || 1.0;
+            if (preset === 'day') {
+              state.dayTex = tex;
+              state.dayLoaded = true;
+              state.uniforms.uLmDayMap.value = tex;
+              state.uniforms.uLmDayScale.value = maxLum;
+              if (!state.twilightLoaded) {
+                state.uniforms.uLmTwilightMap.value = tex;
+                state.uniforms.uLmTwilightScale.value = maxLum;
+              }
+              state.materials.forEach((mat) => { mat.lightMap = tex; });
+            } else {
+              state.twilightTex = tex;
+              state.twilightLoaded = true;
+              state.uniforms.uLmTwilightMap.value = tex;
+              state.uniforms.uLmTwilightScale.value = maxLum;
+            }
+            state.loaded = state.dayLoaded || state.twilightLoaded;
             state.uniforms.uLmAtlasLoaded.value = 1.0;
-            state.materials.forEach((mat) => {
-              mat.lightMap = dayTex;
-            });
             loaded += 1;
           } catch (err) {
             failed += 1;
-            console.warn(`[Lightmap] Failed to load atlas "${atlasId}", degrading gracefully:`, err?.message || err);
+            console.warn(`[Lightmap] Failed to load ${preset} atlas "${atlasId}":`, err?.message || err);
           }
         })
       );
       return { loaded, failed };
     })();
-    return loadPromise;
+    presetPromises.set(preset, promise);
+    return promise;
+  }
+
+  async function loadAll() {
+    const [dayRes, twRes] = await Promise.all([loadPreset('day'), loadPreset('twilight')]);
+    if (dayRes.loaded === 0 && twRes.loaded === 0) return { loaded: 0, failed: Math.max(dayRes.failed, twRes.failed) };
+    return { loaded: Math.min(dayRes.loaded, twRes.loaded), failed: dayRes.failed + twRes.failed };
   }
 
   function applyAtmosphere(atmoCfg = {}) {
@@ -274,6 +275,7 @@ export function createLightmapSystem({
     globalUniforms.uLmDayBoost.value = params.dayBoost;
     globalUniforms.uLmTwilightBoost.value = params.twilightBoost;
     globalUniforms.uLmNightExtScale.value = params.nightExtScale;
+    if (params.mix > 0.01 && manifestPromise) loadPreset('twilight');
   }
 
   function dispose() {
@@ -291,6 +293,7 @@ export function createLightmapSystem({
     resolveMeshLightmapAtlas,
     getAtlasMaterial,
     attachLightmapShader,
+    loadPreset,
     loadAll,
     applyAtmosphere,
     setCutawayState: (visibility) => {
